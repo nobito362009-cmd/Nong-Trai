@@ -308,10 +308,10 @@
     const checkinIcon = document.getElementById('checkin-icon');
     const checkinText = document.getElementById('checkin-text');
 
-    // KHỞI TẠO ADSGRAM VỚI ID 63086 CỦA BẠN
-    const AdController = window.Adsgram ? window.Adsgram.init({ blockId: "63086" }) : null;
+    // ĐÃ CẬP NHẬT ID MỚI CỦA BẠN
+    const ADSGRAM_BLOCK_ID = "63207"; 
+    const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
 
-    // Hàm trao thưởng
     function giveReward() {
       checkinBtn.classList.add('claimed');
       checkinIcon.innerText = '✅';
@@ -329,37 +329,36 @@
     checkinBtn.addEventListener('click', async () => {
       if (checkinBtn.classList.contains('claimed')) return;
 
-      // Đổi text hiển thị trạng thái đang tải
       checkinText.innerText = 'Đang tải...';
 
       if (AdController) {
         try {
-          // Gọi hàm hiển thị quảng cáo
           const result = await AdController.show();
           
-          // Nếu xem xong quảng cáo thành công
           if (result.done) {
             giveReward();
           } else {
-            // Người dùng bấm tắt quảng cáo giữa chừng
             checkinText.innerText = 'Điểm danh';
             if (tg && tg.showAlert) tg.showAlert('Bạn cần xem hết quảng cáo để nhận thưởng!');
           }
         } catch (error) {
           console.error("Lỗi quảng cáo:", error);
-          checkinText.innerText = 'Điểm danh';
+          checkinText.innerText = 'Lỗi Ads';
           
-          // Nếu đang test trên trình duyệt thường (không có Telegram), tự động trao thưởng để test
-          if (!tg || window.location.protocol !== 'https:') {
-            giveReward();
+          let errorMsg = "Lỗi: " + (error.description || error.message || JSON.stringify(error));
+          if (ADSGRAM_BLOCK_ID === "ĐIỀN_BLOCK_ID_CHUẨN_VÀO_ĐÂY") {
+             errorMsg = "Boss chưa điền Block ID của Adsgram vào code!";
+          }
+
+          if (tg && tg.showAlert) {
+            tg.showAlert(errorMsg + "\n(Vui lòng chụp màn hình này gửi cho Admin)");
           } else {
-            if (tg && tg.showAlert) tg.showAlert('Không thể tải quảng cáo lúc này. Vui lòng thử lại sau!');
+            alert(errorMsg);
           }
         }
       } else {
         checkinText.innerText = 'Điểm danh';
-        if (tg && tg.showAlert) tg.showAlert('Chưa cấu hình Adsgram. Nhận thưởng test!');
-        giveReward();
+        if (tg && tg.showAlert) tg.showAlert('Không tìm thấy SDK Adsgram!');
       }
     });
   </script>
