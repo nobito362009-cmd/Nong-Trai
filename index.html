@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#87CEEB">
+  
+  <!-- Tải Telegram SDK sớm nhất có thể -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  
   <title>Nông Trại Vịt</title>
   
   <style>
@@ -50,9 +54,9 @@
     /* --- CSS CHO CON VỊT --- */
     .duck-wrapper {
       position: fixed;
-      bottom: 15%; /* Hạ thấp xuống một chút để chân vịt chạm cỏ */
+      bottom: 15%; /* Vị trí trên bãi cỏ */
       left: 15%;
-      width: 75px; /* To hơn một chút cho rõ chân */
+      width: 70px; 
       z-index: -1; 
       animation: walk 16s linear infinite;
     }
@@ -60,9 +64,8 @@
     .duck-img {
       width: 100%;
       height: auto;
-      /* Bóng đổ đậm hơn để vịt đứng vững trên cỏ */
-      filter: drop-shadow(0 15px 10px rgba(0,0,0,0.5)); 
-      animation: bob 0.6s ease-in-out infinite alternate; 
+      filter: drop-shadow(0 15px 10px rgba(0,0,0,0.5)); /* Bóng đổ */
+      animation: bob 0.6s ease-in-out infinite alternate; /* Nhấp nhô */
     }
 
     /* Hoạt ảnh đi qua đi lại */
@@ -164,9 +167,10 @@
   <!-- Lớp nền -->
   <div class="bg-layer"></div>
 
-  <!-- CON VỊT (Đã thêm referrerpolicy để không bị Telegram chặn ảnh) -->
+  <!-- CON VỊT (Đã thay bằng link Github raw siêu ổn định) -->
   <div class="duck-wrapper">
-    <img src="https://cdn-icons-png.flaticon.com/512/3062/3062583.png" class="duck-img" alt="Duck" referrerpolicy="no-referrer">
+    <!-- Link ảnh vịt 3D có chân, host trên GitHub, không bị chặn -->
+    <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Duck.png" class="duck-img" alt="Duck">
   </div>
 
   <!-- Lớp giao diện -->
@@ -177,6 +181,7 @@
         <span id="user-avatar-fallback">?</span>
       </div>
       <div class="info">
+        <!-- Mặc định hiển thị Đang tải... -->
         <div class="name" id="username">Đang tải...</div>
         <div class="currencies">
           <div class="money-pill">
@@ -191,53 +196,57 @@
   </div>
 
   <script>
-    document.addEventListener("DOMContentLoaded", function() {
+    // Khởi tạo Telegram WebApp
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready(); 
+      tg.expand();
       try {
-        const tg = window.Telegram?.WebApp;
+        tg.setHeaderColor('#87CEEB');
+        tg.setBackgroundColor('#87CEEB');
+      } catch (e) {}
+    }
+
+    // Hàm xử lý lấy thông tin
+    function loadUserInfo() {
+      const user = tg?.initDataUnsafe?.user;
+      
+      if (user) {
+        // LẤY THÔNG TIN THÀNH CÔNG
+        const firstName = user.first_name || 'Người chơi';
+        document.getElementById('username').innerText = firstName;
         
-        if (tg) {
-          tg.ready(); 
-          tg.expand();
-          try {
-            tg.setHeaderColor('#87CEEB');
-            tg.setBackgroundColor('#87CEEB');
-          } catch (e) {}
-        }
+        const avatarImg = document.getElementById('user-avatar-img');
+        const avatarFallback = document.getElementById('user-avatar-fallback');
         
-        const user = tg?.initDataUnsafe?.user;
+        // Lấy chữ cái đầu
+        avatarFallback.innerText = firstName.charAt(0).toUpperCase();
         
-        if (user) {
-          const firstName = user.first_name || 'Người chơi';
-          document.getElementById('username').innerText = firstName;
-          
-          const avatarImg = document.getElementById('user-avatar-img');
-          const avatarFallback = document.getElementById('user-avatar-fallback');
-          
-          avatarFallback.innerText = firstName.charAt(0).toUpperCase();
-          
-          if (user.photo_url) {
-            avatarImg.src = user.photo_url;
-            avatarImg.onload = function() {
-              avatarImg.style.display = 'block';
-              avatarFallback.style.display = 'none';
-            };
-            avatarImg.onerror = function() {
-              avatarImg.style.display = 'none';
-              avatarFallback.style.display = 'block';
-            };
-          } else {
+        if (user.photo_url) {
+          avatarImg.src = user.photo_url;
+          avatarImg.onload = function() {
+            avatarImg.style.display = 'block';
+            avatarFallback.style.display = 'none';
+          };
+          avatarImg.onerror = function() {
             avatarImg.style.display = 'none';
             avatarFallback.style.display = 'block';
-          }
-          
+          };
         } else {
-          document.getElementById('username').innerText = "Khách Test";
-          document.getElementById('user-avatar-fallback').innerText = "K";
+          avatarImg.style.display = 'none';
+          avatarFallback.style.display = 'block';
         }
-      } catch (error) {
-        console.log("Lỗi khởi tạo:", error);
+        
+      } else {
+        // TRƯỜNG HỢP CHẠY NGOÀI TELEGRAM (Hoặc lỗi)
+        // Nếu chạy trên web bình thường, hiện tên là "Web Test"
+        document.getElementById('username').innerText = "Web Test";
+        document.getElementById('user-avatar-fallback').innerText = "W";
       }
-    });
+    }
+
+    // Đợi HTML load xong mới chạy
+    document.addEventListener("DOMContentLoaded", loadUserInfo);
   </script>
 
 </body>
