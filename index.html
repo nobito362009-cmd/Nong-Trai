@@ -53,28 +53,29 @@
     /* --- ĐIỂM TRUNG TÂM CỦA HỒ NƯỚC --- */
     .pond-center {
       position: absolute;
-      top: 56%; /* Căn giữa hồ nước theo chiều dọc */
-      left: 50%; /* Căn giữa hồ nước theo chiều ngang */
+      /* Đã căn chỉnh lại cho khớp chính xác với tâm hồ nước trong ảnh */
+      top: 51%; 
+      left: 48%; 
       z-index: -1;
     }
 
     /* --- CON VỊT BƠI VÒNG QUANH --- */
     .duck-wrapper {
       position: absolute;
-      /* Căn giữa con vịt so với tâm */
-      top: -35px; 
-      left: -35px;
-      width: 70px;
-      height: 70px;
-      /* Hoạt ảnh bơi vòng tròn (14 giây/vòng) */
-      animation: swimAround 14s linear infinite;
+      /* Căn giữa con vịt (kích thước 60px) so với tâm */
+      top: -30px; 
+      left: -30px;
+      width: 60px;
+      height: 60px;
+      /* Hoạt ảnh bơi vòng tròn (12 giây/vòng) */
+      animation: swimAround 12s linear infinite;
     }
 
     .duck-img {
       width: 100%;
       height: auto;
       /* Đổ bóng cho vịt nổi trên mặt nước */
-      filter: drop-shadow(0px 12px 8px rgba(0,0,0,0.3)); 
+      filter: drop-shadow(0px 10px 5px rgba(0,0,0,0.3)); 
     }
 
     /* Hiệu ứng gợn sóng nước theo chân vịt */
@@ -85,8 +86,8 @@
       width: 80%;
       height: 20px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.6);
-      box-shadow: 0 0 10px rgba(255,255,255,0.4);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 10px rgba(255,255,255,0.3);
       animation: ripple 1.5s linear infinite;
       z-index: -1;
     }
@@ -97,27 +98,27 @@
 
     @keyframes ripple {
       0% { transform: scale(0.8); opacity: 1; }
-      100% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.5); opacity: 0; }
     }
 
-    /* QUỸ ĐẠO BƠI HÌNH BẦU DỤC (Ellipse) */
+    /* QUỸ ĐẠO BƠI HÌNH BẦU DỤC (Đã thu nhỏ để nằm gọn trong hồ) */
     @keyframes swimAround {
-      /* Bơi từ trái sang phải (Nửa trên của hồ) */
-      0%   { transform: translate(-120px, 10px) rotate(-5deg) scaleX(1); }
-      12.5% { transform: translate(-85px, -20px) rotate(-2deg) scaleX(1); }
-      25%  { transform: translate(0px, -35px) rotate(0deg) scaleX(1); }
-      37.5% { transform: translate(85px, -20px) rotate(2deg) scaleX(1); }
+      /* Bơi sang phải */
+      0%   { transform: translate(-70px, 0px) rotate(-3deg) scaleX(1); }
+      12.5% { transform: translate(-50px, -15px) rotate(-1deg) scaleX(1); }
+      25%  { transform: translate(0px, -20px) rotate(0deg) scaleX(1); }
+      37.5% { transform: translate(50px, -15px) rotate(1deg) scaleX(1); }
       
-      /* Chạm mép phải, quay đầu lại (scaleX(-1)) */
-      50%  { transform: translate(120px, 10px) rotate(5deg) scaleX(-1); }
+      /* Chạm mép phải, quay đầu */
+      50%  { transform: translate(70px, 0px) rotate(3deg) scaleX(-1); }
       
-      /* Bơi từ phải sang trái (Nửa dưới của hồ) */
-      62.5% { transform: translate(85px, 35px) rotate(2deg) scaleX(-1); }
-      75%  { transform: translate(0px, 45px) rotate(0deg) scaleX(-1); }
-      87.5% { transform: translate(-85px, 35px) rotate(-2deg) scaleX(-1); }
+      /* Bơi sang trái */
+      62.5% { transform: translate(50px, 15px) rotate(1deg) scaleX(-1); }
+      75%  { transform: translate(0px, 20px) rotate(0deg) scaleX(-1); }
+      87.5% { transform: translate(-50px, 15px) rotate(-1deg) scaleX(-1); }
       
       /* Về lại điểm xuất phát */
-      100% { transform: translate(-120px, 10px) rotate(-5deg) scaleX(1); }
+      100% { transform: translate(-70px, 0px) rotate(-3deg) scaleX(1); }
     }
     /* ------------------------- */
 
@@ -153,7 +154,7 @@
     .avatar-box {
       width: 45px; 
       height: 45px;
-      background: #fca5a5; /* Màu nền avatar giống ảnh của boss */
+      background: #fca5a5; 
       border-radius: 10px;
       border: 2px solid #78350f;
       display: flex; 
