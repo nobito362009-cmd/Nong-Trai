@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#87CEEB">
   
-  <!-- Tải Telegram SDK sớm nhất có thể -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   
   <title>Nông Trại Vịt</title>
@@ -51,36 +50,54 @@
       z-index: -2; 
     }
 
-    /* --- CSS CHO CON VỊT --- */
-    .duck-wrapper {
+    /* --- CỤM VỊT BƠI DƯỚI NƯỚC --- */
+    .swimming-area {
       position: fixed;
-      bottom: 15%; /* Vị trí trên bãi cỏ */
-      left: 15%;
-      width: 70px; 
-      z-index: -1; 
-      animation: walk 16s linear infinite;
+      /* Tọa độ đặt vịt vào giữa hồ nước (tùy chỉnh theo ảnh nền) */
+      top: 48%; 
+      left: 35%;
+      width: 80px;
+      height: 80px;
+      z-index: -1;
     }
 
+    /* Con vịt trồi lên trụt xuống */
     .duck-img {
+      position: absolute;
       width: 100%;
       height: auto;
-      filter: drop-shadow(0 15px 10px rgba(0,0,0,0.5)); /* Bóng đổ */
-      animation: bob 0.6s ease-in-out infinite alternate; /* Nhấp nhô */
+      /* Bóng đổ mờ tạo cảm giác ướt nước */
+      filter: drop-shadow(0px 10px 5px rgba(0,0,0,0.3)); 
+      animation: float 2s ease-in-out infinite alternate; 
     }
 
-    /* Hoạt ảnh đi qua đi lại */
-    @keyframes walk {
-      0% { transform: translateX(0) scaleX(1); left: 15%; }
-      45% { transform: translateX(0) scaleX(1); left: 65%; }
-      50% { transform: translateX(0) scaleX(-1); left: 65%; } 
-      95% { transform: translateX(0) scaleX(-1); left: 15%; }
-      100% { transform: translateX(0) scaleX(1); left: 15%; }
+    /* Hoạt ảnh bơi nhấp nhô */
+    @keyframes float {
+      0% { transform: translateY(0) rotate(-2deg); }
+      100% { transform: translateY(-6px) rotate(2deg); }
     }
 
-    /* Hoạt ảnh nhấp nhô (lạch bạch) */
-    @keyframes bob {
-      from { transform: translateY(0); }
-      to { transform: translateY(-5px); }
+    /* Gợn sóng nước (Ripple) */
+    .water-ripple {
+      position: absolute;
+      bottom: -5px;
+      left: 5%;
+      width: 90%;
+      height: 25px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 10px rgba(255,255,255,0.4);
+      animation: ripple 2s linear infinite;
+      z-index: -2;
+    }
+
+    .water-ripple:nth-child(2) {
+      animation-delay: 1s;
+    }
+
+    @keyframes ripple {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(1.5); opacity: 0; }
     }
     /* ------------------------- */
 
@@ -167,10 +184,13 @@
   <!-- Lớp nền -->
   <div class="bg-layer"></div>
 
-  <!-- CON VỊT (Đã thay bằng link Github raw siêu ổn định) -->
-  <div class="duck-wrapper">
-    <!-- Link ảnh vịt 3D có chân, host trên GitHub, không bị chặn -->
-    <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Duck.png" class="duck-img" alt="Duck">
+  <!-- CỤM VỊT BƠI -->
+  <div class="swimming-area">
+    <!-- Hiệu ứng gợn sóng -->
+    <div class="water-ripple"></div>
+    <div class="water-ripple"></div>
+    <!-- Ảnh vịt (sử dụng ảnh vịt không có chân để giống đang bơi) -->
+    <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="duck-img" alt="Swimming Duck">
   </div>
 
   <!-- Lớp giao diện -->
@@ -181,7 +201,6 @@
         <span id="user-avatar-fallback">?</span>
       </div>
       <div class="info">
-        <!-- Mặc định hiển thị Đang tải... -->
         <div class="name" id="username">Đang tải...</div>
         <div class="currencies">
           <div class="money-pill">
@@ -196,7 +215,6 @@
   </div>
 
   <script>
-    // Khởi tạo Telegram WebApp
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready(); 
@@ -207,19 +225,16 @@
       } catch (e) {}
     }
 
-    // Hàm xử lý lấy thông tin
     function loadUserInfo() {
       const user = tg?.initDataUnsafe?.user;
       
       if (user) {
-        // LẤY THÔNG TIN THÀNH CÔNG
         const firstName = user.first_name || 'Người chơi';
         document.getElementById('username').innerText = firstName;
         
         const avatarImg = document.getElementById('user-avatar-img');
         const avatarFallback = document.getElementById('user-avatar-fallback');
         
-        // Lấy chữ cái đầu
         avatarFallback.innerText = firstName.charAt(0).toUpperCase();
         
         if (user.photo_url) {
@@ -238,14 +253,11 @@
         }
         
       } else {
-        // TRƯỜNG HỢP CHẠY NGOÀI TELEGRAM (Hoặc lỗi)
-        // Nếu chạy trên web bình thường, hiện tên là "Web Test"
         document.getElementById('username').innerText = "Web Test";
         document.getElementById('user-avatar-fallback').innerText = "W";
       }
     }
 
-    // Đợi HTML load xong mới chạy
     document.addEventListener("DOMContentLoaded", loadUserInfo);
   </script>
 
