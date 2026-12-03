@@ -34,7 +34,7 @@
       z-index: -2; 
     }
 
-    /* KHU VỰC CÁI AO (CHỨA VỊT ĐỘNG) */
+    /* KHU VỰC CÁI AO */
     .pond-center { 
       position: absolute; top: 51%; left: 48%; 
       width: 200px; height: 150px; 
@@ -42,7 +42,6 @@
       z-index: -1; 
     }
     
-    /* HIỆU ỨNG SÓNG NƯỚC */
     .water-ripple {
       position: absolute; bottom: 20px; left: 20%; width: 60%; height: 20px;
       border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5);
@@ -51,7 +50,6 @@
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
     @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
 
-    /* CSS CHO TỪNG CON VỊT ĐƯỢC SINH RA */
     .duck-item {
       position: absolute;
       width: 50px; height: auto;
@@ -168,7 +166,6 @@
 
   <div class="bg-layer"></div>
 
-  <!-- VÙNG CHỨA VỊT ĐỘNG (Tự động thêm vịt khi mua) -->
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
     <div class="water-ripple"></div>
@@ -227,9 +224,23 @@
     const duckCountDisplay = document.getElementById('duck-count');
     const buyBtn = document.getElementById('buy-btn');
     
-    // DỮ LIỆU
+    // --- KIỂM TRA NGƯỜI CHƠI MỚI VÀ TẶNG VỊT ---
+    const isNewPlayer = localStorage.getItem('duckfarm_ducks') === null;
+
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 0;
+
+    if (isNewPlayer) {
+      currentDucks = 1; // Tặng 1 con vịt
+      localStorage.setItem('duckfarm_ducks', currentDucks); // Lưu ngay để lần sau không tặng nữa
+      
+      // Hiển thị thông báo chào mừng sau 1 giây
+      setTimeout(() => {
+        const msg = '🎉 Chào mừng bạn đến với Nông Trại Vịt!\nTặng bạn 1 bé vịt đầu tiên làm vốn 🦆';
+        if (tg?.showAlert) tg.showAlert(msg); else alert(msg);
+      }, 1000);
+    }
+    // ------------------------------------------
 
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = null;
@@ -237,40 +248,26 @@
       try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) { console.error(e); }
     }
 
-    // BẢNG GIÁ MỚI (Max 120.000 ở cấp 10)
     const DUCK_PRICES = [
-      3000,    // Cấp 1
-      16000,   // Cấp 2
-      29000,   // Cấp 3
-      42000,   // Cấp 4
-      55000,   // Cấp 5
-      68000,   // Cấp 6
-      81000,   // Cấp 7
-      94000,   // Cấp 8
-      107000,  // Cấp 9
-      120000   // Cấp 10 (Max)
+      3000, 16000, 29000, 42000, 55000, 
+      68000, 81000, 94000, 107000, 120000
     ];
 
-    // HÀM VẼ VỊT LÊN AO
     function renderDucks() {
       const pond = document.getElementById('pond-center');
-      // Xoá các con vịt cũ
       pond.querySelectorAll('.duck-item').forEach(e => e.remove());
 
-      // Tạo số lượng vịt tương ứng với currentDucks
       for (let i = 0; i < currentDucks; i++) {
         const img = document.createElement('img');
         img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
         img.className = 'duck-item';
         
-        // Tạo vị trí ngẫu nhiên trong ao để chúng không đè lên nhau
         const x = Math.random() * 80 - 40;
         const y = Math.random() * 60 - 30;
         img.style.left = `calc(50% + ${x}px)`;
         img.style.top = `calc(50% + ${y}px)`;
         img.style.animationDelay = `${Math.random() * 2}s`;
         
-        // Random hướng quay mặt
         if (Math.random() > 0.5) {
           img.style.transform = 'scaleX(-1)';
         }
@@ -292,7 +289,6 @@
         buyBtn.innerHTML = `Mua Cấp ${currentDucks + 1} (${price.toLocaleString('vi-VN')} 💰)`;
       }
 
-      // Vẽ lại đàn vịt mỗi khi giao diện cập nhật
       renderDucks();
     }
 
@@ -362,7 +358,7 @@
         } catch (error) {
           console.error("Lỗi Adsgram:", error);
           checkinText.innerText = 'Điểm danh';
-          if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau! (App có thể đang chờ duyệt)');
+          if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau!');
         }
       } else {
         if (!tg?.initData) {
@@ -415,7 +411,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       loadUserInfo();
       checkState(); 
-      updateUI(); // Hàm này sẽ gọi renderDucks() để vẽ đàn vịt
+      updateUI(); 
     });
   </script>
 </body>
