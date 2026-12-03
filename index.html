@@ -53,20 +53,35 @@
       pointer-events: none;
     }
 
-    /* KHU VỰC CÁI AO VÀ VỊT */
+    /* KHU VỰC CÁI AO VÀ VỊT (ĐÃ FIX KÍCH THƯỚC) */
     .pond-center { 
-      position: absolute; top: 50%; left: 50%; width: 250px; height: 180px; 
+      position: absolute; top: 51%; left: 50%; 
+      width: 320px; /* Tăng kích thước để bao trọn mặt ao */
+      height: 220px; 
       transform: translate(-50%, -50%); z-index: 1; transition: opacity 0.3s;
     }
-    .water-ripple {
-      position: absolute; bottom: 20px; left: 20%; width: 60%; height: 20px;
-      border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.6);
-      box-shadow: 0 0 15px rgba(255,255,255,0.4); animation: ripple 1.5s linear infinite; 
-    }
-    .water-ripple:nth-child(2) { animation-delay: 0.75s; }
-    @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
     
-    /* HIỆU ỨNG CON VỊT (BỎ XOAY, CHỈ NHẤP NHÔ) */
+    /* SỬA LẠI HIỆU ỨNG SÓNG NƯỚC */
+    .water-ripple {
+      position: absolute; bottom: 25px; 
+      left: 50%; /* Căn giữa */
+      width: 75%; /* Kéo rộng ra */
+      height: 35px; /* Làm dẹt xuống */
+      transform: translateX(-50%);
+      border-radius: 50%; 
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 15px rgba(255,255,255,0.3); 
+      animation: ripple 2s linear infinite; 
+    }
+    .water-ripple:nth-child(2) { animation-delay: 1s; }
+    
+    /* Cập nhật animation để giữ nguyên vị trí căn giữa khi phóng to */
+    @keyframes ripple { 
+      0% { transform: translateX(-50%) scale(0.7); opacity: 1; } 
+      100% { transform: translateX(-50%) scale(1.3); opacity: 0; } 
+    }
+    
+    /* HIỆU ỨNG CON VỊT */
     .duck-item {
       position: absolute; width: 45px; height: auto;
       filter: drop-shadow(0px 5px 3px rgba(0,0,0,0.3));
@@ -322,8 +337,6 @@
     
     <!-- TAB TRANG TRẠI -->
     <div class="view active" id="view-farm">
-      
-      <!-- (Đã xóa Tivi) -->
 
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 1</span>
@@ -592,10 +605,11 @@
         duckImg.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
         duckImg.className = 'duck-item';
         
-        // Ép vịt bơi trong vùng nước xanh
-        let randomX = 40; 
+        // Vị trí vịt đầu tiên (chính giữa ao)
+        let randomX = 50; 
         let randomY = 55; 
         
+        // Các con vịt sau random xung quanh
         if (i > 0) {
             randomX = Math.random() * 40 + 30; 
             randomY = Math.random() * 20 + 45; 
@@ -603,6 +617,7 @@
         
         duckImg.style.left = `${randomX}%`;
         duckImg.style.top = `${randomY}%`;
+        duckImg.style.transform = 'translate(-50%, -50%)'; // Giúp vịt căn giữa chính xác theo tọa độ
         duckImg.style.animationDelay = `${Math.random() * 2}s`;
         
         pond.appendChild(duckImg);
@@ -672,12 +687,10 @@
         mainActionBtn.innerHTML = `🌾 CHO ĂN`;
       } 
       else if (now - eatStartTime < COLLECT_COOLDOWN) {
-        // Đang trong thời gian đẻ trứng
         mainActionBtn.className = 'main-action-btn state-countdown';
         mainActionBtn.innerHTML = `ĐANG ĐẺ TRỨNG...`;
       } 
       else {
-        // Đã xong, sẵn sàng thu hoạch
         const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
         mainActionBtn.className = 'main-action-btn state-ready';
         mainActionBtn.innerHTML = `🥚 THU HOẠCH (${eggsToCollect})`;
