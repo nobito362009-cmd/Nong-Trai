@@ -255,13 +255,10 @@
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       duckCountDisplay.innerText = `🦆 Vịt: ${currentDucks}`;
       
-      // NẾU ĐÃ ĐẠT 10 CON VỊT (MAX)
       if (currentDucks >= 10) {
         buyBtn.innerHTML = `Đã Max (10/10)`;
-        buyBtn.classList.add('maxed'); // Thêm class xám, vô hiệu hoá
-      } 
-      // NẾU CHƯA ĐẠT 10 CON
-      else {
+        buyBtn.classList.add('maxed'); 
+      } else {
         buyBtn.classList.remove('maxed');
         const price = DUCK_PRICES[currentDucks];
         buyBtn.innerHTML = `Mua Cấp ${currentDucks + 1} (${price.toLocaleString('vi-VN')} 💰)`;
@@ -333,9 +330,9 @@
           }
         } catch (error) {
           console.error("Lỗi Adsgram:", error);
-          // TEST MODE: Tự động cộng xu khi quảng cáo chưa duyệt
-          if (tg?.showAlert) tg.showAlert('(Test Mode) Quảng cáo chưa duyệt, nhưng vẫn cộng 25 xu để test!');
-          giveReward(); 
+          checkinText.innerText = 'Điểm danh';
+          // LỰA CHỌN 2: KHÔNG CỘNG XU KHI QUẢNG CÁO LỖI HOẶC CHƯA DUYỆT
+          if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau! (Lưu ý: App có thể đang chờ Adsgram duyệt)');
         }
       } else {
         if (!tg?.initData) {
@@ -347,10 +344,7 @@
       }
     });
 
-    // XỬ LÝ MUA VỊT
     buyBtn.addEventListener('click', () => {
-      
-      // Nếu đã đủ 10 con, chặn không cho mua
       if (currentDucks >= 10) {
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
         if (tg?.showAlert) tg.showAlert('Bạn đã sở hữu tối đa 10 con vịt rồi!');
