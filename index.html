@@ -64,6 +64,25 @@
       100% { transform: translateY(-10px) rotate(3deg); }
     }
 
+    /* BÁC NÔNG DÂN */
+    .farmer-container {
+      position: absolute; 
+      top: 60%; /* Đứng ở bờ cỏ bên trái */
+      left: 28%; 
+      width: 80px; 
+      z-index: 2;
+      transition: opacity 0.3s;
+      animation: feedDucks 1.5s ease-in-out infinite alternate;
+    }
+    .farmer-img {
+      width: 100%; height: auto;
+      filter: drop-shadow(0px 10px 8px rgba(0,0,0,0.4));
+    }
+    @keyframes feedDucks {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-5px) rotate(-10deg); } /* Nghiêng người rải thức ăn */
+    }
+
     /* LỚP GIAO DIỆN (HEADER) */
     .ui-layer {
       position: relative; width: 100%;
@@ -226,6 +245,12 @@
     </div>
   </div>
 
+  <!-- BÁC NÔNG DÂN ĐỨNG TRÊN BỜ -->
+  <div class="farmer-container" id="farmer">
+    <!-- Sử dụng icon 3D của Microsoft -->
+    <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Man%20farmer/3D/man_farmer_3d.png" class="farmer-img" alt="Nông dân">
+  </div>
+
   <!-- CON VỊT VÀ CÁI AO -->
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
@@ -261,7 +286,6 @@
             <span id="inventory-ducks">0</span>
           </div>
 
-          <!-- Nút bán trứng nhanh trong nhà kho -->
           <div class="action-btn sell-btn" id="sell-btn-inventory" style="margin-top: 15px;">Bán Toàn Bộ Trứng</div>
         </div>
       </div>
@@ -270,7 +294,6 @@
     <!-- TAB 3: CỬA HÀNG -->
     <div class="view" id="view-shop">
       <div class="tab-content">
-        <!-- Thẻ mua vịt -->
         <div class="shop-card">
           <div class="shop-title">Mua Vịt Giống</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="shop-duck-img">
@@ -283,19 +306,16 @@
 
   <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
-    <!-- NÚT NÔNG TRẠI -->
     <div class="nav-item active" onclick="switchTab('farm', this)">
       <img src="nongtrai.png" class="nav-img" alt="Nông Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🏡</span>
     </div>
     
-    <!-- NÚT NHÀ KHO -->
     <div class="nav-item" onclick="switchTab('inventory', this)">
       <span class="nav-icon">📦</span>
       <span class="nav-text">Nhà Kho</span>
     </div>
 
-    <!-- NÚT CỬA HÀNG -->
     <div class="nav-item" onclick="switchTab('shop', this)">
       <span class="nav-icon">🛒</span>
       <span class="nav-text">Cửa Hàng</span>
@@ -318,11 +338,11 @@
     const buyBtn = document.getElementById('buy-btn');
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
+    const farmer = document.getElementById('farmer'); // Lấy element Bác nông dân
     const eggRateText = document.getElementById('egg-rate-text');
     const shopPriceText = document.getElementById('shop-price');
     const duckCountText = document.getElementById('duck-count-text');
     
-    // Elements Nhà Kho
     const invEggs = document.getElementById('inventory-eggs');
     const invDucks = document.getElementById('inventory-ducks');
     const sellBtnInv = document.getElementById('sell-btn-inventory');
@@ -334,7 +354,7 @@
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 0;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
 
-    // TẶNG QUÀ TÂN THỦ 112.000 XU (CHỈ TẶNG 1 LẦN)
+    // QUÀ TÂN THỦ 112.000 XU
     if (!localStorage.getItem('duckfarm_gift_112k')) {
       currentCoins += 112000;
       localStorage.setItem('duckfarm_coins', currentCoins);
@@ -370,12 +390,17 @@
       document.getElementById('view-' + tabId).classList.add('active');
       element.classList.add('active');
 
+      // Ẩn/hiện ao vịt và bác nông dân
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
         pondCenter.style.zIndex = '1';
+        farmer.style.opacity = '1';
+        farmer.style.zIndex = '2';
       } else {
         pondCenter.style.opacity = '0';
         pondCenter.style.zIndex = '-1';
+        farmer.style.opacity = '0';
+        farmer.style.zIndex = '-1';
       }
     }
 
@@ -400,16 +425,13 @@
     }
 
     function updateUI() {
-      // Cập nhật Header
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       eggsDisplay.innerText = currentEggs.toLocaleString('vi-VN');
       
-      // Cập nhật Trang Trại
       duckCountText.innerText = `🦆 Vịt: ${currentDucks}`;
       const rate = currentDucks * EGGS_PER_HOUR_PER_DUCK;
       eggRateText.innerText = `Tốc độ: ${rate} trứng / giờ`;
 
-      // Cập nhật Cửa Hàng
       if (currentDucks >= 10) {
         shopPriceText.innerText = `Đã đạt giới hạn`;
         buyBtn.innerHTML = `Max (10/10)`;
@@ -421,7 +443,6 @@
         buyBtn.innerHTML = `Mua Cấp ${currentDucks + 1}`;
       }
 
-      // Cập nhật Nhà Kho
       invEggs.innerText = currentEggs.toLocaleString('vi-VN');
       invDucks.innerText = currentDucks;
       
@@ -575,7 +596,6 @@
       }
     });
 
-    // HÀM BÁN TRỨNG (DÙNG CHUNG CHO NÚT Ở NHÀ KHO)
     function sellEggsAction() {
       if (currentEggs > 0) {
         const earnedCoins = currentEggs * EGG_SELL_PRICE;
