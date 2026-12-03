@@ -12,7 +12,7 @@
   <title>Nông Trại Vịt</title>
   
   <!-- NHÚNG FILE CẤU HÌNH VÀO ĐÂY -->
-  <script src="config.js?v=5"></script>
+  <script src="config.js?v=6"></script>
 
   <style>
     :root {
@@ -988,7 +988,7 @@
       }
     }
 
-    // TỰ ĐỘNG GỬI TIN NHẮN QUA BOT
+    // TỰ ĐỘNG GỬI TIN NHẮN QUA BOT (FIX LỖI CORS)
     function processWithdraw(method, account, name, amountXu, amountVnd) {
       // Kiểm tra xem Admin đã cài Token và Chat ID chưa
       if (!BOT_TOKEN || BOT_TOKEN === "123456789:ABCdefGH..." || !ADMIN_CHAT_ID || ADMIN_CHAT_ID === "") {
@@ -1024,28 +1024,15 @@
       // Tạo nội dung tin nhắn
       const msgText = `🔔 YÊU CẦU RÚT TIỀN MỚI 🔔\n\n👤 Người chơi: ${userName}\n🆔 Telegram ID: ${tgId}\n💳 Phương thức: ${method}\n🏦 STK/SĐT: ${account}\n📝 Chủ TK: ${name}\n💰 Số xu rút: ${amountXu.toLocaleString('vi-VN')} xu\n💵 Quy đổi: ${amountVnd.toLocaleString('vi-VN')} VNĐ\n\n👉 Hãy kiểm tra và chuyển tiền cho người chơi!`;
 
-      // Gửi API đến Telegram
-      const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+      // SỬ DỤNG PHƯƠNG THỨC GET QUA IMAGE ĐỂ LÁCH LUẬT CORS CỦA TRÌNH DUYỆT
+      const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${ADMIN_CHAT_ID}&text=${encodeURIComponent(msgText)}`;
       
-      fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: ADMIN_CHAT_ID,
-          text: msgText
-        })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.ok) {
-          tg?.showAlert('Yêu cầu rút tiền của bạn đã được gửi tự động đến Admin. Vui lòng chờ duyệt!');
-        } else {
-          tg?.showAlert('Lỗi khi gửi thông báo cho Admin. Nhưng yêu cầu đã được ghi nhận!');
-        }
-      })
-      .catch(error => {
-        tg?.showAlert('Lỗi kết nối mạng. Nhưng yêu cầu đã được ghi nhận!');
-      });
+      // Tạo một thẻ ảnh ẩn để gửi request ngầm
+      const img = new Image();
+      img.src = url;
+
+      // Hiển thị thông báo thành công ngay lập tức (vì không thể đọc phản hồi từ Telegram do CORS)
+      tg?.showAlert('Yêu cầu rút tiền của bạn đã được gửi đến Admin. Vui lòng chờ duyệt!');
     }
 
     function renderHistory() {
