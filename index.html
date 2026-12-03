@@ -12,7 +12,7 @@
   <title>Nông Trại Vịt</title>
   
   <!-- NHÚNG FILE CẤU HÌNH VÀO ĐÂY -->
-  <script src="config.js?v=2"></script>
+  <script src="config.js?v=5"></script>
 
   <style>
     :root {
@@ -442,7 +442,7 @@
           <div class="mission-btn invite-btn" style="background: #3b82f6; border-color: #1e3a8a; box-shadow: 0 3px 0 #172554;" onclick="shareLink()">Mời</div>
         </div>
 
-        <!-- GIFTCODE ĐÃ ĐƯỢC CHUYỂN VÀO ĐÂY -->
+        <!-- GIFTCODE -->
         <div class="mission-card giftcode-card">
           <div class="mission-info">
             <span class="mission-title">🎁 Nhập Giftcode</span>
@@ -988,10 +988,18 @@
       }
     }
 
+    // TỰ ĐỘNG GỬI TIN NHẮN QUA BOT
     function processWithdraw(method, account, name, amountXu, amountVnd) {
+      // Kiểm tra xem Admin đã cài Token và Chat ID chưa
+      if (!BOT_TOKEN || BOT_TOKEN === "123456789:ABCdefGH..." || !ADMIN_CHAT_ID || ADMIN_CHAT_ID === "") {
+        return tg?.showAlert('Lỗi: Admin chưa cài đặt Bot Token hoặc Chat ID. Vui lòng liên hệ Admin!');
+      }
+
+      // Trừ xu
       currentCoins -= amountXu;
       localStorage.setItem('duckfarm_v5_coins', currentCoins);
 
+      // Lưu lịch sử
       const newHistory = {
         date: new Date().toLocaleString('vi-VN'),
         method: method, account: account, name: name,
@@ -1009,18 +1017,35 @@
       document.getElementById('withdraw-name').value = '';
       document.getElementById('withdraw-amount').value = '';
 
+      // Lấy thông tin người chơi
       const userName = document.getElementById('username').innerText;
       const tgId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : "Không rõ";
       
-      const msgText = `🔔 YÊU CẦU RÚT TIỀN MỚI 🔔\n\n👤 Người chơi: ${userName} (ID: ${tgId})\n💳 Phương thức: ${method}\n🏦 STK/SĐT: ${account}\n📝 Chủ TK: ${name}\n💰 Số xu rút: ${amountXu.toLocaleString('vi-VN')} xu\n💵 Quy đổi: ${amountVnd.toLocaleString('vi-VN')} VNĐ\n\n👉 Hãy kiểm tra và chuyển tiền cho người chơi!`;
-      const encodedMsg = encodeURIComponent(msgText);
+      // Tạo nội dung tin nhắn
+      const msgText = `🔔 YÊU CẦU RÚT TIỀN MỚI 🔔\n\n👤 Người chơi: ${userName}\n🆔 Telegram ID: ${tgId}\n💳 Phương thức: ${method}\n🏦 STK/SĐT: ${account}\n📝 Chủ TK: ${name}\n💰 Số xu rút: ${amountXu.toLocaleString('vi-VN')} xu\n💵 Quy đổi: ${amountVnd.toLocaleString('vi-VN')} VNĐ\n\n👉 Hãy kiểm tra và chuyển tiền cho người chơi!`;
+
+      // Gửi API đến Telegram
+      const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
       
-      if (ADMIN_TELEGRAM_USERNAME !== "@your_username" && ADMIN_TELEGRAM_USERNAME !== "") {
-        const tgLink = `https://t.me/${ADMIN_TELEGRAM_USERNAME.replace('@','')}?text=${encodedMsg}`;
-        if (tg && tg.openTelegramLink) { tg.openTelegramLink(tgLink); } else { window.open(tgLink, '_blank'); }
-      } else {
-        tg?.showAlert('Lỗi: Admin chưa cài đặt Username Telegram nhận thông báo!');
-      }
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: ADMIN_CHAT_ID,
+          text: msgText
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.ok) {
+          tg?.showAlert('Yêu cầu rút tiền của bạn đã được gửi tự động đến Admin. Vui lòng chờ duyệt!');
+        } else {
+          tg?.showAlert('Lỗi khi gửi thông báo cho Admin. Nhưng yêu cầu đã được ghi nhận!');
+        }
+      })
+      .catch(error => {
+        tg?.showAlert('Lỗi kết nối mạng. Nhưng yêu cầu đã được ghi nhận!');
+      });
     }
 
     function renderHistory() {
@@ -1056,7 +1081,6 @@
         return tg?.showAlert('Vui lòng nhập mã code!');
       }
 
-      // Kiểm tra mã có tồn tại trong config.js không
       if (VALID_CODES.hasOwnProperty(inputCode)) {
         if (usedCodes.includes(inputCode)) {
           return tg?.showAlert('Bạn đã sử dụng mã này rồi!');
@@ -1070,13 +1094,12 @@
         localStorage.setItem('duckfarm_v5_used_codes', JSON.stringify(usedCodes));
         
         updateUI();
-        inputElement.value = ''; // Xóa ô nhập sau khi thành công
+        inputElement.value = ''; 
         tg?.showAlert(`🎉 Chúc mừng! Bạn đã nhập thành công mã ${inputCode} và nhận được ${reward.toLocaleString('vi-VN')} Xu!`);
       } else {
         tg?.showAlert('Mã Giftcode không hợp lệ hoặc đã hết hạn!');
       }
     }
-    // =================================================================
 
     function shareLink() {
       const botLink = 'https://t.me/nongtravit_game_bot/Play';
