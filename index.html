@@ -12,8 +12,7 @@
   <title>Nông Trại Vịt</title>
   
   <!-- NHÚNG FILE CẤU HÌNH VÀO ĐÂY -->
-  <!-- Thêm ?v=1 để trình duyệt không lưu cache khi bạn sửa file -->
-  <script src="config.js?v=1"></script>
+  <script src="config.js?v=2"></script>
 
   <style>
     :root {
@@ -245,90 +244,23 @@
     .history-list { width: 100%; text-align: left; font-size: 12px; color: #451a03; margin-top: 10px; }
     .history-item { background: #fef3c7; padding: 8px; border-radius: 8px; margin-bottom: 5px; border-left: 4px solid #d97706; display: flex; justify-content: space-between;}
 
-    /* ================= CSS CHO GIFTCODE ================= */
-    .floating-gift-btn {
-      position: fixed;
-      left: 10px;
-      top: 35%;
-      transform: translateY(-50%);
-      width: 50px;
-      height: 50px;
-      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-      border: 3px solid #78350f;
-      border-radius: 50%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-size: 26px;
-      box-shadow: 0 4px 0 #451a03, 0 5px 10px rgba(0,0,0,0.3);
-      cursor: pointer;
-      z-index: 50;
-      animation: bounceGift 2s infinite;
+    /* ================= CSS CHO GIFTCODE TRONG NHIỆM VỤ ================= */
+    .giftcode-card {
+      flex-direction: column; align-items: stretch; gap: 8px;
     }
-    
-    .floating-gift-btn:active {
-      transform: translateY(-50%) translateY(4px);
-      box-shadow: 0 0 0 #451a03 !important;
+    .giftcode-card .mission-info {
+      text-align: center; align-items: center;
     }
-
-    @keyframes bounceGift {
-      0%, 20%, 50%, 80%, 100% { transform: translateY(-50%); }
-      40% { transform: translateY(-60%); }
-      60% { transform: translateY(-45%); }
+    .giftcode-input-group {
+      display: flex; gap: 5px; width: 100%;
     }
-
-    .giftcode-modal {
-      position: fixed;
-      top: 0; left: 0; width: 100vw; height: 100vh;
-      background: rgba(0,0,0,0.6);
-      display: none; /* Ẩn mặc định */
-      justify-content: center;
-      align-items: center;
-      z-index: 1000;
-      backdrop-filter: blur(3px);
-    }
-
-    .giftcode-content {
-      background: var(--bg-card);
-      width: 90%; max-width: 320px;
-      border-radius: 20px;
-      border: 3px solid #78350f;
-      box-shadow: 0 8px 0 #451a03, 0 10px 20px rgba(0,0,0,0.3);
-      padding: 20px;
-      text-align: center;
-      position: relative;
-      animation: popInModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    @keyframes popInModal {
-      0% { transform: scale(0.5); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    .close-modal-btn {
-      position: absolute;
-      top: -10px; right: -10px;
-      width: 30px; height: 30px;
-      background: #ef4444; color: white;
-      border: 2px solid #7f1d1d;
-      border-radius: 50%;
-      font-weight: 900; font-size: 16px;
-      display: flex; justify-content: center; align-items: center;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #7f1d1d;
-    }
-    .close-modal-btn:active { transform: translateY(3px); box-shadow: none; }
-
-    .giftcode-content h2 { color: #451a03; margin-bottom: 10px; font-size: 20px;}
-    .giftcode-content p { font-size: 12px; color: #666; margin-bottom: 15px; font-weight: 700;}
-    
     .gift-input {
-      width: 100%; padding: 12px; border-radius: 12px; border: 2px solid #d97706;
-      font-size: 16px; font-weight: 900; text-align: center; text-transform: uppercase;
-      color: #451a03; outline: none; margin-bottom: 15px;
+      flex: 1; padding: 8px; border-radius: 10px; border: 2px solid #d97706;
+      font-size: 14px; font-weight: 900; text-align: center; text-transform: uppercase;
+      color: #451a03; outline: none;
       box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
-    /* ==================================================== */
+    /* ==================================================================== */
 
     /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
@@ -384,22 +316,6 @@
 
   <div class="bg-layer"></div>
   <div class="bg-overlay"></div>
-
-  <!-- NÚT GIFTCODE BÊN TRÁI -->
-  <div class="floating-gift-btn" onclick="openGiftModal()">
-    🎁
-  </div>
-
-  <!-- MODAL NHẬP GIFTCODE -->
-  <div class="giftcode-modal" id="giftcode-modal">
-    <div class="giftcode-content">
-      <div class="close-modal-btn" onclick="closeGiftModal()">X</div>
-      <h2>Nhập Giftcode</h2>
-      <p>Nhập mã để nhận xu miễn phí!</p>
-      <input type="text" id="giftcode-input" class="gift-input" placeholder="NHẬP MÃ TẠI ĐÂY...">
-      <div class="action-btn buy-btn" onclick="redeemCode()">Xác Nhận</div>
-    </div>
-  </div>
 
   <div class="ui-layer">
     <div class="profile-container">
@@ -503,6 +419,7 @@
       </div>
     </div>
 
+    <!-- TAB NHIỆM VỤ -->
     <div class="view" id="view-mission">
       <div class="tab-content">
         <div class="mission-card">
@@ -524,9 +441,23 @@
           </div>
           <div class="mission-btn invite-btn" style="background: #3b82f6; border-color: #1e3a8a; box-shadow: 0 3px 0 #172554;" onclick="shareLink()">Mời</div>
         </div>
+
+        <!-- GIFTCODE ĐÃ ĐƯỢC CHUYỂN VÀO ĐÂY -->
+        <div class="mission-card giftcode-card">
+          <div class="mission-info">
+            <span class="mission-title">🎁 Nhập Giftcode</span>
+            <span class="mission-reward">Nhận xu miễn phí!</span>
+          </div>
+          <div class="giftcode-input-group">
+            <input type="text" id="giftcode-input" class="gift-input" placeholder="NHẬP MÃ...">
+            <div class="mission-btn buy-btn" onclick="redeemCode()" style="min-width: 70px;">Nhận</div>
+          </div>
+        </div>
+
       </div>
     </div>
 
+    <!-- TAB NGÂN HÀNG -->
     <div class="view" id="view-bank">
       <div class="tab-content">
         <div class="shop-card" style="max-width: 350px;">
@@ -619,9 +550,6 @@
       tg.ready(); tg.expand();
       try { tg.setHeaderColor('#87CEEB'); tg.setBackgroundColor('#87CEEB'); } catch (e) {}
     }
-
-    // LƯU Ý: Các biến RATE_VND, MIN_WITHDRAW_VND, ADMIN_TELEGRAM_USERNAME, VALID_CODES 
-    // đã được chuyển sang file config.js. Bạn không cần khai báo lại ở đây.
 
     const missionCheckinBtn = document.getElementById('mission-checkin-btn');
     const coinsDisplay = document.getElementById('coins');
@@ -1119,18 +1047,10 @@
       });
     }
 
-    // ================= LOGIC GIFTCODE =================
-    function openGiftModal() {
-      document.getElementById('giftcode-modal').style.display = 'flex';
-      document.getElementById('giftcode-input').value = '';
-    }
-
-    function closeGiftModal() {
-      document.getElementById('giftcode-modal').style.display = 'none';
-    }
-
+    // ================= LOGIC GIFTCODE TRONG NHIỆM VỤ =================
     function redeemCode() {
-      const inputCode = document.getElementById('giftcode-input').value.trim().toUpperCase();
+      const inputElement = document.getElementById('giftcode-input');
+      const inputCode = inputElement.value.trim().toUpperCase();
       
       if (!inputCode) {
         return tg?.showAlert('Vui lòng nhập mã code!');
@@ -1150,13 +1070,13 @@
         localStorage.setItem('duckfarm_v5_used_codes', JSON.stringify(usedCodes));
         
         updateUI();
-        closeGiftModal();
+        inputElement.value = ''; // Xóa ô nhập sau khi thành công
         tg?.showAlert(`🎉 Chúc mừng! Bạn đã nhập thành công mã ${inputCode} và nhận được ${reward.toLocaleString('vi-VN')} Xu!`);
       } else {
         tg?.showAlert('Mã Giftcode không hợp lệ hoặc đã hết hạn!');
       }
     }
-    // ==================================================
+    // =================================================================
 
     function shareLink() {
       const botLink = 'https://t.me/nongtravit_game_bot/Play';
