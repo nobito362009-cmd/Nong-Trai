@@ -299,6 +299,7 @@
 
   <div class="views-container">
     
+    <!-- TAB TRANG TRẠI (CHỈ CÒN NÚT THU HOẠCH) -->
     <div class="view active" id="view-farm">
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 1</span>
@@ -306,7 +307,7 @@
         <span id="egg-rate-text">Tốc độ: 25 /h</span>
       </div>
       
-      <!-- NÚT THU HOẠCH CÓ ĐỒNG HỒ -->
+      <!-- Nút Thu Hoạch Có Đồng Hồ -->
       <div class="action-btn-main collect-btn cooldown" id="collect-btn" onclick="handleCollect()">
         Đang tải...
       </div>
@@ -483,8 +484,7 @@
     let currentDucks = getStoredData('duckfarm_ducks', 1);
     let currentFeeds = getStoredData('duckfarm_feeds', 0); 
     
-    // LƯU THỜI GIAN LẦN CUỐI THU HOẠCH
-    let lastCollectTime = getStoredData('duckfarm_last_collect_time', Date.now() - 3600000); // Mặc định ban đầu là đã đủ 1 tiếng để thu hoạch luôn
+    let lastCollectTime = getStoredData('duckfarm_last_collect_time', Date.now() - 3600000); 
     
     let eggStorageLevel = getStoredData('duckfarm_egg_storage', 1);
     let feedStorageLevel = getStoredData('duckfarm_feed_storage', 1);
@@ -496,16 +496,14 @@
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 100;
 
-    // THỜI GIAN CHỜ THU HOẠCH (1 TIẾNG = 3600000 ms)
+    // THỜI GIAN CHỜ THU HOẠCH (1 TIẾNG)
     const COLLECT_COOLDOWN = 3600000; 
 
-    // CẤU HÌNH KHO
     const BASE_EGG_CAPACITY = 100; 
     const EGG_CAPACITY_PER_LEVEL = 100; 
     const BASE_FEED_CAPACITY = 20; 
     const FEED_CAPACITY_PER_LEVEL = 20; 
     
-    // CẤU HÌNH TỐC ĐỘ SẢN XUẤT LÚA (Lúa/Giờ)
     const BASE_FEED_RATE = 10; 
     const FEED_RATE_PER_LEVEL = 5; 
 
@@ -598,7 +596,7 @@
       document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${currentDucks}`;
       document.getElementById('egg-rate-text').innerText = `Tốc độ: ${currentDucks * BASE_EGGS_PER_HOUR} /h`;
       
-      // 1. Mua Vịt
+      // Update Mua Vịt
       document.getElementById('duck-owned-text').innerText = `${currentDucks}/10`;
       document.getElementById('duck-rate-current').innerText = currentDucks * BASE_EGGS_PER_HOUR;
       
@@ -620,19 +618,18 @@
         buyBtn.innerHTML = `Mua`;
       }
 
-      // 2. Kho Trứng
+      // Update Nâng cấp Kho
       document.getElementById('egg-storage-level').innerText = eggStorageLevel;
       document.getElementById('egg-cap-current').innerText = maxEggs;
       document.getElementById('egg-cap-next').innerText = BASE_EGG_CAPACITY + eggStorageLevel * EGG_CAPACITY_PER_LEVEL;
       document.getElementById('egg-storage-cost').innerText = `Phí: ${(5000 * eggStorageLevel).toLocaleString('vi-VN')} 💰`;
 
-      // 3. Kho Lúa
       document.getElementById('feed-storage-level').innerText = feedStorageLevel;
       document.getElementById('feed-cap-current').innerText = maxFeeds;
       document.getElementById('feed-cap-next').innerText = BASE_FEED_CAPACITY + feedStorageLevel * FEED_CAPACITY_PER_LEVEL;
       document.getElementById('feed-storage-cost').innerText = `Phí: ${(5000 * feedStorageLevel).toLocaleString('vi-VN')} 💰`;
 
-      // 4. Ruộng Lúa
+      // Update Ruộng Lúa
       const currentRiceRate = BASE_FEED_RATE + (riceFieldLevel - 1) * FEED_RATE_PER_LEVEL;
       document.getElementById('rice-field-level').innerText = riceFieldLevel;
       document.getElementById('rice-rate-current').innerText = currentRiceRate;
@@ -648,10 +645,8 @@
       const timePassed = now - lastCollectTime;
       
       if (timePassed < COLLECT_COOLDOWN) {
-        // Đang trong thời gian chờ
         const timeLeft = COLLECT_COOLDOWN - timePassed;
         
-        // Format giờ:phút:giây
         const hours = Math.floor(timeLeft / 3600000);
         const minutes = Math.floor((timeLeft % 3600000) / 60000);
         const seconds = Math.floor((timeLeft % 60000) / 1000);
@@ -661,7 +656,6 @@
         collectBtn.innerHTML = `⏳ ${timeString}`;
         collectBtn.classList.add('cooldown');
       } else {
-        // Đã đủ 1 tiếng, cho phép thu hoạch
         const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
         collectBtn.innerHTML = `THU HOẠCH (${eggsToCollect} 🥚)`;
         collectBtn.classList.remove('cooldown');
@@ -673,11 +667,10 @@
       const timePassed = now - lastCollectTime;
 
       if (timePassed < COLLECT_COOLDOWN) {
-        tg?.showAlert('Chưa đến giờ thu hoạch! Vui lòng đợi đồng hồ chạy về 00:00:00.');
+        // Đã xóa thông báo, bấm không có tác dụng
         return;
       }
 
-      // Tính toán số trứng nhận được trong 1 tiếng
       const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
       const maxEggs = BASE_EGG_CAPACITY + (eggStorageLevel - 1) * EGG_CAPACITY_PER_LEVEL;
       
@@ -861,7 +854,7 @@
     // ========================================================
 
     setInterval(() => {
-      updateCollectTimer(); // Chạy đồng hồ đếm ngược mỗi giây
+      updateCollectTimer(); 
       updateFeedProduction();
     }, 1000);
 
@@ -901,7 +894,7 @@
       updateUI(); 
       updateCheckinStatus(); 
       updateFeedProduction(); 
-      updateCollectTimer(); // Kích hoạt đồng hồ khi mới vào game
+      updateCollectTimer(); 
     });
   </script>
 </body>
