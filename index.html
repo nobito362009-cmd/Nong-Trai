@@ -285,8 +285,8 @@
         <div class="name" id="username">KAKA SHI</div>
         <div class="currencies">
           <div class="money-pill">Xu: <span id="coins">0</span> 💰</div>
-          <div class="money-pill">Trứng: <span id="top-eggs-val">0</span>/<span id="max-eggs-val">100</span> 🥚</div>
-          <div class="money-pill">Lúa: <span id="top-feeds-val">0</span>/<span id="max-feeds-val">20</span> 🌾</div>
+          <div class="money-pill">Trứng: <span id="top-eggs-val">0</span>/<span id="max-eggs-val">25</span> 🥚</div>
+          <div class="money-pill">Lúa: <span id="top-feeds-val">0</span>/<span id="max-feeds-val">180</span> 🌾</div>
         </div>
       </div>
     </div>
@@ -299,7 +299,7 @@
 
   <div class="views-container">
     
-    <!-- TAB TRANG TRẠI (CHỈ CÒN NÚT THU HOẠCH) -->
+    <!-- TAB TRANG TRẠI -->
     <div class="view active" id="view-farm">
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 1</span>
@@ -307,7 +307,6 @@
         <span id="egg-rate-text">Tốc độ: 25 /h</span>
       </div>
       
-      <!-- Nút Thu Hoạch Có Đồng Hồ -->
       <div class="action-btn-main collect-btn cooldown" id="collect-btn" onclick="handleCollect()">
         Đang tải...
       </div>
@@ -344,7 +343,7 @@
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
             <div class="mission-info">
               <span class="mission-title">Kho Trứng (Cấp <span id="egg-storage-level">1</span>)</span>
-              <span class="mission-stat">Sức chứa: <span id="egg-cap-current">100</span> ➔ <span class="stat-up" id="egg-cap-next">200</span></span>
+              <span class="mission-stat">Sức chứa: <span id="egg-cap-current">25</span> ➔ <span class="stat-up" id="egg-cap-next">50</span></span>
               <span class="mission-reward" id="egg-storage-cost">Phí: 5.000 💰</span>
             </div>
           </div>
@@ -356,7 +355,7 @@
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Sheaf%20of%20rice/3D/sheaf_of_rice_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
             <div class="mission-info">
               <span class="mission-title">Kho Lúa (Cấp <span id="feed-storage-level">1</span>)</span>
-              <span class="mission-stat">Sức chứa: <span id="feed-cap-current">20</span> ➔ <span class="stat-up" id="feed-cap-next">40</span></span>
+              <span class="mission-stat">Sức chứa: <span id="feed-cap-current">180</span> ➔ <span class="stat-up" id="feed-cap-next">360</span></span>
               <span class="mission-reward" id="feed-storage-cost">Phí: 5.000 💰</span>
             </div>
           </div>
@@ -368,7 +367,7 @@
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Seedling/3D/seedling_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
             <div class="mission-info">
               <span class="mission-title">Ruộng Lúa (Cấp <span id="rice-field-level">1</span>)</span>
-              <span class="mission-stat">Tốc độ: <span id="rice-rate-current">10</span> ➔ <span class="stat-up" id="rice-rate-next">15</span> /h</span>
+              <span class="mission-stat">Tốc độ: <span id="rice-rate-current">40</span> ➔ <span class="stat-up" id="rice-rate-next">50</span> /h</span>
               <span class="mission-reward" id="rice-field-cost">Phí: 10.000 💰</span>
             </div>
           </div>
@@ -486,11 +485,12 @@
     
     let lastCollectTime = getStoredData('duckfarm_last_collect_time', Date.now() - 3600000); 
     
-    let eggStorageLevel = getStoredData('duckfarm_egg_storage', 1);
-    let feedStorageLevel = getStoredData('duckfarm_feed_storage', 1);
-    let riceFieldLevel = getStoredData('duckfarm_rice_field', 1);
+    // RESET CẤP BẰNG CÁCH ĐỔI KEY LƯU TRỮ SANG _V2
+    let eggStorageLevel = getStoredData('duckfarm_egg_storage_v2', 1);
+    let feedStorageLevel = getStoredData('duckfarm_feed_storage_v2', 1);
+    let riceFieldLevel = getStoredData('duckfarm_rice_field_v2', 1);
     
-    let lastFeedProduceTime = getStoredData('duckfarm_last_feed_time', Date.now());
+    let lastFeedProduceTime = getStoredData('duckfarm_last_feed_time_v2', Date.now());
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
@@ -499,13 +499,14 @@
     // THỜI GIAN CHỜ THU HOẠCH (1 TIẾNG)
     const COLLECT_COOLDOWN = 3600000; 
 
-    const BASE_EGG_CAPACITY = 100; 
-    const EGG_CAPACITY_PER_LEVEL = 100; 
-    const BASE_FEED_CAPACITY = 20; 
-    const FEED_CAPACITY_PER_LEVEL = 20; 
+    // CẤU HÌNH SỨC CHỨA & TỐC ĐỘ MỚI THEO YÊU CẦU
+    const BASE_EGG_CAPACITY = 25; // Cấp 1: 25 trứng
+    const EGG_CAPACITY_PER_LEVEL = 25; 
+    const BASE_FEED_CAPACITY = 180; // Cấp 1: 180 lúa
+    const FEED_CAPACITY_PER_LEVEL = 180; 
     
-    const BASE_FEED_RATE = 10; 
-    const FEED_RATE_PER_LEVEL = 5; 
+    const BASE_FEED_RATE = 40; // Ruộng cấp 1: 40 lúa/h
+    const FEED_RATE_PER_LEVEL = 10; 
 
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
@@ -618,12 +619,13 @@
         buyBtn.innerHTML = `Mua`;
       }
 
-      // Update Nâng cấp Kho
+      // Update Nâng cấp Kho Trứng
       document.getElementById('egg-storage-level').innerText = eggStorageLevel;
       document.getElementById('egg-cap-current').innerText = maxEggs;
       document.getElementById('egg-cap-next').innerText = BASE_EGG_CAPACITY + eggStorageLevel * EGG_CAPACITY_PER_LEVEL;
       document.getElementById('egg-storage-cost').innerText = `Phí: ${(5000 * eggStorageLevel).toLocaleString('vi-VN')} 💰`;
 
+      // Update Nâng cấp Kho Lúa
       document.getElementById('feed-storage-level').innerText = feedStorageLevel;
       document.getElementById('feed-cap-current').innerText = maxFeeds;
       document.getElementById('feed-cap-next').innerText = BASE_FEED_CAPACITY + feedStorageLevel * FEED_CAPACITY_PER_LEVEL;
@@ -667,7 +669,7 @@
       const timePassed = now - lastCollectTime;
 
       if (timePassed < COLLECT_COOLDOWN) {
-        // Đã xóa thông báo, bấm không có tác dụng
+        // Xóa thông báo, bấm không có tác dụng
         return;
       }
 
@@ -702,7 +704,7 @@
         currentCoins -= cost;
         eggStorageLevel++;
         localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_egg_storage', eggStorageLevel);
+        localStorage.setItem('duckfarm_egg_storage_v2', eggStorageLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Kho Trứng lên Cấp ${eggStorageLevel} thành công!`);
       } else {
@@ -716,7 +718,7 @@
         currentCoins -= cost;
         feedStorageLevel++;
         localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_feed_storage', feedStorageLevel);
+        localStorage.setItem('duckfarm_feed_storage_v2', feedStorageLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Kho Lúa lên Cấp ${feedStorageLevel} thành công!`);
       } else {
@@ -730,7 +732,7 @@
         currentCoins -= cost;
         riceFieldLevel++;
         localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_rice_field', riceFieldLevel);
+        localStorage.setItem('duckfarm_rice_field_v2', riceFieldLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Ruộng Lúa lên Cấp ${riceFieldLevel} thành công!`);
       } else {
@@ -847,7 +849,7 @@
           }
           
           localStorage.setItem('duckfarm_feeds', currentFeeds);
-          localStorage.setItem('duckfarm_last_feed_time', lastFeedProduceTime);
+          localStorage.setItem('duckfarm_last_feed_time_v2', lastFeedProduceTime);
           updateUI();
       }
     }
