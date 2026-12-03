@@ -11,6 +11,10 @@
   
   <title>Nông Trại Vịt</title>
   
+  <!-- NHÚNG FILE CẤU HÌNH VÀO ĐÂY -->
+  <!-- Thêm ?v=1 để trình duyệt không lưu cache khi bạn sửa file -->
+  <script src="config.js?v=1"></script>
+
   <style>
     :root {
       --primary: #f59e0b;
@@ -616,25 +620,8 @@
       try { tg.setHeaderColor('#87CEEB'); tg.setBackgroundColor('#87CEEB'); } catch (e) {}
     }
 
-    // ==========================================
-    // CẤU HÌNH CHO PHẦN RÚT TIỀN & GIFTCODE
-    // ==========================================
-    const RATE_VND = 0.8; 
-    const MIN_WITHDRAW_VND = 2000; 
-    const MIN_WITHDRAW_XU = Math.ceil(MIN_WITHDRAW_VND / RATE_VND); 
-    
-    // Thay Username Telegram Admin
-    const ADMIN_TELEGRAM_USERNAME = "@your_username"; 
-
-    // DANH SÁCH GIFTCODE (Bạn có thể tự thêm/sửa ở đây)
-    // Định dạng: "TÊN_CODE": Số_Xu_Nhận_Được
-    const VALID_CODES = {
-      "TET2024": 5000,
-      "DUCK100": 1000,
-      "VIPGAME": 20000,
-      "MUNGXUAN": 8888
-    };
-    // ==========================================
+    // LƯU Ý: Các biến RATE_VND, MIN_WITHDRAW_VND, ADMIN_TELEGRAM_USERNAME, VALID_CODES 
+    // đã được chuyển sang file config.js. Bạn không cần khai báo lại ở đây.
 
     const missionCheckinBtn = document.getElementById('mission-checkin-btn');
     const coinsDisplay = document.getElementById('coins');
@@ -658,7 +645,6 @@
     let riceFieldLevel = getStoredData('duckfarm_v5_rice_field', 1);
     let lastFeedProduceTime = getStoredData('duckfarm_v5_last_feed_time', Date.now());
     
-    // Lấy lịch sử
     let withdrawHistory = JSON.parse(localStorage.getItem('duckfarm_v5_history') || '[]');
     let usedCodes = JSON.parse(localStorage.getItem('duckfarm_v5_used_codes') || '[]');
 
@@ -1150,14 +1136,12 @@
         return tg?.showAlert('Vui lòng nhập mã code!');
       }
 
-      // Kiểm tra mã có tồn tại không
+      // Kiểm tra mã có tồn tại trong config.js không
       if (VALID_CODES.hasOwnProperty(inputCode)) {
-        // Kiểm tra xem người chơi đã nhập mã này chưa
         if (usedCodes.includes(inputCode)) {
           return tg?.showAlert('Bạn đã sử dụng mã này rồi!');
         }
 
-        // Cộng xu và lưu lịch sử mã đã dùng
         const reward = VALID_CODES[inputCode];
         currentCoins += reward;
         usedCodes.push(inputCode);
