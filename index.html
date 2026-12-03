@@ -86,7 +86,7 @@
       display: flex; align-items: flex-start; gap: 8px; 
       box-shadow: 0 3px 0 #451a03, 0 4px 8px rgba(0,0,0,0.3);
       width: 100%;
-      max-width: 320px;
+      max-width: 340px; 
     }
     .avatar-box {
       width: 38px; height: 38px; background: #fca5a5; border-radius: 8px; border: 2px solid #78350f;
@@ -101,8 +101,9 @@
     
     .currencies { display: flex; gap: 4px; width: 100%; }
     .money-pill {
-      background: #451a03; color: #fcd34d; border-radius: 8px; padding: 3px 5px;
-      font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 2px;
+      background: #451a03; color: #fcd34d; border-radius: 8px; padding: 4px 3px;
+      font-size: 9px;
+      font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 1px;
       box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); border: 1px solid #f59e0b;
       flex: 1;
       white-space: nowrap;
@@ -276,9 +277,9 @@
       <div class="info">
         <div class="name" id="username">KAKA SHI</div>
         <div class="currencies">
-          <div class="money-pill">Xu: <span id="coins">114.850</span> 💰</div>
-          <div class="money-pill">Trứng: <span id="top-eggs-val">0</span> 🥚</div>
-          <div class="money-pill">Lúa: <span id="top-feeds-val">0</span> 🌾</div>
+          <div class="money-pill">Xu: <span id="coins">0</span> 💰</div>
+          <div class="money-pill">Trứng: <span id="top-eggs-val">0</span>/<span id="max-eggs-val">120</span> 🥚</div>
+          <div class="money-pill">Lúa: <span id="top-feeds-val">0</span>/<span id="max-feeds-val">30</span> 🌾</div>
         </div>
       </div>
     </div>
@@ -296,9 +297,9 @@
     <!-- TAB 1: TRANG TRẠI -->
     <div class="view active" id="view-farm">
       <div class="stats-bar">
-        <span id="duck-count-text">🦆 Vịt: 5</span>
+        <span id="duck-count-text">🦆 Vịt: 1</span>
         <span class="divider">|</span>
-        <span id="egg-rate-text">Tốc độ: 125 /h</span>
+        <span id="egg-rate-text">Tốc độ: 25 /h</span>
       </div>
       
       <div class="action-btn-main collect-btn" id="collect-btn" onclick="handleCollect()">
@@ -310,7 +311,7 @@
       </div>
     </div>
 
-    <!-- TAB 2: CỬA HÀNG (CHỈ CÒN BÁN TRỨNG) -->
+    <!-- TAB 2: CỬA HÀNG -->
     <div class="view" id="view-shop">
       <div class="tab-content">
         <div class="shop-card">
@@ -322,7 +323,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: NÂNG CẤP (THU GỌN GIỐNG NHIỆM VỤ) -->
+    <!-- TAB 3: NÂNG CẤP -->
     <div class="view" id="view-upgrade">
       <div class="tab-content">
         
@@ -344,7 +345,7 @@
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
             <div style="display: flex; flex-direction: column; text-align: left;">
               <span class="mission-title">Mua Vịt Giống</span>
-              <span class="mission-reward" id="duck-price-text" style="color: #b91c1c; margin-top: 2px;">Giá: 68.000 💰</span>
+              <span class="mission-reward" id="duck-price-text" style="color: #b91c1c; margin-top: 2px;">Giá: 16.000 💰</span>
             </div>
           </div>
           <div class="mission-btn buy-btn" id="buy-btn">Mua</div>
@@ -382,7 +383,7 @@
           <img src="nganhang.png" style="width: 80px; margin-bottom: 10px; border-radius: 15px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2830/2830284.png'">
           <div class="inventory-row">
             <span>Số dư:</span>
-            <span style="color: #d97706;"><span id="bank-coins">114.850</span> 💰</span>
+            <span style="color: #d97706;"><span id="bank-coins">0</span> 💰</span>
           </div>
           <p style="font-size: 11px; color: #888; margin-bottom: 10px; font-weight: 700;">Mức rút tối thiểu: 50.000 Xu</p>
           <div class="action-btn withdraw-btn" onclick="withdrawMoney()">Rút Tiền Mặt</div>
@@ -455,9 +456,10 @@
         return val !== null ? parseInt(val) : defaultValue;
     }
 
-    let currentCoins = getStoredData('duckfarm_coins', 114850);
+    // RESET TOÀN BỘ VỀ 0, RIÊNG VỊT = 1
+    let currentCoins = getStoredData('duckfarm_coins', 0);
     let currentEggs = getStoredData('duckfarm_eggs', 0);
-    let currentDucks = getStoredData('duckfarm_ducks', 5);
+    let currentDucks = getStoredData('duckfarm_ducks', 1);
     let currentFeeds = getStoredData('duckfarm_feeds', 0); 
     let lastEggTime = getStoredData('duckfarm_last_egg_time', Date.now());
     let upgradeLevel = getStoredData('duckfarm_upgrade_level', 1); 
@@ -465,6 +467,12 @@
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 100;
+
+    // CẤU HÌNH SỨC CHỨA KHO
+    const BASE_EGG_CAPACITY = 100; 
+    const EGG_CAPACITY_PER_DUCK = 20; 
+    const BASE_FEED_CAPACITY = 20; 
+    const FEED_CAPACITY_PER_LEVEL = 10; 
 
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
@@ -541,11 +549,20 @@
     }
 
     function updateUI() {
+      // Tính toán sức chứa
+      const maxEggs = BASE_EGG_CAPACITY + (currentDucks * EGG_CAPACITY_PER_DUCK);
+      const maxFeeds = BASE_FEED_CAPACITY + (upgradeLevel * FEED_CAPACITY_PER_LEVEL);
+
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       if (bankCoinsDisplay) bankCoinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       
+      // Cập nhật hiển thị dạng Hiện có / Tối đa
       document.getElementById('top-eggs-val').innerText = currentEggs;
+      document.getElementById('max-eggs-val').innerText = maxEggs;
+      
       document.getElementById('top-feeds-val').innerText = currentFeeds;
+      document.getElementById('max-feeds-val').innerText = maxFeeds;
+      
       document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${currentDucks}`;
       document.getElementById('egg-rate-text').innerText = `Tốc độ: ${currentDucks * BASE_EGGS_PER_HOUR} /h`;
       
@@ -584,7 +601,15 @@
     function handleCollect() {
       const pending = calculatePendingEggs();
       if (pending > 0) {
+        const maxEggs = BASE_EGG_CAPACITY + (currentDucks * EGG_CAPACITY_PER_DUCK);
         currentEggs += pending;
+        
+        // Không cho vượt quá sức chứa
+        if (currentEggs > maxEggs) {
+            currentEggs = maxEggs;
+            tg?.showAlert('Kho trứng đã đầy! Hãy bán bớt hoặc nâng cấp/mua thêm vịt.');
+        }
+
         lastEggTime = Date.now();
         localStorage.setItem('duckfarm_eggs', currentEggs);
         localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
@@ -596,6 +621,8 @@
     }
 
     function handleFeedClick() {
+      const maxFeeds = BASE_FEED_CAPACITY + (upgradeLevel * FEED_CAPACITY_PER_LEVEL);
+      
       if (currentFeeds > 0) {
         currentFeeds--;
         currentEggs += 50;
@@ -604,6 +631,11 @@
         updateUI();
         showFloatingText(`+50 🥚`, feedBtn);
       } else {
+        // Nếu kho lúa đầy thì không cho nhận thêm
+        if (currentFeeds >= maxFeeds) {
+            tg?.showAlert('Kho lúa đã đầy! Hãy cho vịt ăn bớt hoặc nâng cấp chuồng.');
+            return;
+        }
         showAdThenGiveFeed();
       }
     }
@@ -628,12 +660,18 @@
     }
 
     function giveFeedReward() {
-      currentFeeds += 1; 
-      localStorage.setItem('duckfarm_feeds', currentFeeds);
-      updateUI();
-      showFloatingText(`+1 🌾`, feedBtn);
-      if(!adsDisabledDueToError) tg?.showAlert('Nhận thành công 1 🌾 Thức Ăn!');
-      else tg?.showAlert('Đã nhận 1 🌾 Thức Ăn (Bỏ qua quảng cáo do lỗi)!');
+      const maxFeeds = BASE_FEED_CAPACITY + (upgradeLevel * FEED_CAPACITY_PER_LEVEL);
+      
+      if (currentFeeds < maxFeeds) {
+        currentFeeds += 1; 
+        localStorage.setItem('duckfarm_feeds', currentFeeds);
+        updateUI();
+        showFloatingText(`+1 🌾`, feedBtn);
+        if(!adsDisabledDueToError) tg?.showAlert('Nhận thành công 1 🌾 Thức Ăn!');
+        else tg?.showAlert('Đã nhận 1 🌾 Thức Ăn (Bỏ qua quảng cáo do lỗi)!');
+      } else {
+        tg?.showAlert('Kho lúa đã đầy!');
+      }
     }
 
     // ================= XỬ LÝ ĐIỂM DANH TẠI TAB NHIỆM VỤ =================
@@ -683,6 +721,7 @@
       const today = new Date().toISOString().split('T')[0];
       const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
       
+      // Vì đã xóa đoạn tự động set ngày hôm nay, nên nếu chưa bấm thì nó sẽ hiện Điểm danh
       if (lastCheckin === today) {
         missionCheckinBtn.classList.add('maxed');
         missionCheckinBtn.innerText = "Đã nhận";
@@ -779,10 +818,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      if(!localStorage.getItem('duckfarm_last_checkin')) {
-        localStorage.setItem('duckfarm_last_checkin', new Date().toISOString().split('T')[0]);
-      }
-      
+      // Đã xóa đoạn auto set ngày điểm danh để nút hiển thị "Điểm danh"
       initUserInfo(); 
       updateUI(); 
       updateCheckinStatus(); 
