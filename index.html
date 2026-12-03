@@ -135,23 +135,37 @@
     }
     .action-btn-main:active { transform: translateY(4px); box-shadow: none !important; }
 
+    /* Nút Thu Hoạch */
     .collect-btn {
       background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
       border-color: var(--primary-shadow);
       box-shadow: 0 4px 0 var(--primary-shadow), 0 6px 10px rgba(0,0,0,0.4);
+      margin-bottom: 10px;
     }
-    
-    /* Style khi nút đang trong thời gian chờ */
-    .collect-btn.cooldown {
+    .collect-btn.disabled {
       background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
       border-color: #374151;
       box-shadow: 0 4px 0 #1f2937, 0 6px 10px rgba(0,0,0,0.2);
       cursor: not-allowed;
       font-size: 14px;
     }
-    .collect-btn.cooldown:active {
+    .collect-btn.disabled:active {
       transform: none;
       box-shadow: 0 4px 0 #1f2937, 0 6px 10px rgba(0,0,0,0.2) !important;
+    }
+
+    /* Nút Cho Ăn */
+    .feed-btn {
+      background: linear-gradient(180deg, var(--secondary) 0%, var(--secondary-dark) 100%);
+      border-color: var(--secondary-shadow);
+      box-shadow: 0 4px 0 var(--secondary-shadow), 0 6px 10px rgba(0,0,0,0.4);
+      font-size: 14px;
+    }
+    .feed-btn.disabled {
+      background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
+      border-color: #374151;
+      box-shadow: 0 4px 0 #1f2937;
+      cursor: not-allowed;
     }
 
     .floating-text {
@@ -307,8 +321,14 @@
         <span id="egg-rate-text">Tốc độ: 25 /h</span>
       </div>
       
-      <div class="action-btn-main collect-btn cooldown" id="collect-btn" onclick="handleCollect()">
-        Đang tải...
+      <!-- NÚT THU HOẠCH -->
+      <div class="action-btn-main collect-btn disabled" id="collect-btn" onclick="handleCollect()">
+        THU HOẠCH
+      </div>
+
+      <!-- NÚT CHO ĂN -->
+      <div class="action-btn-main feed-btn" id="feed-btn" onclick="handleFeedClick()">
+        🌾 CHO ĂN (XEM QC)
       </div>
     </div>
 
@@ -471,6 +491,7 @@
     const coinsDisplay = document.getElementById('coins');
     const bankCoinsDisplay = document.getElementById('bank-coins');
     const collectBtn = document.getElementById('collect-btn');
+    const feedBtn = document.getElementById('feed-btn');
     const pondCenter = document.getElementById('pond-center');
     
     function getStoredData(key, defaultValue) {
@@ -478,26 +499,26 @@
         return val !== null ? parseInt(val) : defaultValue;
     }
 
-    // ĐỔI KEY LƯU TRỮ SANG _V3 ĐỂ RESET TOÀN BỘ VỀ CẤP 1 VÀ 1 VỊT
-    let currentCoins = getStoredData('duckfarm_v3_coins', 0);
-    let currentEggs = getStoredData('duckfarm_v3_eggs', 0);
-    let currentDucks = getStoredData('duckfarm_v3_ducks', 1); // Mặc định 1 vịt
-    let currentFeeds = getStoredData('duckfarm_v3_feeds', 0); 
+    // ĐỔI KEY LƯU TRỮ SANG _V4 ĐỂ RESET
+    let currentCoins = getStoredData('duckfarm_v4_coins', 0);
+    let currentEggs = getStoredData('duckfarm_v4_eggs', 0);
+    let currentDucks = getStoredData('duckfarm_v4_ducks', 1); 
+    let currentFeeds = getStoredData('duckfarm_v4_feeds', 0); 
     
-    let lastCollectTime = getStoredData('duckfarm_v3_last_collect_time', Date.now() - 3600000); 
+    // THỜI GIAN BẮT ĐẦU ĂN (Nếu = 0 là chưa ăn)
+    let eatStartTime = getStoredData('duckfarm_v4_eat_start', 0); 
     
-    let eggStorageLevel = getStoredData('duckfarm_v3_egg_storage', 1);
-    let feedStorageLevel = getStoredData('duckfarm_v3_feed_storage', 1);
-    let riceFieldLevel = getStoredData('duckfarm_v3_rice_field', 1);
+    let eggStorageLevel = getStoredData('duckfarm_v4_egg_storage', 1);
+    let feedStorageLevel = getStoredData('duckfarm_v4_feed_storage', 1);
+    let riceFieldLevel = getStoredData('duckfarm_v4_rice_field', 1);
     
-    let lastFeedProduceTime = getStoredData('duckfarm_v3_last_feed_time', Date.now());
+    let lastFeedProduceTime = getStoredData('duckfarm_v4_last_feed_time', Date.now());
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
-    
-    // TỐC ĐỘ CẤP 1 LÀ 25 TRỨNG / 1 GIỜ
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 3;
 
+    // THỜI GIAN ĐẺ (1 TIẾNG)
     const COLLECT_COOLDOWN = 3600000; 
 
     const BASE_EGG_CAPACITY = 25; 
@@ -641,13 +662,21 @@
       renderDucks(); 
     }
 
-    // ================= CẬP NHẬT ĐỒNG HỒ ĐẾM NGƯỢC =================
-    function updateCollectTimer() {
+    // ================= CẬP NHẬT TRẠNG THÁI NÚT =================
+    function updateStatusButtons() {
       const now = Date.now();
-      const timePassed = now - lastCollectTime;
       
-      if (timePassed < COLLECT_COOLDOWN) {
-        const timeLeft = COLLECT_COOLDOWN - timePassed;
+      // Nếu chưa cho ăn (eatStartTime == 0)
+      if (eatStartTime === 0) {
+        collectBtn.innerHTML = `Chưa cho ăn`;
+        collectBtn.classList.add('disabled');
+        
+        feedBtn.innerHTML = `🌾 CHO ĂN (XEM QC)`;
+        feedBtn.classList.remove('disabled');
+      } 
+      // Nếu đang trong thời gian ăn (đẻ trứng)
+      else if (now - eatStartTime < COLLECT_COOLDOWN) {
+        const timeLeft = COLLECT_COOLDOWN - (now - eatStartTime);
         
         const hours = Math.floor(timeLeft / 3600000);
         const minutes = Math.floor((timeLeft % 3600000) / 60000);
@@ -656,22 +685,74 @@
         const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
         
         collectBtn.innerHTML = `⏳ ${timeString}`;
-        collectBtn.classList.add('cooldown');
-      } else {
+        collectBtn.classList.add('disabled');
+
+        feedBtn.innerHTML = `Đang đẻ trứng...`;
+        feedBtn.classList.add('disabled');
+      } 
+      // Nếu đã xong 1 tiếng
+      else {
         const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
         collectBtn.innerHTML = `THU HOẠCH (${eggsToCollect} 🥚)`;
-        collectBtn.classList.remove('cooldown');
+        collectBtn.classList.remove('disabled');
+
+        feedBtn.innerHTML = `Đã cho ăn`;
+        feedBtn.classList.add('disabled');
       }
     }
 
-    function handleCollect() {
+    // ================= XỬ LÝ CHO ĂN =================
+    function handleFeedClick() {
       const now = Date.now();
-      const timePassed = now - lastCollectTime;
-
-      if (timePassed < COLLECT_COOLDOWN) {
-        // Xóa thông báo, bấm không có tác dụng
+      
+      // Nếu đang ăn hoặc đã ăn xong (chờ thu hoạch) thì không cho ăn
+      if (eatStartTime !== 0) {
+        if (now - eatStartTime < COLLECT_COOLDOWN) {
+            tg?.showAlert('Vịt đang đẻ trứng, không thể cho ăn lúc này!');
+        } else {
+            tg?.showAlert('Vịt đã đẻ xong, hãy Thu Hoạch trước khi cho ăn!');
+        }
         return;
       }
+
+      // Bắt đầu xem quảng cáo
+      feedBtn.innerHTML = `Đang tải...`;
+      
+      if (adsDisabledDueToError) {
+        startEating();
+        return;
+      }
+
+      if (AdController) {
+        AdController.show().then((result) => {
+          if (result.done) startEating();
+          else updateStatusButtons(); // Nếu user tắt QC giữa chừng
+        }).catch((error) => {
+          adsDisabledDueToError = true; 
+          startEating(); 
+        });
+      } else {
+        adsDisabledDueToError = true;
+        startEating(); 
+      }
+    }
+
+    function startEating() {
+      eatStartTime = Date.now();
+      localStorage.setItem('duckfarm_v4_eat_start', eatStartTime);
+      updateStatusButtons();
+      tg?.showAlert('Vịt đã bắt đầu ăn và đẻ trứng! Quay lại sau 1 tiếng nhé.');
+    }
+    // ================================================
+
+    function handleCollect() {
+      const now = Date.now();
+      
+      // Chưa cho ăn thì không làm gì
+      if (eatStartTime === 0) return;
+
+      // Chưa đủ 1 tiếng thì không làm gì
+      if (now - eatStartTime < COLLECT_COOLDOWN) return;
 
       const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
       const maxEggs = BASE_EGG_CAPACITY + (eggStorageLevel - 1) * EGG_CAPACITY_PER_LEVEL;
@@ -688,14 +769,14 @@
           showFloatingText(`+${addedEggs} 🥚`, collectBtn);
       }
 
-      lastCollectTime = Date.now();
-      localStorage.setItem('duckfarm_v3_eggs', currentEggs);
-      localStorage.setItem('duckfarm_v3_last_collect_time', lastCollectTime);
+      // Reset trạng thái về chưa cho ăn
+      eatStartTime = 0;
+      localStorage.setItem('duckfarm_v4_eggs', currentEggs);
+      localStorage.setItem('duckfarm_v4_eat_start', eatStartTime);
       
       updateUI();
-      updateCollectTimer();
+      updateStatusButtons();
     }
-    // ==============================================================
 
     // ================= XỬ LÝ NÂNG CẤP =================
     function doUpgradeEggStorage() {
@@ -703,8 +784,8 @@
       if (currentCoins >= cost) {
         currentCoins -= cost;
         eggStorageLevel++;
-        localStorage.setItem('duckfarm_v3_coins', currentCoins);
-        localStorage.setItem('duckfarm_v3_egg_storage', eggStorageLevel);
+        localStorage.setItem('duckfarm_v4_coins', currentCoins);
+        localStorage.setItem('duckfarm_v4_egg_storage', eggStorageLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Kho Trứng lên Cấp ${eggStorageLevel} thành công!`);
       } else {
@@ -717,8 +798,8 @@
       if (currentCoins >= cost) {
         currentCoins -= cost;
         feedStorageLevel++;
-        localStorage.setItem('duckfarm_v3_coins', currentCoins);
-        localStorage.setItem('duckfarm_v3_feed_storage', feedStorageLevel);
+        localStorage.setItem('duckfarm_v4_coins', currentCoins);
+        localStorage.setItem('duckfarm_v4_feed_storage', feedStorageLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Kho Lúa lên Cấp ${feedStorageLevel} thành công!`);
       } else {
@@ -731,8 +812,8 @@
       if (currentCoins >= cost) {
         currentCoins -= cost;
         riceFieldLevel++;
-        localStorage.setItem('duckfarm_v3_coins', currentCoins);
-        localStorage.setItem('duckfarm_v3_rice_field', riceFieldLevel);
+        localStorage.setItem('duckfarm_v4_coins', currentCoins);
+        localStorage.setItem('duckfarm_v4_rice_field', riceFieldLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Ruộng Lúa lên Cấp ${riceFieldLevel} thành công!`);
       } else {
@@ -744,7 +825,7 @@
     // ================= XỬ LÝ ĐIỂM DANH =================
     function handleCheckin() {
       const today = new Date().toISOString().split('T')[0];
-      const lastCheckin = localStorage.getItem('duckfarm_v3_last_checkin');
+      const lastCheckin = localStorage.getItem('duckfarm_v4_last_checkin');
 
       if (lastCheckin === today) {
         tg?.showAlert('Hôm nay bạn đã điểm danh rồi. Quay lại vào ngày mai nhé!');
@@ -776,8 +857,8 @@
 
     function giveCheckinReward(today) {
       currentCoins += 500;
-      localStorage.setItem('duckfarm_v3_coins', currentCoins);
-      localStorage.setItem('duckfarm_v3_last_checkin', today);
+      localStorage.setItem('duckfarm_v4_coins', currentCoins);
+      localStorage.setItem('duckfarm_v4_last_checkin', today);
       updateUI();
       updateCheckinStatus();
       if(!adsDisabledDueToError) tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
@@ -786,7 +867,7 @@
 
     function updateCheckinStatus() {
       const today = new Date().toISOString().split('T')[0];
-      const lastCheckin = localStorage.getItem('duckfarm_v3_last_checkin');
+      const lastCheckin = localStorage.getItem('duckfarm_v4_last_checkin');
       
       if (lastCheckin === today) {
         missionCheckinBtn.classList.add('maxed');
@@ -816,8 +897,8 @@
       const soldEggs = currentEggs;
       currentEggs = 0;
       
-      localStorage.setItem('duckfarm_v3_coins', currentCoins);
-      localStorage.setItem('duckfarm_v3_eggs', currentEggs);
+      localStorage.setItem('duckfarm_v4_coins', currentCoins);
+      localStorage.setItem('duckfarm_v4_eggs', currentEggs);
       
       updateUI();
       tg?.showAlert(`Đã bán ${soldEggs} trứng và nhận được ${moneyEarned.toLocaleString('vi-VN')} Xu!`);
@@ -848,15 +929,15 @@
               lastFeedProduceTime += pendingFeeds * msPerFeed; 
           }
           
-          localStorage.setItem('duckfarm_v3_feeds', currentFeeds);
-          localStorage.setItem('duckfarm_v3_last_feed_time', lastFeedProduceTime);
+          localStorage.setItem('duckfarm_v4_feeds', currentFeeds);
+          localStorage.setItem('duckfarm_v4_last_feed_time', lastFeedProduceTime);
           updateUI();
       }
     }
     // ========================================================
 
     setInterval(() => {
-      updateCollectTimer(); 
+      updateStatusButtons(); // Cập nhật trạng thái nút liên tục
       updateFeedProduction();
     }, 1000);
 
@@ -866,8 +947,8 @@
       if (currentCoins >= price) {
         currentCoins -= price;
         currentDucks += 1;
-        localStorage.setItem('duckfarm_v3_coins', currentCoins);
-        localStorage.setItem('duckfarm_v3_ducks', currentDucks);
+        localStorage.setItem('duckfarm_v4_coins', currentCoins);
+        localStorage.setItem('duckfarm_v4_ducks', currentDucks);
         updateUI();
         tg?.showAlert('Mua vịt thành công! 🦆');
       } else {
@@ -896,7 +977,7 @@
       updateUI(); 
       updateCheckinStatus(); 
       updateFeedProduction(); 
-      updateCollectTimer(); 
+      updateStatusButtons(); 
     });
   </script>
 </body>
