@@ -130,7 +130,7 @@
     }
     .collect-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #451a03; }
     
-    /* CÁC TAB KHÁC (CỬA HÀNG, NÂNG CẤP, NGÂN HÀNG, MỜI BẠN) */
+    /* CÁC TAB KHÁC */
     .tab-content { overflow-y: auto; padding: 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
     .shop-card {
       background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 15px;
@@ -172,21 +172,18 @@
     }
     .nav-item.active { opacity: 1; transform: translateY(-3px); }
     
-    /* ĐÃ BO GÓC ICON TẠI ĐÂY */
     .nav-img { 
-      width: 45px; height: 45px; object-fit: cover; /* Chuyển sang cover để lấp đầy khung */
-      border-radius: 12px; /* Bo góc */
+      width: 45px; height: 45px; object-fit: cover; 
+      border-radius: 12px; 
       filter: grayscale(100%); transition: 0.2s; 
       box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     }
     .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.15); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
     
-    /* Nút Nâng Cấp Ở Giữa (Nổi bật) */
-    .nav-item.center-btn {
-      position: relative; top: -15px;
-    }
+    /* Nút Nâng Cấp Ở Giữa */
+    .nav-item.center-btn { position: relative; top: -15px; }
     .nav-item.center-btn .nav-img {
-      width: 65px; height: 65px; border-radius: 50%; /* Nút giữa bo tròn hoàn toàn */
+      width: 65px; height: 65px; border-radius: 50%;
       filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); filter: grayscale(0%);
     }
     .nav-item.center-btn.active .nav-img { transform: scale(1.2); }
@@ -251,18 +248,15 @@
       <div class="collect-btn" id="collect-btn">Thu Hoạch</div>
     </div>
 
-    <!-- TAB 2: CỬA HÀNG (Đã thêm Bán Trứng) -->
+    <!-- TAB 2: CỬA HÀNG -->
     <div class="view" id="view-shop">
       <div class="tab-content">
-        <!-- Card Mua Vịt -->
         <div class="shop-card">
           <div class="shop-title">Mua Vịt Giống</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="shop-duck-img">
           <div class="shop-price" id="shop-price">Giá: 3.000 💰</div>
           <div class="action-btn buy-btn" id="buy-btn">Mua Ngay</div>
         </div>
-
-        <!-- Card Bán Trứng -->
         <div class="shop-card">
           <div class="shop-title">Bán Trứng</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img">
@@ -323,7 +317,7 @@
     </div>
     
     <div class="nav-item" onclick="switchTab('shop', this)">
-      <!-- Bạn nhớ đổi tên ảnh cửa hàng bạn gửi thành cuahang.png và để cùng thư mục nhé -->
+      <!-- Bạn nhớ để file ảnh cửa hàng tên là cuahang.png cùng thư mục nhé -->
       <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🛒</span>
     </div>
@@ -368,11 +362,36 @@
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
-    const EGG_SELL_PRICE = 100; // 1 trứng bán được 100 xu
+    const EGG_SELL_PRICE = 100;
 
-    // KHỞI TẠO QUẢNG CÁO ADSGRAM
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
+
+    // === LẤY THÔNG TIN NGƯỜI DÙNG TELEGRAM ===
+    function initUserInfo() {
+      // Nếu chạy trên Telegram thật
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        const user = tg.initDataUnsafe.user;
+        
+        // Cập nhật Tên
+        const usernameDisplay = document.getElementById('username');
+        let displayName = user.first_name || user.username || 'Người chơi';
+        if (user.last_name) displayName += ' ' + user.last_name;
+        usernameDisplay.innerText = displayName;
+
+        // Cập nhật Avatar
+        if (user.photo_url) {
+          const img = document.getElementById('user-avatar-img');
+          const fallback = document.getElementById('user-avatar-fallback');
+          img.src = user.photo_url;
+          img.style.display = 'block';
+          fallback.style.display = 'none';
+        }
+      } else {
+        // Fallback khi chạy trên trình duyệt web để test
+        document.getElementById('username').innerText = "Khách (Test)";
+      }
+    }
 
     // HÀM CHUYỂN TAB
     function switchTab(tabId, element) {
@@ -440,9 +459,8 @@
       renderDucks(); 
     }
 
-    // XỬ LÝ ĐIỂM DANH + QUẢNG CÁO
+    // XỬ LÝ ĐIỂM DANH + QUẢNG CÁO (CÓ HỖ TRỢ TEST)
     function handleCheckin() {
-      // Lấy ngày hiện tại định dạng YYYY-MM-DD
       const today = new Date().toISOString().split('T')[0];
       const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
 
@@ -451,35 +469,40 @@
         return;
       }
 
-      // Hiển thị trạng thái đang tải
       checkinText.innerText = "Đang tải...";
 
+      // Nếu chạy trên môi trường có Adsgram
       if (AdController) {
-        // Gọi quảng cáo Adsgram
         AdController.show().then((result) => {
           if (result.done) {
             // Xem quảng cáo thành công
-            currentCoins += 500;
-            localStorage.setItem('duckfarm_coins', currentCoins);
-            localStorage.setItem('duckfarm_last_checkin', today);
-            updateUI();
-            updateCheckinStatus();
-            tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
+            giveCheckinReward(today);
           }
         }).catch((error) => {
-          // Xảy ra lỗi khi tải quảng cáo (thường do chạy môi trường test)
           console.error("Lỗi Adsgram:", error);
-          tg?.showAlert('Không thể tải quảng cáo lúc này. Vui lòng thử lại sau!');
-          updateCheckinStatus();
+          // BỔ SUNG: Nếu tài khoản Adsgram bị declined (từ chối), sẽ nhảy vào đây.
+          // Mình sẽ cho phép Test nhận thưởng luôn để bạn không bị kẹt.
+          tg?.showAlert('Quảng cáo chưa khả dụng (Tài khoản Adsgram bị từ chối). Đang cộng xu Test...');
+          giveCheckinReward(today);
         });
       } else {
-        // Trường hợp chạy test trên trình duyệt không có Adsgram
-        tg?.showAlert('Chưa hỗ trợ quảng cáo trên trình duyệt. Hãy chạy trên Telegram!');
-        updateCheckinStatus();
+        // Môi trường test (Trình duyệt web)
+        tg?.showAlert('Chưa hỗ trợ quảng cáo trên trình duyệt. Cộng xu Test...');
+        giveCheckinReward(today);
       }
     }
 
-    // Hàm cập nhật trạng thái nút điểm danh
+    // Hàm trao thưởng điểm danh
+    function giveCheckinReward(today) {
+      currentCoins += 500;
+      localStorage.setItem('duckfarm_coins', currentCoins);
+      localStorage.setItem('duckfarm_last_checkin', today);
+      updateUI();
+      updateCheckinStatus();
+      tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
+    }
+
+    // Cập nhật trạng thái nút điểm danh
     function updateCheckinStatus() {
       const today = new Date().toISOString().split('T')[0];
       const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
@@ -588,8 +611,9 @@
 
     // KHỞI TẠO KHI TẢI TRANG
     document.addEventListener("DOMContentLoaded", () => {
+      initUserInfo(); // Gọi hàm lấy thông tin Telegram
       updateUI(); 
-      updateCheckinStatus(); // Kiểm tra xem hôm nay đã điểm danh chưa
+      updateCheckinStatus(); 
     });
   </script>
 </body>
