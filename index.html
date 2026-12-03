@@ -86,16 +86,15 @@
       position: absolute; 
       width: 45px; 
       height: 45px;
-      transform: translate(-50%, -50%); /* Căn giữa tâm vịt theo tọa độ */
-      transition: left 4s ease-in-out, top 4s ease-in-out; /* Bơi mượt mà */
+      transform: translate(-50%, -50%); 
+      transition: left 4s ease-in-out, top 4s ease-in-out; 
       z-index: 2;
     }
     
     .duck-item {
       width: 100%; height: 100%; object-fit: contain;
       filter: drop-shadow(0px 5px 3px rgba(0,0,0,0.3));
-      transition: transform 0.3s ease; /* Lật hình khi đổi hướng */
-      /* Dùng margin-top để nhấp nhô thay vì transform (tránh xung đột với scaleX) */
+      transition: transform 0.3s ease; 
       animation: floatDuck 1.5s ease-in-out infinite alternate;
     }
     
@@ -433,7 +432,8 @@
           <div class="mission-info-wrapper">
              <div class="mission-info">
                <span class="mission-title">Điểm danh hàng ngày</span>
-               <span class="mission-reward">Phần thưởng: 500 💰</span>
+               <!-- Đã sửa phần thưởng thành 25 -->
+               <span class="mission-reward">Phần thưởng: 25 💰</span>
              </div>
           </div>
           <div class="mission-btn buy-btn" id="mission-checkin-btn" onclick="handleCheckin()">Điểm danh</div>
@@ -741,7 +741,6 @@
         const timeString = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
         mainActionBtn.className = 'main-action-btn state-countdown';
-        // Chèn thêm thẻ br và span để hiển thị thời gian ở dòng dưới to rõ hơn
         mainActionBtn.innerHTML = `ĐANG ĐẺ TRỨNG... <br><span style="font-size: 18px; color: #fff; letter-spacing: 1px;">${timeString}</span>`;
       } 
       else {
@@ -874,13 +873,15 @@
     }
 
     function giveCheckinReward(today) {
-      currentCoins += 500;
+      // ĐÃ SỬA: Cộng 25 xu thay vì 500
+      currentCoins += 25;
       localStorage.setItem('duckfarm_v5_coins', currentCoins);
       localStorage.setItem('duckfarm_v5_last_checkin', today);
       updateUI();
       updateCheckinStatus();
-      if(!adsDisabledDueToError) tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
-      else tg?.showAlert('Điểm danh thành công (Bỏ qua QC do lỗi)! Bạn nhận được 500 💰');
+      // ĐÃ SỬA: Đổi câu thông báo thành 25
+      if(!adsDisabledDueToError) tg?.showAlert('Điểm danh thành công! Bạn nhận được 25 💰');
+      else tg?.showAlert('Điểm danh thành công (Bỏ qua QC do lỗi)! Bạn nhận được 25 💰');
     }
 
     function updateCheckinStatus() {
