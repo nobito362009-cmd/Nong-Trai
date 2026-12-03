@@ -73,7 +73,7 @@
     }
     @keyframes floatDuck { 0% { transform: translateY(0) rotate(-5deg); } 100% { transform: translateY(-8px) rotate(5deg); } }
 
-    /* HEADER - GỘP TÀI NGUYÊN VÀO 1 KHỐI */
+    /* HEADER */
     .ui-layer {
       position: relative; width: 100%; display: flex; justify-content: space-between; align-items: flex-start;
       padding: 10px; padding-top: calc(10px + env(safe-area-inset-top, 0px));
@@ -85,8 +85,8 @@
       border: 2px solid #78350f; border-radius: 12px; padding: 6px 10px 6px 6px;
       display: flex; align-items: flex-start; gap: 8px; 
       box-shadow: 0 3px 0 #451a03, 0 4px 8px rgba(0,0,0,0.3);
-      width: 75%; /* Tăng độ rộng để chứa đủ chữ */
-      max-width: 280px;
+      width: 100%; /* Đã tăng độ rộng vì không còn nút điểm danh */
+      max-width: 320px;
     }
     .avatar-box {
       width: 38px; height: 38px; background: #fca5a5; border-radius: 8px; border: 2px solid #78350f;
@@ -99,50 +99,20 @@
     .info { display: flex; flex-direction: column; width: 100%; overflow: hidden; }
     .name { color: #451a03; font-size: 13px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
     
-    /* KHỐI CHỨA 3 LOẠI TIỀN TỆ CÓ CHỮ */
     .currencies { display: flex; gap: 4px; width: 100%; }
     .money-pill {
       background: #451a03; color: #fcd34d; border-radius: 8px; padding: 3px 5px;
       font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 2px;
       box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); border: 1px solid #f59e0b;
-      flex: 1; /* Chia đều 3 ô */
+      flex: 1;
       white-space: nowrap;
-    }
-
-    .top-buttons { display: flex; flex-direction: column; gap: 8px; }
-    
-    /* NÚT ĐIỂM DANH */
-    .checkin-btn {
-      border: 2px solid; border-radius: 10px; padding: 6px 8px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; transition: all 0.1s; min-width: 55px;
-      background: linear-gradient(180deg, var(--danger) 0%, var(--danger-dark) 100%); 
-      border-color: var(--danger-shadow); 
-      box-shadow: 0 3px 0 var(--danger-shadow), 0 4px 8px rgba(0,0,0,0.3); 
-      animation: pulse-btn 2s infinite;
-    }
-    .checkin-btn.claimed { 
-      background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); 
-      border-color: #374151; 
-      box-shadow: 0 3px 0 #1f2937; 
-      animation: none; cursor: default; 
-    }
-    .checkin-btn:active { transform: translateY(3px); box-shadow: none; }
-    
-    .btn-icon { font-size: 18px; line-height: 1; margin-bottom: 2px; }
-    .btn-text { color: #fff; font-size: 9px; font-weight: 900; text-transform: uppercase; }
-
-    @keyframes pulse-btn {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.05); }
-      100% { transform: scale(1); }
     }
 
     .views-container { flex-grow: 1; position: relative; z-index: 2; overflow: hidden; }
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* VỊ TRÍ NÚT THU HOẠCH VÀ CHO ĂN */
+    /* VỊ TRÍ NÚT TRANG TRẠI */
     #view-farm { 
       justify-content: flex-end; 
       align-items: flex-end; 
@@ -189,7 +159,7 @@
       100% { opacity: 0; transform: translateY(-50px) scale(1.1); }
     }
     
-    /* CÁC TAB KHÁC */
+    /* CÁC TAB */
     .tab-content { overflow-y: auto; padding: 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
     .shop-card {
       background: var(--bg-card); border-radius: 20px; padding: 15px;
@@ -204,6 +174,7 @@
       border: 2px solid; border-radius: 12px; padding: 10px 15px;
       color: white; font-weight: 900; font-size: 14px; width: 100%;
       cursor: pointer; transition: all 0.1s; text-transform: uppercase;
+      display: flex; justify-content: center; align-items: center;
     }
     .action-btn:active { transform: translateY(4px); box-shadow: none !important; }
     
@@ -211,7 +182,6 @@
     .buy-btn.maxed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 4px 0 #1f2937; cursor: default; }
     .sell-btn { background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%); border-color: var(--primary-shadow); box-shadow: 0 4px 0 var(--primary-shadow); }
     .withdraw-btn { background: linear-gradient(180deg, var(--danger) 0%, var(--danger-dark) 100%); border-color: var(--danger-shadow); box-shadow: 0 4px 0 var(--danger-shadow); }
-    .invite-btn { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border-color: #1e3a8a; box-shadow: 0 4px 0 #172554; }
 
     .inventory-row {
       display: flex; justify-content: space-between; align-items: center;
@@ -219,6 +189,22 @@
       border: 2px solid #d97706; margin-bottom: 15px; font-size: 15px; font-weight: 900; color: #78350f;
       box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
+
+    /* CSS CHO NHIỆM VỤ */
+    .mission-card {
+      background: var(--bg-card); border-radius: 15px; padding: 12px 15px;
+      width: 100%; max-width: 320px; display: flex; justify-content: space-between; align-items: center;
+      border: 3px solid #78350f; box-shadow: 0 4px 0 #451a03; margin-bottom: 10px;
+    }
+    .mission-info { display: flex; flex-direction: column; text-align: left; }
+    .mission-title { font-size: 14px; font-weight: 900; color: #451a03; }
+    .mission-reward { font-size: 11px; font-weight: 800; color: #d97706; margin-top: 2px; }
+    .mission-btn {
+      border-radius: 10px; padding: 8px 15px; border: 2px solid;
+      color: white; font-weight: 900; font-size: 12px; width: fit-content;
+      cursor: pointer; transition: all 0.1s; text-transform: uppercase;
+    }
+    .mission-btn:active { transform: translateY(2px); box-shadow: none !important; }
 
     /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
@@ -276,12 +262,12 @@
   <div class="bg-layer"></div>
   <div class="bg-overlay"></div>
 
-  <!-- HEADER ĐÃ CÓ CHỮ XU TRỨNG LÚA (GIỐNG ẢNH BAN ĐẦU) -->
+  <!-- HEADER (ĐÃ XÓA NÚT ĐIỂM DANH) -->
   <div class="ui-layer">
     <div class="profile-container">
       <div class="avatar-box">
         <img id="user-avatar-img" src="" alt="" referrerpolicy="no-referrer">
-        <span id="user-avatar-fallback">?</span>
+        <span id="user-avatar-fallback">KS</span>
       </div>
       <div class="info">
         <div class="name" id="username">KAKA SHI</div>
@@ -290,13 +276,6 @@
           <div class="money-pill">Trứng: <span id="top-eggs-val">31</span> 🥚</div>
           <div class="money-pill">Lúa: <span id="top-feeds-val">2</span> 🌾</div>
         </div>
-      </div>
-    </div>
-
-    <div class="top-buttons">
-      <div class="checkin-btn claimed" id="checkin-btn" onclick="handleCheckin()">
-        <span class="btn-icon" id="checkin-icon">✔️</span>
-        <span class="btn-text" id="checkin-text">ĐÃ NHẬN</span>
       </div>
     </div>
   </div>
@@ -374,21 +353,31 @@
       </div>
     </div>
 
-    <!-- TAB 5: MỜI BẠN -->
-    <div class="view" id="view-invite">
+    <!-- TAB 5: NHIỆM VỤ (BAO GỒM ĐIỂM DANH) -->
+    <div class="view" id="view-mission">
       <div class="tab-content">
-        <div class="shop-card">
-          <div class="shop-title">Mời Bạn Bè</div>
-          <img src="moiban.png" style="width: 80px; margin-bottom: 10px; border-radius: 15px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/456/456115.png'">
-          <p style="font-size: 13px; font-weight: 800; color: #333; margin-bottom: 15px;">Mời 1 người bạn, nhận ngay <span style="color: var(--danger);">5.000 Xu</span>!</p>
-          <div class="action-btn invite-btn" onclick="shareLink()">Chia Sẻ Link Mời</div>
+        <div class="mission-card">
+          <div class="mission-info">
+            <span class="mission-title">Điểm danh hàng ngày</span>
+            <span class="mission-reward">Phần thưởng: 500 💰</span>
+          </div>
+          <!-- Nút Điểm Danh chuyển vào đây -->
+          <div class="mission-btn buy-btn" id="mission-checkin-btn" onclick="handleCheckin()">Điểm danh</div>
+        </div>
+
+        <div class="mission-card">
+          <div class="mission-info">
+            <span class="mission-title">Mời bạn bè</span>
+            <span class="mission-reward">Phần thưởng: 5.000 💰</span>
+          </div>
+          <div class="mission-btn invite-btn" style="background: #3b82f6; border-color: #1e3a8a; box-shadow: 0 3px 0 #172554;" onclick="shareLink()">Mời</div>
         </div>
       </div>
     </div>
 
   </div>
 
-  <!-- BOTTOM NAVIGATION -->
+  <!-- BOTTOM NAVIGATION (ĐÃ THAY TAB MỜI BẠN THÀNH NHIỆM VỤ) -->
   <div class="bottom-nav">
     <div class="nav-item" onclick="switchTab('upgrade', this)">
       <div class="nav-img-wrapper">
@@ -414,20 +403,20 @@
       <span class="nav-text">Trang Trại</span>
     </div>
 
+    <div class="nav-item" onclick="switchTab('mission', this)">
+      <div class="nav-img-wrapper">
+        <img src="nhiemvu.png" class="nav-img" alt="Nhiệm Vụ" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <span class="nav-icon" style="display:none;">📜</span>
+      </div>
+      <span class="nav-text">Nhiệm Vụ</span>
+    </div>
+
     <div class="nav-item" onclick="switchTab('bank', this)">
       <div class="nav-img-wrapper">
         <img src="nganhang.png" class="nav-img" alt="Ngân Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
         <span class="nav-icon" style="display:none;">🏦</span>
       </div>
       <span class="nav-text">Ngân Hàng</span>
-    </div>
-
-    <div class="nav-item" onclick="switchTab('invite', this)">
-      <div class="nav-img-wrapper">
-        <img src="moiban.png" class="nav-img" alt="Mời Bạn" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-        <span class="nav-icon" style="display:none;">👥</span>
-      </div>
-      <span class="nav-text">Mời Bạn</span>
     </div>
   </div>
 
@@ -438,25 +427,23 @@
       try { tg.setHeaderColor('#87CEEB'); tg.setBackgroundColor('#87CEEB'); } catch (e) {}
     }
 
-    const checkinBtn = document.getElementById('checkin-btn');
-    const checkinText = document.getElementById('checkin-text');
+    const missionCheckinBtn = document.getElementById('mission-checkin-btn');
     const coinsDisplay = document.getElementById('coins');
     const bankCoinsDisplay = document.getElementById('bank-coins');
     const collectBtn = document.getElementById('collect-btn');
     const feedBtn = document.getElementById('feed-btn');
     const pondCenter = document.getElementById('pond-center');
     
-    // SỬA LỖI KẸT SỐ: Hàm lấy dữ liệu chuẩn xác (đọc được số 0)
+    // HÀM LẤY DỮ LIỆU CHUẨN (SỬA LỖI KẸT SỐ)
     function getStoredData(key, defaultValue) {
         const val = localStorage.getItem(key);
         return val !== null ? parseInt(val) : defaultValue;
     }
 
-    // KHÔI PHỤC THÔNG SỐ BAN ĐẦU NHƯ ẢNH CỦA CHỊ
     let currentCoins = getStoredData('duckfarm_coins', 48850);
     let currentEggs = getStoredData('duckfarm_eggs', 31);
     let currentDucks = getStoredData('duckfarm_ducks', 5);
-    let currentFeeds = getStoredData('duckfarm_feeds', 2); // Đã fix lỗi kẹt ở 2
+    let currentFeeds = getStoredData('duckfarm_feeds', 2); 
     let lastEggTime = getStoredData('duckfarm_last_egg_time', Date.now());
     let upgradeLevel = getStoredData('duckfarm_upgrade_level', 1); 
 
@@ -624,6 +611,7 @@
       else tg?.showAlert('Đã nhận 1 🌾 Thức Ăn (Bỏ qua quảng cáo do lỗi)!');
     }
 
+    // ================= XỬ LÝ ĐIỂM DANH TẠI TAB NHIỆM VỤ =================
     function handleCheckin() {
       const today = new Date().toISOString().split('T')[0];
       const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
@@ -633,7 +621,7 @@
         return;
       }
 
-      checkinText.innerText = "Đang tải...";
+      missionCheckinBtn.innerText = "Đang tải...";
       showAdThenGiveCheckin(today);
     }
 
@@ -671,15 +659,22 @@
       const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
       
       if (lastCheckin === today) {
-        checkinBtn.classList.add('claimed');
-        checkinText.innerText = "ĐÃ NHẬN";
-        document.getElementById('checkin-icon').innerText = "✔️";
+        missionCheckinBtn.classList.add('maxed');
+        missionCheckinBtn.innerText = "Đã nhận";
+        missionCheckinBtn.style.background = "#9ca3af";
+        missionCheckinBtn.style.borderColor = "#374151";
+        missionCheckinBtn.style.boxShadow = "0 4px 0 #1f2937";
+        missionCheckinBtn.style.cursor = "default";
       } else {
-        checkinBtn.classList.remove('claimed');
-        checkinText.innerText = "Điểm danh";
-        document.getElementById('checkin-icon').innerText = "🎁";
+        missionCheckinBtn.classList.remove('maxed');
+        missionCheckinBtn.innerText = "Điểm danh";
+        missionCheckinBtn.style.background = ""; // Xóa để trả về màu mặc định (xanh lá)
+        missionCheckinBtn.style.borderColor = "";
+        missionCheckinBtn.style.boxShadow = "";
+        missionCheckinBtn.style.cursor = "pointer";
       }
     }
+    // ======================================================================
 
     function sellAllEggs() {
       if (currentEggs <= 0) {
@@ -759,7 +754,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      // Setup hiển thị điểm danh như trong ảnh đối với lần chơi đầu tiên
+      // Tự động set điểm danh ngày đầu tiên (để test giống ảnh ĐÃ NHẬN)
       if(!localStorage.getItem('duckfarm_last_checkin')) {
         localStorage.setItem('duckfarm_last_checkin', new Date().toISOString().split('T')[0]);
       }
