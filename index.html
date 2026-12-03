@@ -85,7 +85,7 @@
       border: 2px solid #78350f; border-radius: 12px; padding: 6px 10px 6px 6px;
       display: flex; align-items: flex-start; gap: 8px; 
       box-shadow: 0 3px 0 #451a03, 0 4px 8px rgba(0,0,0,0.3);
-      width: 100%; /* Đã tăng độ rộng vì không còn nút điểm danh */
+      width: 100%;
       max-width: 320px;
     }
     .avatar-box {
@@ -262,7 +262,7 @@
   <div class="bg-layer"></div>
   <div class="bg-overlay"></div>
 
-  <!-- HEADER (ĐÃ XÓA NÚT ĐIỂM DANH) -->
+  <!-- HEADER -->
   <div class="ui-layer">
     <div class="profile-container">
       <div class="avatar-box">
@@ -272,9 +272,9 @@
       <div class="info">
         <div class="name" id="username">KAKA SHI</div>
         <div class="currencies">
-          <div class="money-pill">Xu: <span id="coins">48.850</span> 💰</div>
-          <div class="money-pill">Trứng: <span id="top-eggs-val">31</span> 🥚</div>
-          <div class="money-pill">Lúa: <span id="top-feeds-val">2</span> 🌾</div>
+          <div class="money-pill">Xu: <span id="coins">114.850</span> 💰</div>
+          <div class="money-pill">Trứng: <span id="top-eggs-val">0</span> 🥚</div>
+          <div class="money-pill">Lúa: <span id="top-feeds-val">0</span> 🌾</div>
         </div>
       </div>
     </div>
@@ -298,23 +298,17 @@
       </div>
       
       <div class="action-btn-main collect-btn" id="collect-btn" onclick="handleCollect()">
-        THU HOẠCH (1 🥚)
+        THU HOẠCH
       </div>
       
       <div class="action-btn-main feed-btn" id="feed-btn" onclick="handleFeedClick()">
-        🌾 CHO ĂN (CÓ 2)
+        Nhận Thức Ăn
       </div>
     </div>
 
-    <!-- TAB 2: CỬA HÀNG -->
+    <!-- TAB 2: CỬA HÀNG (CHỈ CÒN BÁN TRỨNG) -->
     <div class="view" id="view-shop">
       <div class="tab-content">
-        <div class="shop-card">
-          <div class="shop-title">Mua Vịt Giống</div>
-          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="shop-duck-img">
-          <div class="shop-price" id="shop-price">Giá: 68.000 💰</div>
-          <div class="action-btn buy-btn" id="buy-btn">Mua Ngay</div>
-        </div>
         <div class="shop-card">
           <div class="shop-title">Bán Trứng</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img">
@@ -324,9 +318,10 @@
       </div>
     </div>
 
-    <!-- TAB 3: NÂNG CẤP -->
+    <!-- TAB 3: NÂNG CẤP (BAO GỒM MUA VỊT GIỐNG) -->
     <div class="view" id="view-upgrade">
       <div class="tab-content">
+        <!-- Nâng cấp chuồng -->
         <div class="shop-card">
           <div class="shop-title">Nâng Cấp Chuồng</div>
           <img src="nangcap.png" style="width: 80px; margin-bottom: 10px; border-radius: 15px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2933/2933245.png'">
@@ -334,26 +329,18 @@
           <p style="font-size: 12px; margin-bottom: 10px; color: #666; font-weight: 700;">Tăng sức chứa và tốc độ đẻ trứng.</p>
           <div class="action-btn buy-btn" id="upgrade-btn" onclick="doUpgrade()">Nâng Cấp (10.000 💰)</div>
         </div>
-      </div>
-    </div>
 
-    <!-- TAB 4: NGÂN HÀNG -->
-    <div class="view" id="view-bank">
-      <div class="tab-content">
+        <!-- Mua Vịt Giống (Chuyển từ Cửa Hàng sang) -->
         <div class="shop-card">
-          <div class="shop-title">Ngân Hàng</div>
-          <img src="nganhang.png" style="width: 80px; margin-bottom: 10px; border-radius: 15px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2830/2830284.png'">
-          <div class="inventory-row">
-            <span>Số dư:</span>
-            <span style="color: #d97706;"><span id="bank-coins">48.850</span> 💰</span>
-          </div>
-          <p style="font-size: 11px; color: #888; margin-bottom: 10px; font-weight: 700;">Mức rút tối thiểu: 50.000 Xu</p>
-          <div class="action-btn withdraw-btn" onclick="withdrawMoney()">Rút Tiền Mặt</div>
+          <div class="shop-title">Mua Vịt Giống</div>
+          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="shop-duck-img">
+          <div class="shop-price" id="shop-price">Giá: 68.000 💰</div>
+          <div class="action-btn buy-btn" id="buy-btn">Mua Ngay</div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 5: NHIỆM VỤ (BAO GỒM ĐIỂM DANH) -->
+    <!-- TAB 4: NHIỆM VỤ -->
     <div class="view" id="view-mission">
       <div class="tab-content">
         <div class="mission-card">
@@ -361,7 +348,6 @@
             <span class="mission-title">Điểm danh hàng ngày</span>
             <span class="mission-reward">Phần thưởng: 500 💰</span>
           </div>
-          <!-- Nút Điểm Danh chuyển vào đây -->
           <div class="mission-btn buy-btn" id="mission-checkin-btn" onclick="handleCheckin()">Điểm danh</div>
         </div>
 
@@ -375,9 +361,25 @@
       </div>
     </div>
 
+    <!-- TAB 5: NGÂN HÀNG -->
+    <div class="view" id="view-bank">
+      <div class="tab-content">
+        <div class="shop-card">
+          <div class="shop-title">Ngân Hàng</div>
+          <img src="nganhang.png" style="width: 80px; margin-bottom: 10px; border-radius: 15px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2830/2830284.png'">
+          <div class="inventory-row">
+            <span>Số dư:</span>
+            <span style="color: #d97706;"><span id="bank-coins">114.850</span> 💰</span>
+          </div>
+          <p style="font-size: 11px; color: #888; margin-bottom: 10px; font-weight: 700;">Mức rút tối thiểu: 50.000 Xu</p>
+          <div class="action-btn withdraw-btn" onclick="withdrawMoney()">Rút Tiền Mặt</div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <!-- BOTTOM NAVIGATION (ĐÃ THAY TAB MỜI BẠN THÀNH NHIỆM VỤ) -->
+  <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
     <div class="nav-item" onclick="switchTab('upgrade', this)">
       <div class="nav-img-wrapper">
@@ -440,10 +442,10 @@
         return val !== null ? parseInt(val) : defaultValue;
     }
 
-    let currentCoins = getStoredData('duckfarm_coins', 48850);
-    let currentEggs = getStoredData('duckfarm_eggs', 31);
+    let currentCoins = getStoredData('duckfarm_coins', 114850);
+    let currentEggs = getStoredData('duckfarm_eggs', 0);
     let currentDucks = getStoredData('duckfarm_ducks', 5);
-    let currentFeeds = getStoredData('duckfarm_feeds', 2); 
+    let currentFeeds = getStoredData('duckfarm_feeds', 0); 
     let lastEggTime = getStoredData('duckfarm_last_egg_time', Date.now());
     let upgradeLevel = getStoredData('duckfarm_upgrade_level', 1); 
 
@@ -668,7 +670,7 @@
       } else {
         missionCheckinBtn.classList.remove('maxed');
         missionCheckinBtn.innerText = "Điểm danh";
-        missionCheckinBtn.style.background = ""; // Xóa để trả về màu mặc định (xanh lá)
+        missionCheckinBtn.style.background = ""; 
         missionCheckinBtn.style.borderColor = "";
         missionCheckinBtn.style.boxShadow = "";
         missionCheckinBtn.style.cursor = "pointer";
@@ -754,7 +756,6 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      // Tự động set điểm danh ngày đầu tiên (để test giống ảnh ĐÃ NHẬN)
       if(!localStorage.getItem('duckfarm_last_checkin')) {
         localStorage.setItem('duckfarm_last_checkin', new Date().toISOString().split('T')[0]);
       }
