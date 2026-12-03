@@ -241,6 +241,91 @@
     .history-list { width: 100%; text-align: left; font-size: 12px; color: #451a03; margin-top: 10px; }
     .history-item { background: #fef3c7; padding: 8px; border-radius: 8px; margin-bottom: 5px; border-left: 4px solid #d97706; display: flex; justify-content: space-between;}
 
+    /* ================= CSS CHO GIFTCODE ================= */
+    .floating-gift-btn {
+      position: fixed;
+      left: 10px;
+      top: 35%;
+      transform: translateY(-50%);
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+      border: 3px solid #78350f;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 26px;
+      box-shadow: 0 4px 0 #451a03, 0 5px 10px rgba(0,0,0,0.3);
+      cursor: pointer;
+      z-index: 50;
+      animation: bounceGift 2s infinite;
+    }
+    
+    .floating-gift-btn:active {
+      transform: translateY(-50%) translateY(4px);
+      box-shadow: 0 0 0 #451a03 !important;
+    }
+
+    @keyframes bounceGift {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(-50%); }
+      40% { transform: translateY(-60%); }
+      60% { transform: translateY(-45%); }
+    }
+
+    .giftcode-modal {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.6);
+      display: none; /* Ẩn mặc định */
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      backdrop-filter: blur(3px);
+    }
+
+    .giftcode-content {
+      background: var(--bg-card);
+      width: 90%; max-width: 320px;
+      border-radius: 20px;
+      border: 3px solid #78350f;
+      box-shadow: 0 8px 0 #451a03, 0 10px 20px rgba(0,0,0,0.3);
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      animation: popInModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popInModal {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .close-modal-btn {
+      position: absolute;
+      top: -10px; right: -10px;
+      width: 30px; height: 30px;
+      background: #ef4444; color: white;
+      border: 2px solid #7f1d1d;
+      border-radius: 50%;
+      font-weight: 900; font-size: 16px;
+      display: flex; justify-content: center; align-items: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #7f1d1d;
+    }
+    .close-modal-btn:active { transform: translateY(3px); box-shadow: none; }
+
+    .giftcode-content h2 { color: #451a03; margin-bottom: 10px; font-size: 20px;}
+    .giftcode-content p { font-size: 12px; color: #666; margin-bottom: 15px; font-weight: 700;}
+    
+    .gift-input {
+      width: 100%; padding: 12px; border-radius: 12px; border: 2px solid #d97706;
+      font-size: 16px; font-weight: 900; text-align: center; text-transform: uppercase;
+      color: #451a03; outline: none; margin-bottom: 15px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    /* ==================================================== */
+
     /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
       background: #ffffff; display: flex; justify-content: space-around; align-items: center;
@@ -295,6 +380,22 @@
 
   <div class="bg-layer"></div>
   <div class="bg-overlay"></div>
+
+  <!-- NÚT GIFTCODE BÊN TRÁI -->
+  <div class="floating-gift-btn" onclick="openGiftModal()">
+    🎁
+  </div>
+
+  <!-- MODAL NHẬP GIFTCODE -->
+  <div class="giftcode-modal" id="giftcode-modal">
+    <div class="giftcode-content">
+      <div class="close-modal-btn" onclick="closeGiftModal()">X</div>
+      <h2>Nhập Giftcode</h2>
+      <p>Nhập mã để nhận xu miễn phí!</p>
+      <input type="text" id="giftcode-input" class="gift-input" placeholder="NHẬP MÃ TẠI ĐÂY...">
+      <div class="action-btn buy-btn" onclick="redeemCode()">Xác Nhận</div>
+    </div>
+  </div>
 
   <div class="ui-layer">
     <div class="profile-container">
@@ -422,7 +523,6 @@
       </div>
     </div>
 
-    <!-- CẬP NHẬT LẠI TOÀN BỘ TAB NGÂN HÀNG -->
     <div class="view" id="view-bank">
       <div class="tab-content">
         <div class="shop-card" style="max-width: 350px;">
@@ -457,12 +557,9 @@
           
           <div class="action-btn withdraw-btn" onclick="requestWithdraw()">Gửi Yêu Cầu Duyệt</div>
 
-          <!-- Lịch sử rút tiền -->
           <div style="margin-top: 20px; text-align: left;">
             <p style="font-size: 13px; font-weight: 900; color: #78350f; margin-bottom: 8px;">Lịch sử yêu cầu:</p>
-            <div class="history-list" id="history-list">
-              <!-- Render bằng JS -->
-            </div>
+            <div class="history-list" id="history-list"></div>
           </div>
         </div>
       </div>
@@ -520,15 +617,23 @@
     }
 
     // ==========================================
-    // CẤU HÌNH CHO PHẦN RÚT TIỀN - BẠN CẦN SỬA Ở ĐÂY
+    // CẤU HÌNH CHO PHẦN RÚT TIỀN & GIFTCODE
     // ==========================================
-    const RATE_VND = 0.8; // 1 xu = 0.8 VNĐ
-    const MIN_WITHDRAW_VND = 2000; // Rút tối thiểu 2000 VNĐ
-    const MIN_WITHDRAW_XU = Math.ceil(MIN_WITHDRAW_VND / RATE_VND); // 2500 xu
+    const RATE_VND = 0.8; 
+    const MIN_WITHDRAW_VND = 2000; 
+    const MIN_WITHDRAW_XU = Math.ceil(MIN_WITHDRAW_VND / RATE_VND); 
     
-    // !!! QUAN TRỌNG: Thay "@your_username" bằng username Telegram của bạn
-    // Ví dụ: Nếu link tele của bạn là t.me/kakashi_admin thì điền "@kakashi_admin"
-    const ADMIN_TELEGRAM_USERNAME = "@kakashi_admin"; 
+    // Thay Username Telegram Admin
+    const ADMIN_TELEGRAM_USERNAME = "@your_username"; 
+
+    // DANH SÁCH GIFTCODE (Bạn có thể tự thêm/sửa ở đây)
+    // Định dạng: "TÊN_CODE": Số_Xu_Nhận_Được
+    const VALID_CODES = {
+      "TET2024": 5000,
+      "DUCK100": 1000,
+      "VIPGAME": 20000,
+      "MUNGXUAN": 8888
+    };
     // ==========================================
 
     const missionCheckinBtn = document.getElementById('mission-checkin-btn');
@@ -553,8 +658,9 @@
     let riceFieldLevel = getStoredData('duckfarm_v5_rice_field', 1);
     let lastFeedProduceTime = getStoredData('duckfarm_v5_last_feed_time', Date.now());
     
-    // Lấy lịch sử rút tiền (nếu có)
+    // Lấy lịch sử
     let withdrawHistory = JSON.parse(localStorage.getItem('duckfarm_v5_history') || '[]');
+    let usedCodes = JSON.parse(localStorage.getItem('duckfarm_v5_used_codes') || '[]');
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
@@ -667,7 +773,6 @@
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       if (bankCoinsDisplay) bankCoinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       
-      // Tính tiền VNĐ tương đương
       if (bankVndDisplay) {
         let vndAmount = currentCoins * RATE_VND;
         bankVndDisplay.innerText = vndAmount.toLocaleString('vi-VN', {maximumFractionDigits: 0});
@@ -940,9 +1045,7 @@
       } else { tg?.showAlert('Không đủ Xu!'); }
     });
 
-    // =======================================================
-    // LOGIC XỬ LÝ RÚT TIỀN
-    // =======================================================
+    // LOGIC RÚT TIỀN
     function requestWithdraw() {
       const method = document.getElementById('withdraw-method').value;
       const account = document.getElementById('withdraw-account').value.trim();
@@ -959,10 +1062,7 @@
         return tg?.showAlert('Bạn không đủ số dư xu để thực hiện giao dịch này!');
       }
 
-      // Tính tiền VNĐ
       const amountVnd = Math.floor(amountXu * RATE_VND);
-
-      // Xác nhận
       const confirmMsg = `Xác nhận gửi yêu cầu rút:\n- Hình thức: ${method}\n- STK/SĐT: ${account}\n- Tên: ${name}\n- Rút: ${amountXu.toLocaleString('vi-VN')} xu (Nhận ${amountVnd.toLocaleString('vi-VN')} VNĐ)`;
       
       if (tg && tg.showConfirm) {
@@ -975,55 +1075,35 @@
     }
 
     function processWithdraw(method, account, name, amountXu, amountVnd) {
-      // 1. Trừ xu
       currentCoins -= amountXu;
       localStorage.setItem('duckfarm_v5_coins', currentCoins);
 
-      // 2. Lưu lịch sử
       const newHistory = {
         date: new Date().toLocaleString('vi-VN'),
-        method: method,
-        account: account,
-        name: name,
-        amountXu: amountXu,
-        amountVnd: amountVnd,
+        method: method, account: account, name: name,
+        amountXu: amountXu, amountVnd: amountVnd,
         status: "Chờ duyệt"
       };
       
-      withdrawHistory.unshift(newHistory); // Thêm lên đầu
-      if (withdrawHistory.length > 10) withdrawHistory.pop(); // Chỉ lưu 10 lịch sử gần nhất
+      withdrawHistory.unshift(newHistory);
+      if (withdrawHistory.length > 10) withdrawHistory.pop();
       localStorage.setItem('duckfarm_v5_history', JSON.stringify(withdrawHistory));
 
-      // 3. Cập nhật UI
       updateUI();
       renderHistory();
       document.getElementById('withdraw-account').value = '';
       document.getElementById('withdraw-name').value = '';
       document.getElementById('withdraw-amount').value = '';
 
-      // 4. Gửi tin nhắn Telegram cho Admin
       const userName = document.getElementById('username').innerText;
       const tgId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : "Không rõ";
       
-      const msgText = `🔔 YÊU CẦU RÚT TIỀN MỚI 🔔\n\n` +
-                      `👤 Người chơi: ${userName} (ID: ${tgId})\n` +
-                      `💳 Phương thức: ${method}\n` +
-                      `🏦 STK/SĐT: ${account}\n` +
-                      `📝 Chủ TK: ${name}\n` +
-                      `💰 Số xu rút: ${amountXu.toLocaleString('vi-VN')} xu\n` +
-                      `💵 Quy đổi: ${amountVnd.toLocaleString('vi-VN')} VNĐ\n\n` +
-                      `👉 Hãy kiểm tra và chuyển tiền cho người chơi!`;
-
+      const msgText = `🔔 YÊU CẦU RÚT TIỀN MỚI 🔔\n\n👤 Người chơi: ${userName} (ID: ${tgId})\n💳 Phương thức: ${method}\n🏦 STK/SĐT: ${account}\n📝 Chủ TK: ${name}\n💰 Số xu rút: ${amountXu.toLocaleString('vi-VN')} xu\n💵 Quy đổi: ${amountVnd.toLocaleString('vi-VN')} VNĐ\n\n👉 Hãy kiểm tra và chuyển tiền cho người chơi!`;
       const encodedMsg = encodeURIComponent(msgText);
       
-      // Nếu có username admin, mở telegram chat
       if (ADMIN_TELEGRAM_USERNAME !== "@your_username" && ADMIN_TELEGRAM_USERNAME !== "") {
         const tgLink = `https://t.me/${ADMIN_TELEGRAM_USERNAME.replace('@','')}?text=${encodedMsg}`;
-        if (tg && tg.openTelegramLink) {
-            tg.openTelegramLink(tgLink);
-        } else {
-            window.open(tgLink, '_blank');
-        }
+        if (tg && tg.openTelegramLink) { tg.openTelegramLink(tgLink); } else { window.open(tgLink, '_blank'); }
       } else {
         tg?.showAlert('Lỗi: Admin chưa cài đặt Username Telegram nhận thông báo!');
       }
@@ -1032,12 +1112,10 @@
     function renderHistory() {
       const listContainer = document.getElementById('history-list');
       listContainer.innerHTML = '';
-      
       if (withdrawHistory.length === 0) {
         listContainer.innerHTML = '<p style="text-align:center; color:#9ca3af; font-style:italic;">Chưa có giao dịch nào</p>';
         return;
       }
-
       withdrawHistory.forEach(item => {
         const div = document.createElement('div');
         div.className = 'history-item';
@@ -1054,6 +1132,47 @@
         listContainer.appendChild(div);
       });
     }
+
+    // ================= LOGIC GIFTCODE =================
+    function openGiftModal() {
+      document.getElementById('giftcode-modal').style.display = 'flex';
+      document.getElementById('giftcode-input').value = '';
+    }
+
+    function closeGiftModal() {
+      document.getElementById('giftcode-modal').style.display = 'none';
+    }
+
+    function redeemCode() {
+      const inputCode = document.getElementById('giftcode-input').value.trim().toUpperCase();
+      
+      if (!inputCode) {
+        return tg?.showAlert('Vui lòng nhập mã code!');
+      }
+
+      // Kiểm tra mã có tồn tại không
+      if (VALID_CODES.hasOwnProperty(inputCode)) {
+        // Kiểm tra xem người chơi đã nhập mã này chưa
+        if (usedCodes.includes(inputCode)) {
+          return tg?.showAlert('Bạn đã sử dụng mã này rồi!');
+        }
+
+        // Cộng xu và lưu lịch sử mã đã dùng
+        const reward = VALID_CODES[inputCode];
+        currentCoins += reward;
+        usedCodes.push(inputCode);
+        
+        localStorage.setItem('duckfarm_v5_coins', currentCoins);
+        localStorage.setItem('duckfarm_v5_used_codes', JSON.stringify(usedCodes));
+        
+        updateUI();
+        closeGiftModal();
+        tg?.showAlert(`🎉 Chúc mừng! Bạn đã nhập thành công mã ${inputCode} và nhận được ${reward.toLocaleString('vi-VN')} Xu!`);
+      } else {
+        tg?.showAlert('Mã Giftcode không hợp lệ hoặc đã hết hạn!');
+      }
+    }
+    // ==================================================
 
     function shareLink() {
       const botLink = 'https://t.me/nongtravit_game_bot/Play';
