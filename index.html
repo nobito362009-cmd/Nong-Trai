@@ -131,6 +131,35 @@
     .share-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #172554, 0 2px 5px rgba(0,0,0,0.3); }
     .share-btn .icon { font-size: 22px; line-height: 1; margin-bottom: 2px; }
     .share-btn .text { color: #fff; font-size: 10px; font-weight: 900; text-shadow: 1px 1px 0 rgba(0,0,0,0.4); }
+
+    /* CSS CHO THANH CỬA HÀNG (MUA VỊT) */
+    .shop-layer {
+      position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 10px; align-items: center; z-index: 10; width: 95%; justify-content: center;
+      padding-bottom: env(safe-area-inset-bottom, 0px); 
+    }
+    
+    .duck-count {
+      background: rgba(0,0,0,0.6); color: white; padding: 10px 15px;
+      border-radius: 15px; font-weight: 900; font-size: 14px;
+      border: 2px solid white; box-shadow: 0 4px 0 rgba(0,0,0,0.3); backdrop-filter: blur(5px); white-space: nowrap;
+    }
+
+    .buy-btn {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      border: 3px solid #064e3b; border-radius: 15px; padding: 10px 15px;
+      color: white; font-weight: 900; font-size: 13px;
+      box-shadow: 0 4px 0 #022c22, 0 6px 10px rgba(0,0,0,0.3); cursor: pointer; transition: all 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 5px; text-align: center;
+    }
+    .buy-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #022c22, 0 2px 5px rgba(0,0,0,0.3); }
+    
+    /* Trạng thái nút Mua khi đã đạt Max */
+    .buy-btn.maxed {
+      background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
+      border-color: #374151; box-shadow: 0 4px 0 #1f2937; cursor: default;
+    }
+    .buy-btn.maxed:active { transform: none; box-shadow: 0 4px 0 #1f2937; }
   </style>
 </head>
 <body>
@@ -164,18 +193,23 @@
       </div>
     </div>
 
-    <!-- CỤM NÚT BÊN PHẢI -->
     <div style="display: flex; flex-direction: column;">
       <div class="checkin-btn" id="checkin-btn">
         <span class="icon" id="checkin-icon">🎁</span>
         <span class="text" id="checkin-text">Điểm danh</span>
       </div>
       
-      <!-- NÚT CHIA SẺ -->
       <div class="share-btn" id="share-btn">
         <span class="icon">🔗</span>
         <span class="text">Chia sẻ</span>
       </div>
+    </div>
+  </div>
+
+  <div class="shop-layer">
+    <div class="duck-count" id="duck-count">🦆 Vịt: 0</div>
+    <div class="buy-btn" id="buy-btn">
+      Mua Vịt
     </div>
   </div>
 
@@ -190,17 +224,49 @@
     const checkinIcon = document.getElementById('checkin-icon');
     const checkinText = document.getElementById('checkin-text');
     const coinsDisplay = document.getElementById('coins');
+    const duckCountDisplay = document.getElementById('duck-count');
+    const buyBtn = document.getElementById('buy-btn');
     
+    // DỮ LIỆU
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
+    let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 0;
 
-    // ĐÃ CẬP NHẬT BLOCK ID CỦA BẠN VÀO ĐÂY
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = null;
     if (window.Adsgram && ADSGRAM_BLOCK_ID.length > 3) {
       try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) { console.error(e); }
     }
 
-    coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
+    // BẢNG GIÁ MỚI (Max 120.000 ở cấp 10)
+    const DUCK_PRICES = [
+      3000,    // Cấp 1
+      16000,   // Cấp 2
+      29000,   // Cấp 3
+      42000,   // Cấp 4
+      55000,   // Cấp 5
+      68000,   // Cấp 6
+      81000,   // Cấp 7
+      94000,   // Cấp 8
+      107000,  // Cấp 9
+      120000   // Cấp 10 (Max)
+    ];
+
+    function updateUI() {
+      coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
+      duckCountDisplay.innerText = `🦆 Vịt: ${currentDucks}`;
+      
+      // NẾU ĐÃ ĐẠT 10 CON VỊT (MAX)
+      if (currentDucks >= 10) {
+        buyBtn.innerHTML = `Đã Max (10/10)`;
+        buyBtn.classList.add('maxed'); // Thêm class xám, vô hiệu hoá
+      } 
+      // NẾU CHƯA ĐẠT 10 CON
+      else {
+        buyBtn.classList.remove('maxed');
+        const price = DUCK_PRICES[currentDucks];
+        buyBtn.innerHTML = `Mua Cấp ${currentDucks + 1} (${price.toLocaleString('vi-VN')} 💰)`;
+      }
+    }
 
     function loadUserInfo() {
       const user = tg?.initDataUnsafe?.user;
@@ -242,7 +308,7 @@
       localStorage.setItem('duckfarm_coins', currentCoins);
       localStorage.setItem('duckfarm_last_date', new Date().toDateString());
 
-      coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
+      updateUI();
       checkinBtn.classList.add('claimed');
       checkinIcon.innerText = '✅';
       checkinText.innerText = 'Đã nhận';
@@ -252,10 +318,8 @@
       if (tg?.showAlert) tg.showAlert(msg); else alert(msg);
     }
 
-    // XỬ LÝ CLICK ĐIỂM DANH
     checkinBtn.addEventListener('click', async () => {
       if (checkinBtn.classList.contains('claimed')) return;
-
       checkinText.innerText = 'Đang tải...';
       
       if (AdController) {
@@ -269,8 +333,9 @@
           }
         } catch (error) {
           console.error("Lỗi Adsgram:", error);
-          checkinText.innerText = 'Điểm danh';
-          if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau!');
+          // TEST MODE: Tự động cộng xu khi quảng cáo chưa duyệt
+          if (tg?.showAlert) tg.showAlert('(Test Mode) Quảng cáo chưa duyệt, nhưng vẫn cộng 25 xu để test!');
+          giveReward(); 
         }
       } else {
         if (!tg?.initData) {
@@ -282,10 +347,38 @@
       }
     });
 
-    // XỬ LÝ CLICK NÚT CHIA SẺ
+    // XỬ LÝ MUA VỊT
+    buyBtn.addEventListener('click', () => {
+      
+      // Nếu đã đủ 10 con, chặn không cho mua
+      if (currentDucks >= 10) {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
+        if (tg?.showAlert) tg.showAlert('Bạn đã sở hữu tối đa 10 con vịt rồi!');
+        return; 
+      }
+
+      const price = DUCK_PRICES[currentDucks];
+      
+      if (currentCoins >= price) {
+        currentCoins -= price;
+        currentDucks += 1;
+        
+        localStorage.setItem('duckfarm_coins', currentCoins);
+        localStorage.setItem('duckfarm_ducks', currentDucks);
+        
+        updateUI();
+        
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        if (tg?.showAlert) tg.showAlert('Mua vịt thành công! Đàn vịt của bạn đã tăng thêm 1 bé 🦆');
+      } else {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        if (tg?.showAlert) tg.showAlert(`Bạn không đủ Xu! Cần ${price.toLocaleString('vi-VN')} Xu để mua.`);
+      }
+    });
+
     document.getElementById('share-btn').addEventListener('click', () => {
       const botLink = 'https://t.me/nongtravit_game_bot/Play';
-      const textShare = 'Tham gia Nông Trại Vịt cùng mình nhé! Cày xu cực vui 🦆';
+      const textShare = 'Tham gia Nông Trại Vịt cùng mình nhé! Cày xu mua vịt cực vui 🦆';
       const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(botLink)}&text=${encodeURIComponent(textShare)}`;
       
       if (tg && tg.openTelegramLink) {
@@ -298,6 +391,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       loadUserInfo();
       checkState(); 
+      updateUI(); 
     });
   </script>
 </body>
