@@ -273,19 +273,18 @@
           <div class="action-btn sell-btn" id="sell-btn-inventory" style="margin-top: 10px;">Bán Toàn Bộ Trứng</div>
         </div>
 
-        <!-- Xưởng Sản Xuất Cám (MỚI) -->
+        <!-- Xưởng Sản Xuất Cám Tự Động -->
         <div class="shop-card">
           <div class="shop-title">🏭 Xưởng Sản Xuất Cám</div>
+          <div class="shop-price" style="font-size: 13px; color: #065f46; margin-bottom: 10px;">Cấp 1 - Tự động: 180 cám/giờ</div>
           
           <div class="inventory-row feed-inventory-row">
             <span>🌾 Bao Cám</span>
             <span id="inventory-feeds">0</span>
           </div>
-          
-          <div class="shop-price" style="font-size: 13px; color: #065f46; margin-bottom: 10px;">Cho ăn: Tăng x2 tốc độ đẻ trong 1 giờ</div>
 
-          <div class="action-btn produce-btn" id="produce-feed-btn">Sản Xuất (500 💰)</div>
-          <div class="action-btn buy-btn" id="use-feed-btn">Cho Vịt Ăn</div>
+          <div class="action-btn produce-btn" id="collect-feed-btn">Thu Hoạch Cám</div>
+          <div class="action-btn buy-btn" id="use-feed-btn">Cho Vịt Ăn (x2 Tốc Độ)</div>
         </div>
       </div>
     </div>
@@ -346,7 +345,7 @@
     const invDucks = document.getElementById('inventory-ducks');
     const invFeeds = document.getElementById('inventory-feeds');
     const sellBtnInv = document.getElementById('sell-btn-inventory');
-    const produceFeedBtn = document.getElementById('produce-feed-btn');
+    const collectFeedBtn = document.getElementById('collect-feed-btn');
     const useFeedBtn = document.getElementById('use-feed-btn');
 
     // DỮ LIỆU
@@ -356,9 +355,10 @@
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 0;
     let currentFeeds = parseInt(localStorage.getItem('duckfarm_feeds')) || 0;
     
-    // Thời gian (timestamp) kết thúc buff cám
+    // Thời gian (timestamp)
     let feedBoostEndTime = parseInt(localStorage.getItem('duckfarm_feed_boost_end')) || 0;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
+    let lastFeedProductionTime = parseInt(localStorage.getItem('duckfarm_last_feed_time')) || Date.now();
 
     // QUÀ TÂN THỦ 112.000 XU
     if (!localStorage.getItem('duckfarm_gift_112k')) {
@@ -388,7 +388,7 @@
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 50; 
-    const FEED_PRODUCE_COST = 500; 
+    const FEED_RATE_PER_HOUR = 180; // Cấp 1: 180 cám/giờ
 
     function switchTab(tabId, element) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -455,7 +455,7 @@
 
       invEggs.innerText = currentEggs.toLocaleString('vi-VN');
       invDucks.innerText = currentDucks;
-      invFeeds.innerText = currentFeeds;
+      invFeeds.innerText = currentFeeds.toLocaleString('vi-VN');
       
       renderDucks();
     }
@@ -469,15 +469,12 @@
       const maxOffline = 24 * 3600 * 1000; 
       if (timeDiff > maxOffline) timeDiff = maxOffline;
       
-      // 1. Tính thời gian được buff (nếu có)
       let boostedTime = 0;
       if (feedBoostEndTime > lastEggTime) {
-         // Thời gian buff thực tế nằm trong khoảng [lastEggTime, now]
          boostedTime = Math.min(now, feedBoostEndTime) - lastEggTime;
          if (boostedTime < 0) boostedTime = 0;
       }
       
-      // 2. Thời gian đẻ bình thường
       let normalTime = timeDiff - boostedTime;
       if (normalTime < 0) normalTime = 0;
 
@@ -493,6 +490,20 @@
       return eggsFromNormal + eggsFromBoosted;
     }
 
+    // TÍNH TOÁN CÁM ĐẺ RA (TỰ ĐỘNG)
+    function calculatePendingFeeds() {
+      const now = Date.now();
+      let timeDiff = now - lastFeedProductionTime;
+      
+      // Tối đa 24h offline
+      const maxOffline = 24 * 3600 * 1000; 
+      if (timeDiff > maxOffline) timeDiff = maxOffline;
+      
+      const msPerFeed = 3600000 / FEED_RATE_PER_HOUR;
+      
+      return Math.floor(timeDiff / msPerFeed);
+    }
+
     function flushPendingEggs() {
       const pending = calculatePendingEggs();
       if (pending > 0) {
@@ -504,16 +515,25 @@
       updateUI();
     }
 
-    // VÒNG LẶP CẬP NHẬT MỖI GIÂY
+    // Cập nhật giao diện mỗi giây (đếm ngược, chữ trên nút)
     setInterval(() => {
-      const pending = calculatePendingEggs();
-      if (pending > 0) {
-        collectBtn.innerHTML = `Thu Hoạch (${pending} 🥚)`;
+      // 1. Cập nhật nút Thu Hoạch Trứng
+      const pendingEggs = calculatePendingEggs();
+      if (pendingEggs > 0) {
+        collectBtn.innerHTML = `Thu Hoạch (${pendingEggs} 🥚)`;
       } else {
         collectBtn.innerHTML = `Đang đẻ trứng...`;
       }
 
-      // Hiển thị đếm ngược thời gian buff
+      // 2. Cập nhật nút Thu Hoạch Cám
+      const pendingFeeds = calculatePendingFeeds();
+      if (pendingFeeds > 0) {
+        collectFeedBtn.innerHTML = `Thu Hoạch Cám (${pendingFeeds} 🌾)`;
+      } else {
+        collectFeedBtn.innerHTML = `Đang sản xuất cám...`;
+      }
+
+      // 3. Hiển thị đếm ngược thời gian buff
       const now = Date.now();
       if (now < feedBoostEndTime) {
         const timeLeft = Math.ceil((feedBoostEndTime - now) / 1000);
@@ -596,13 +616,13 @@
       }
     });
 
+    // THU HOẠCH TRỨNG
     collectBtn.addEventListener('click', () => {
       const pending = calculatePendingEggs();
       if (pending > 0) {
         currentEggs += pending;
         localStorage.setItem('duckfarm_eggs', currentEggs);
         
-        // Reset mốc thời gian
         lastEggTime = Date.now();
         localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
         
@@ -662,33 +682,31 @@
 
     sellBtnInv.addEventListener('click', sellEggsAction);
 
-    // XỬ LÝ SẢN XUẤT CÁM
-    produceFeedBtn.addEventListener('click', () => {
-      if (currentCoins >= FEED_PRODUCE_COST) {
-        currentCoins -= FEED_PRODUCE_COST;
-        currentFeeds += 1;
-        
-        localStorage.setItem('duckfarm_coins', currentCoins);
+    // THU HOẠCH CÁM
+    collectFeedBtn.addEventListener('click', () => {
+      const pendingFeeds = calculatePendingFeeds();
+      if (pendingFeeds > 0) {
+        currentFeeds += pendingFeeds;
         localStorage.setItem('duckfarm_feeds', currentFeeds);
+        
+        // Reset mốc thời gian sản xuất
+        lastFeedProductionTime = Date.now();
+        localStorage.setItem('duckfarm_last_feed_time', lastFeedProductionTime);
         
         updateUI();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        if (tg?.showAlert) tg.showAlert('Sản xuất thành công 1 Bao Cám! 🌾');
+        if (tg?.showAlert) tg.showAlert(`Thu hoạch thành công ${pendingFeeds} bao cám! 🌾`);
       } else {
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-        if (tg?.showAlert) tg.showAlert(`Không đủ Xu! Cần ${FEED_PRODUCE_COST} Xu để sản xuất cám.`);
+        if (tg?.showAlert) tg.showAlert('Xưởng chưa sản xuất ra cám! Vui lòng đợi thêm.');
       }
     });
 
-    // XỬ LÝ CHO VỊT ĂN
+    // CHO VỊT ĂN
     useFeedBtn.addEventListener('click', () => {
       if (currentFeeds > 0) {
-        // Chốt sổ trứng trước khi đổi tốc độ
         flushPendingEggs(); 
         
         currentFeeds -= 1;
-        // Cộng thêm 1 giờ (3600000 ms) vào thời gian buff
-        // Nếu đang buff thì cộng dồn, nếu không thì bắt đầu từ bây giờ
         const now = Date.now();
         const baseTime = Math.max(now, feedBoostEndTime);
         feedBoostEndTime = baseTime + 3600000; 
@@ -701,7 +719,7 @@
         if (tg?.showAlert) tg.showAlert('Đã cho vịt ăn! Tốc độ đẻ trứng tăng x2 trong 1 giờ 🚀');
       } else {
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-        if (tg?.showAlert) tg.showAlert('Bạn đã hết cám! Vui lòng sản xuất thêm.');
+        if (tg?.showAlert) tg.showAlert('Bạn đã hết cám! Vui lòng chờ xưởng sản xuất thêm.');
       }
     });
 
