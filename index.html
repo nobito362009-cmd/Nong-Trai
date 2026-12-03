@@ -317,7 +317,8 @@
         <div class="shop-card">
           <div class="shop-title">Bán Trứng</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img">
-          <div class="shop-price" style="color: var(--secondary);">1 🥚 = 100 💰</div>
+          <!-- Cập nhật giá bán trứng ở đây -->
+          <div class="shop-price" style="color: var(--secondary);">1 🥚 = 3 💰</div>
           <div class="action-btn sell-btn" onclick="sellAllEggs()">Bán Tất Cả</div>
         </div>
       </div>
@@ -485,7 +486,6 @@
     
     let lastCollectTime = getStoredData('duckfarm_last_collect_time', Date.now() - 3600000); 
     
-    // RESET CẤP BẰNG CÁCH ĐỔI KEY LƯU TRỮ SANG _V2
     let eggStorageLevel = getStoredData('duckfarm_egg_storage_v2', 1);
     let feedStorageLevel = getStoredData('duckfarm_feed_storage_v2', 1);
     let riceFieldLevel = getStoredData('duckfarm_rice_field_v2', 1);
@@ -494,18 +494,17 @@
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
-    const EGG_SELL_PRICE = 100;
+    // Cập nhật giá bán trứng
+    const EGG_SELL_PRICE = 3;
 
-    // THỜI GIAN CHỜ THU HOẠCH (1 TIẾNG)
     const COLLECT_COOLDOWN = 3600000; 
 
-    // CẤU HÌNH SỨC CHỨA & TỐC ĐỘ MỚI THEO YÊU CẦU
-    const BASE_EGG_CAPACITY = 25; // Cấp 1: 25 trứng
+    const BASE_EGG_CAPACITY = 25; 
     const EGG_CAPACITY_PER_LEVEL = 25; 
-    const BASE_FEED_CAPACITY = 180; // Cấp 1: 180 lúa
+    const BASE_FEED_CAPACITY = 180; 
     const FEED_CAPACITY_PER_LEVEL = 180; 
     
-    const BASE_FEED_RATE = 40; // Ruộng cấp 1: 40 lúa/h
+    const BASE_FEED_RATE = 40; 
     const FEED_RATE_PER_LEVEL = 10; 
 
     const ADSGRAM_BLOCK_ID = "63274"; 
