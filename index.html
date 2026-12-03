@@ -7,13 +7,29 @@
   
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <!-- Thêm Font chữ đẹp -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   
   <title>Nông Trại Vịt</title>
   
   <style>
+    :root {
+      --primary: #f59e0b;
+      --primary-dark: #d97706;
+      --primary-shadow: #78350f;
+      --secondary: #10b981;
+      --secondary-dark: #059669;
+      --secondary-shadow: #064e3b;
+      --danger: #ef4444;
+      --danger-dark: #b91c1c;
+      --danger-shadow: #7f1d1d;
+      --text-dark: #451a03;
+      --bg-card: rgba(255, 255, 255, 0.95);
+    }
+
     * { 
       margin: 0; padding: 0; box-sizing: border-box; 
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
       user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     }
     
@@ -27,10 +43,17 @@
     /* LỚP NỀN */
     .bg-layer {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
-      background: linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
-      background-image: url('bg.jpg'), linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
-      background-size: cover, cover; background-position: center, center; background-repeat: no-repeat, no-repeat;
+      background-image: url('bg.jpg');
+      background-size: cover; background-position: center; background-repeat: no-repeat;
       z-index: -2; 
+    }
+    
+    /* Lớp phủ mờ giúp UI nổi bật */
+    .bg-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.4) 100%);
+      z-index: -1;
+      pointer-events: none;
     }
 
     /* KHU VỰC CÁI AO VÀ VỊT */
@@ -40,74 +63,80 @@
     }
     .water-ripple {
       position: absolute; bottom: 20px; left: 20%; width: 60%; height: 20px;
-      border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5);
-      box-shadow: 0 0 10px rgba(255,255,255,0.3); animation: ripple 1.5s linear infinite; 
+      border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 15px rgba(255,255,255,0.4); animation: ripple 1.5s linear infinite; 
     }
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
-    @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+    @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
     
-    /* CSS CHO CON VỊT */
     .duck-item {
-      position: absolute; width: 50px; height: auto;
-      filter: drop-shadow(0px 8px 4px rgba(0,0,0,0.3));
+      position: absolute; width: 55px; height: auto;
+      filter: drop-shadow(0px 10px 6px rgba(0,0,0,0.4));
       animation: floatDuck 2s ease-in-out infinite alternate;
     }
-    @keyframes floatDuck { 0% { transform: translateY(0) rotate(-3deg); } 100% { transform: translateY(-10px) rotate(3deg); } }
+    @keyframes floatDuck { 0% { transform: translateY(0) rotate(-5deg); } 100% { transform: translateY(-10px) rotate(5deg); } }
 
     /* HEADER */
     .ui-layer {
       position: relative; width: 100%; display: flex; justify-content: space-between; align-items: flex-start;
       padding: 15px; padding-top: calc(15px + env(safe-area-inset-top, 0px));
-      padding-left: calc(15px + env(safe-area-inset-left, 0px)); padding-right: calc(15px + env(safe-area-inset-right, 0px));
       z-index: 5;
     }
+    
+    /* Khung Profile */
     .profile-container {
       background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-      border: 3px solid #78350f; border-radius: 15px; padding: 4px 10px 4px 4px;
-      display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,0.3);
+      border: 3px solid #78350f; border-radius: 16px; padding: 5px 12px 5px 5px;
+      display: flex; align-items: center; gap: 10px; 
+      box-shadow: 0 4px 0 #451a03, 0 6px 12px rgba(0,0,0,0.3);
       height: fit-content; max-width: 65%;
     }
     .avatar-box {
-      width: 40px; height: 40px; background: #fca5a5; border-radius: 10px; border: 2px solid #78350f;
+      width: 42px; height: 42px; background: #fca5a5; border-radius: 12px; border: 2px solid #78350f;
       display: flex; justify-content: center; align-items: center; overflow: hidden; flex-shrink: 0;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
     }
     #user-avatar-img { width: 100%; height: 100%; object-fit: cover; display: none; }
-    #user-avatar-fallback { font-size: 18px; color: #78350f; font-weight: 900; display: block; }
+    #user-avatar-fallback { font-size: 20px; color: #78350f; font-weight: 900; display: block; }
     .info { display: flex; flex-direction: column; overflow: hidden; }
-    .name { color: #451a03; font-size: 13px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90px; }
+    .name { color: #451a03; font-size: 14px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px; text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
     .currencies { display: flex; gap: 4px; flex-wrap: wrap; }
     .money-pill {
-      background: #451a03; color: white; border-radius: 15px; padding: 2px 6px;
-      font-size: 10px; font-weight: 900; display: flex; align-items: center; gap: 3px;
+      background: #451a03; color: #fcd34d; border-radius: 20px; padding: 2px 8px;
+      font-size: 11px; font-weight: 900; display: flex; align-items: center; gap: 4px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
     }
 
     /* NÚT ĐIỂM DANH VÀ CHIA SẺ */
-    .top-buttons { display: flex; flex-direction: column; gap: 8px; }
+    .top-buttons { display: flex; flex-direction: column; gap: 10px; }
     .checkin-btn, .share-btn {
-      border: 3px solid; border-radius: 12px; padding: 6px 10px;
+      border: 3px solid; border-radius: 14px; padding: 8px 12px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; transition: all 0.1s; min-width: 60px;
+      cursor: pointer; transition: all 0.1s; min-width: 65px;
+      box-shadow: 0 4px 0;
     }
-    .checkin-btn { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); border-color: #7f1d1d; box-shadow: 0 4px 0 #450a0a; animation: pulse-btn 1.5s infinite; }
+    .checkin-btn { background: linear-gradient(180deg, var(--danger) 0%, var(--danger-dark) 100%); border-color: var(--danger-shadow); box-shadow: 0 4px 0 var(--danger-shadow), 0 6px 10px rgba(0,0,0,0.3); animation: pulse-btn 2s infinite; }
     .checkin-btn.claimed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 4px 0 #1f2937; animation: none; cursor: default; }
-    .share-btn { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border-color: #1e3a8a; box-shadow: 0 4px 0 #172554; }
+    .share-btn { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border-color: #1e3a8a; box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,0.3); }
     .checkin-btn:active, .share-btn:active { transform: translateY(4px); box-shadow: none; }
-    .btn-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
-    .btn-text { color: #fff; font-size: 9px; font-weight: 900; }
+    .btn-icon { font-size: 22px; line-height: 1; margin-bottom: 2px; }
+    .btn-text { color: #fff; font-size: 10px; font-weight: 900; text-transform: uppercase; }
 
     @keyframes pulse-btn {
-      0% { transform: scale(1); box-shadow: 0 4px 0 #450a0a, 0 0 0 0 rgba(239, 68, 68, 0.7); }
-      70% { transform: scale(1.05); box-shadow: 0 4px 0 #450a0a, 0 0 0 10px rgba(239, 68, 68, 0); }
-      100% { transform: scale(1); box-shadow: 0 4px 0 #450a0a, 0 0 0 0 rgba(239, 68, 68, 0); }
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
     }
 
     /* THANH TÀI NGUYÊN */
-    .resource-bar { display: flex; gap: 8px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px; }
+    .resource-bar { display: flex; gap: 10px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px; }
     .res-pill {
-      background: rgba(0,0,0,0.5); color: white; padding: 6px 15px;
-      border-radius: 20px; font-weight: 900; font-size: 14px;
-      display: flex; align-items: center; gap: 5px; border: 2px solid rgba(255,255,255,0.3); backdrop-filter: blur(5px);
+      background: rgba(0,0,0,0.6); color: white; padding: 8px 18px;
+      border-radius: 25px; font-weight: 900; font-size: 15px;
+      display: flex; align-items: center; gap: 6px; border: 2px solid rgba(255,255,255,0.4); backdrop-filter: blur(8px);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
     }
+    .res-pill span { color: #fcd34d; }
 
     /* VÙNG CHỨA CÁC MÀN HÌNH */
     .views-container { flex-grow: 1; position: relative; z-index: 2; overflow: hidden; }
@@ -115,98 +144,119 @@
     .view.active { display: flex; flex-direction: column; align-items: center; }
 
     /* TAB TRANG TRẠI */
-    #view-farm { justify-content: flex-end; padding-bottom: 20px; }
+    #view-farm { justify-content: flex-end; padding-bottom: 25px; }
     .stats-bar {
-      background: rgba(255,255,255,0.9); color: #451a03; padding: 6px 15px;
-      border-radius: 20px; font-weight: 800; font-size: 12px; margin-bottom: 12px;
-      border: 2px solid #78350f; box-shadow: 0 4px 0 #451a03; display: flex; gap: 10px; align-items: center;
+      background: rgba(255,255,255,0.95); color: #451a03; padding: 8px 20px;
+      border-radius: 20px; font-weight: 900; font-size: 14px; margin-bottom: 15px;
+      border: 3px solid #78350f; box-shadow: 0 4px 0 #451a03; display: flex; gap: 12px; align-items: center;
     }
     .stats-bar .divider { color: #d97706; font-weight: 900; }
     
-    /* Nút Thu Hoạch */
-    .collect-btn {
-      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-      border: 3px solid #78350f; border-radius: 50px; padding: 12px 30px;
-      color: white; font-weight: 900; font-size: 16px; width: fit-content; min-width: 200px;
-      box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,0.3); cursor: pointer; transition: all 0.1s; text-align: center;
-      margin-bottom: 10px;
+    /* Nút Hành Động Chung */
+    .action-btn-main {
+      border-radius: 50px; padding: 14px 30px; border: 3px solid;
+      color: white; font-weight: 900; font-size: 18px; width: fit-content; min-width: 240px;
+      cursor: pointer; transition: all 0.1s; text-align: center; text-transform: uppercase;
+      display: flex; justify-content: center; align-items: center; gap: 8px;
     }
-    .collect-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #451a03; }
+    .action-btn-main:active { transform: translateY(5px); box-shadow: none !important; }
 
-    /* Nút Cho Ăn */
-    .feed-btn {
-      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-      border: 3px solid #064e3b; border-radius: 50px; padding: 10px 20px;
-      color: white; font-weight: 900; font-size: 14px; width: fit-content; min-width: 200px;
-      box-shadow: 0 4px 0 #022c22, 0 6px 10px rgba(0,0,0,0.3); cursor: pointer; transition: all 0.1s; text-align: center;
+    .collect-btn {
+      background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-color: var(--primary-shadow);
+      box-shadow: 0 5px 0 var(--primary-shadow), 0 8px 15px rgba(0,0,0,0.4);
+      margin-bottom: 12px;
     }
-    .feed-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #022c22; }
+    
+    .feed-btn {
+      background: linear-gradient(180deg, var(--secondary) 0%, var(--secondary-dark) 100%);
+      border-color: var(--secondary-shadow);
+      box-shadow: 0 5px 0 var(--secondary-shadow), 0 8px 15px rgba(0,0,0,0.4);
+      font-size: 15px;
+    }
+
+    /* HIỆU ỨNG BAY CHỮ */
+    .floating-text {
+      position: absolute; color: #fcd34d; font-weight: 900; font-size: 24px;
+      text-shadow: 2px 2px 0 #78350f, -1px -1px 0 #78350f, 1px -1px 0 #78350f, -1px 1px 0 #78350f, 1px 1px 0 #78350f;
+      pointer-events: none; animation: floatUp 1s ease-out forwards; z-index: 100;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-60px) scale(1.2); }
+    }
     
     /* CÁC TAB KHÁC */
     .tab-content { overflow-y: auto; padding: 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
     .shop-card {
-      background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 15px;
-      width: 100%; max-width: 300px; text-align: center; border: 4px solid #78350f;
-      box-shadow: 0 8px 0 #451a03; flex-shrink: 0; margin-bottom: 10px;
+      background: var(--bg-card); border-radius: 24px; padding: 20px 15px;
+      width: 100%; max-width: 320px; text-align: center; border: 4px solid #78350f;
+      box-shadow: 0 8px 0 #451a03, 0 10px 20px rgba(0,0,0,0.2); flex-shrink: 0; margin-bottom: 10px;
     }
-    .shop-title { font-size: 18px; font-weight: 900; color: #451a03; margin-bottom: 10px; }
-    .shop-duck-img { width: 80px; margin-bottom: 10px; }
-    .shop-price { font-size: 16px; font-weight: 900; color: #b91c1c; margin-bottom: 10px; }
+    .shop-title { font-size: 20px; font-weight: 900; color: #451a03; margin-bottom: 15px; text-transform: uppercase; }
+    .shop-duck-img { width: 90px; margin-bottom: 15px; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2)); }
+    .shop-price { font-size: 18px; font-weight: 900; color: #b91c1c; margin-bottom: 15px; }
     
     .action-btn {
-      border: 3px solid; border-radius: 15px; padding: 10px 15px;
-      color: white; font-weight: 900; font-size: 14px; width: 100%;
-      cursor: pointer; transition: all 0.1s;
+      border: 3px solid; border-radius: 16px; padding: 12px 15px;
+      color: white; font-weight: 900; font-size: 15px; width: 100%;
+      cursor: pointer; transition: all 0.1s; text-transform: uppercase;
     }
-    .action-btn:active { transform: translateY(4px); box-shadow: none; }
+    .action-btn:active { transform: translateY(5px); box-shadow: none !important; }
     
-    .buy-btn { background: linear-gradient(180deg, #10b981 0%, #059669 100%); border-color: #064e3b; box-shadow: 0 4px 0 #022c22; }
-    .buy-btn.maxed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 4px 0 #1f2937; cursor: default; }
-    .sell-btn { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); border-color: #78350f; box-shadow: 0 4px 0 #451a03; }
-    .withdraw-btn { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); border-color: #7f1d1d; box-shadow: 0 4px 0 #450a0a; }
-    .invite-btn { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border-color: #1e3a8a; box-shadow: 0 4px 0 #172554; }
+    .buy-btn { background: linear-gradient(180deg, var(--secondary) 0%, var(--secondary-dark) 100%); border-color: var(--secondary-shadow); box-shadow: 0 5px 0 var(--secondary-shadow); }
+    .buy-btn.maxed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 5px 0 #1f2937; cursor: default; }
+    .sell-btn { background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%); border-color: var(--primary-shadow); box-shadow: 0 5px 0 var(--primary-shadow); }
+    .withdraw-btn { background: linear-gradient(180deg, var(--danger) 0%, var(--danger-dark) 100%); border-color: var(--danger-shadow); box-shadow: 0 5px 0 var(--danger-shadow); }
+    .invite-btn { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border-color: #1e3a8a; box-shadow: 0 5px 0 #172554; }
 
     .inventory-row {
       display: flex; justify-content: space-between; align-items: center;
-      background: #fef3c7; padding: 10px 15px; border-radius: 10px;
-      border: 2px solid #d97706; margin-bottom: 10px; font-size: 16px; font-weight: 900; color: #78350f;
+      background: #fef3c7; padding: 12px 15px; border-radius: 12px;
+      border: 3px solid #d97706; margin-bottom: 15px; font-size: 16px; font-weight: 900; color: #78350f;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
 
     /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
       background: #ffffff; display: flex; justify-content: space-around; align-items: center;
-      padding: 5px 0; padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));
-      border-top: 3px solid #e5e7eb; z-index: 10; height: 85px; position: relative;
+      padding: 8px 0; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      border-top: 4px solid #e5e7eb; z-index: 10; height: 90px; position: relative;
+      box-shadow: 0 -5px 15px rgba(0,0,0,0.1);
     }
     .nav-item {
       display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
-      color: #9ca3af; transition: all 0.2s; opacity: 0.6; width: 20%; height: 100%;
+      color: #9ca3af; transition: all 0.2s; opacity: 0.7; width: 20%; height: 100%;
     }
-    .nav-item.active { opacity: 1; transform: translateY(-3px); }
+    .nav-item.active { opacity: 1; transform: translateY(-5px); }
     
-    .nav-img { 
-      width: 45px; height: 45px; object-fit: cover; 
-      border-radius: 12px; 
-      filter: grayscale(100%); transition: 0.2s; 
-      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    .nav-img-wrapper {
+      width: 48px; height: 48px; border-radius: 14px; background: #f3f4f6;
+      display: flex; justify-content: center; align-items: center; transition: all 0.2s;
+      border: 2px solid transparent;
     }
-    .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.15); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+    .nav-img { width: 40px; height: 40px; object-fit: contain; filter: grayscale(100%); transition: 0.2s; }
     
-    /* Nút Nâng Cấp Ở Giữa */
-    .nav-item.center-btn { position: relative; top: -15px; }
-    .nav-item.center-btn .nav-img {
-      width: 65px; height: 65px; border-radius: 50%;
-      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); filter: grayscale(0%);
+    .nav-item.active .nav-img-wrapper { background: #fef3c7; border-color: #f59e0b; box-shadow: 0 4px 0 #d97706; }
+    .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.1); }
+    
+    /* Nút Nâng Cấp Ở Giữa (Đặc biệt) */
+    .nav-item.center-btn { position: relative; top: -20px; }
+    .nav-item.center-btn .nav-img-wrapper {
+      width: 75px; height: 75px; border-radius: 50%; background: linear-gradient(180deg, #fff 0%, #fef3c7 100%);
+      border: 4px solid #d97706; box-shadow: 0 6px 0 #78350f, 0 8px 15px rgba(0,0,0,0.3);
     }
-    .nav-item.center-btn.active .nav-img { transform: scale(1.2); }
+    .nav-item.center-btn .nav-img { width: 55px; height: 55px; filter: grayscale(0%); }
+    .nav-item.center-btn.active .nav-img-wrapper { transform: scale(1.05); }
     
-    .nav-icon { font-size: 24px; margin-bottom: 2px; filter: grayscale(100%); transition: 0.2s; }
+    .nav-icon { font-size: 28px; margin-bottom: 2px; filter: grayscale(100%); transition: 0.2s; }
     .nav-item.active .nav-icon { filter: grayscale(0%); transform: scale(1.1); }
   </style>
 </head>
 <body>
 
   <div class="bg-layer"></div>
+  <div class="bg-overlay"></div>
 
   <!-- HEADER -->
   <div class="ui-layer">
@@ -237,8 +287,8 @@
 
   <!-- THANH TÀI NGUYÊN -->
   <div class="resource-bar" id="resource-bar">
-    <div class="res-pill">🥚 Trứng: <span id="top-eggs-val">0</span></div>
-    <div class="res-pill">🌾 Thức Ăn: <span id="top-feeds-val">0</span></div>
+    <div class="res-pill">🥚 <span id="top-eggs-val">0</span></div>
+    <div class="res-pill">🌾 <span id="top-feeds-val">0</span></div>
   </div>
 
   <!-- CON VỊT VÀ CÁI AO -->
@@ -255,11 +305,16 @@
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 0</span>
         <span class="divider">|</span>
-        <span id="egg-rate-text">Tốc độ: 0 / giờ</span>
+        <span id="egg-rate-text">Tốc độ: 0 /h</span>
       </div>
-      <div class="collect-btn" id="collect-btn">Thu Hoạch</div>
-      <!-- NÚT CHO ĂN MỚI THÊM -->
-      <div class="feed-btn" id="feed-btn" onclick="handleFeedClick()">📺 Nhận Thức Ăn (Xem QC)</div>
+      
+      <div class="action-btn-main collect-btn" id="collect-btn" onclick="handleCollect()">
+        Thu Hoạch
+      </div>
+      
+      <div class="action-btn-main feed-btn" id="feed-btn" onclick="handleFeedClick()">
+        📺 Nhận Thức Ăn
+      </div>
     </div>
 
     <!-- TAB 2: CỬA HÀNG -->
@@ -274,8 +329,8 @@
         <div class="shop-card">
           <div class="shop-title">Bán Trứng</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img">
-          <div class="shop-price" style="color: #059669;">Tỷ giá: 1 🥚 = 100 💰</div>
-          <div class="action-btn sell-btn" onclick="sellAllEggs()">Bán Tất Cả Trứng</div>
+          <div class="shop-price" style="color: var(--secondary);">1 🥚 = 100 💰</div>
+          <div class="action-btn sell-btn" onclick="sellAllEggs()">Bán Tất Cả</div>
         </div>
       </div>
     </div>
@@ -285,9 +340,9 @@
       <div class="tab-content">
         <div class="shop-card">
           <div class="shop-title">Nâng Cấp Chuồng</div>
-          <img src="nangcap.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2933/2933245.png'">
-          <div class="shop-price" style="color: #059669;">Cấp hiện tại: <span id="upgrade-level">1</span></div>
-          <p style="font-size: 12px; margin-bottom: 10px; color: #666;">Tăng sức chứa và tốc độ đẻ trứng.</p>
+          <img src="nangcap.png" style="width: 100px; margin-bottom: 15px; border-radius: 20px; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2933/2933245.png'">
+          <div class="shop-price" style="color: var(--secondary);">Cấp hiện tại: <span id="upgrade-level">1</span></div>
+          <p style="font-size: 13px; margin-bottom: 15px; color: #666; font-weight: 700;">Tăng sức chứa và tốc độ đẻ trứng.</p>
           <div class="action-btn buy-btn" id="upgrade-btn" onclick="doUpgrade()">Nâng Cấp (10.000 💰)</div>
         </div>
       </div>
@@ -298,12 +353,12 @@
       <div class="tab-content">
         <div class="shop-card">
           <div class="shop-title">Ngân Hàng</div>
-          <img src="nganhang.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2830/2830284.png'">
-          <div class="inventory-row" style="background: #fff; border-color: #ccc;">
-            <span>Số dư hiện tại:</span>
+          <img src="nganhang.png" style="width: 100px; margin-bottom: 15px; border-radius: 20px; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2830/2830284.png'">
+          <div class="inventory-row">
+            <span>Số dư:</span>
             <span style="color: #d97706;"><span id="bank-coins">0</span> 💰</span>
           </div>
-          <p style="font-size: 11px; color: #888; margin-bottom: 15px;">Mức rút tối thiểu: 50.000 Xu</p>
+          <p style="font-size: 12px; color: #888; margin-bottom: 15px; font-weight: 700;">Mức rút tối thiểu: 50.000 Xu</p>
           <div class="action-btn withdraw-btn" onclick="withdrawMoney()">Rút Tiền Mặt</div>
         </div>
       </div>
@@ -314,8 +369,8 @@
       <div class="tab-content">
         <div class="shop-card">
           <div class="shop-title">Mời Bạn Bè</div>
-          <img src="moiban.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;" onerror="this.src='https://cdn-icons-png.flaticon.com/512/456/456115.png'">
-          <p style="font-size: 13px; font-weight: bold; color: #333; margin-bottom: 15px;">Mời 1 người bạn, nhận ngay <span style="color: #ef4444;">5.000 Xu</span>!</p>
+          <img src="moiban.png" style="width: 100px; margin-bottom: 15px; border-radius: 20px; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));" onerror="this.src='https://cdn-icons-png.flaticon.com/512/456/456115.png'">
+          <p style="font-size: 14px; font-weight: 800; color: #333; margin-bottom: 15px;">Mời 1 người bạn, nhận ngay <span style="color: var(--danger);">5.000 Xu</span>!</p>
           <div class="action-btn invite-btn" onclick="shareLink()">Chia Sẻ Link Mời</div>
         </div>
       </div>
@@ -326,28 +381,38 @@
   <!-- BOTTOM NAVIGATION (5 TABS) -->
   <div class="bottom-nav">
     <div class="nav-item active" onclick="switchTab('farm', this)">
-      <img src="nongtrai.png" class="nav-img" alt="Trang Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-      <span class="nav-icon" style="display:none;">🏡</span>
+      <div class="nav-img-wrapper">
+        <img src="nongtrai.png" class="nav-img" alt="Trang Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <span class="nav-icon" style="display:none;">🏡</span>
+      </div>
     </div>
     
     <div class="nav-item" onclick="switchTab('shop', this)">
-      <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-      <span class="nav-icon" style="display:none;">🛒</span>
+      <div class="nav-img-wrapper">
+        <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <span class="nav-icon" style="display:none;">🛒</span>
+      </div>
     </div>
 
     <div class="nav-item center-btn" onclick="switchTab('upgrade', this)">
-      <img src="nangcap.png" class="nav-img" alt="Nâng Cấp" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-      <span class="nav-icon" style="display:none; font-size: 35px;">⬆️</span>
+      <div class="nav-img-wrapper">
+        <img src="nangcap.png" class="nav-img" alt="Nâng Cấp" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <span class="nav-icon" style="display:none; font-size: 35px;">⬆️</span>
+      </div>
     </div>
 
     <div class="nav-item" onclick="switchTab('bank', this)">
-      <img src="nganhang.png" class="nav-img" alt="Ngân Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-      <span class="nav-icon" style="display:none;">🏦</span>
+      <div class="nav-img-wrapper">
+        <img src="nganhang.png" class="nav-img" alt="Ngân Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <span class="nav-icon" style="display:none;">🏦</span>
+      </div>
     </div>
 
     <div class="nav-item" onclick="switchTab('invite', this)">
-      <img src="moiban.png" class="nav-img" alt="Mời Bạn" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-      <span class="nav-icon" style="display:none;">👥</span>
+      <div class="nav-img-wrapper">
+        <img src="moiban.png" class="nav-img" alt="Mời Bạn" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+        <span class="nav-icon" style="display:none;">👥</span>
+      </div>
     </div>
   </div>
 
@@ -371,7 +436,7 @@
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentEggs = parseInt(localStorage.getItem('duckfarm_eggs')) || 0;
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 1;
-    let currentFeeds = parseInt(localStorage.getItem('duckfarm_feeds')) || 0; // THÊM BIẾN THỨC ĂN
+    let currentFeeds = parseInt(localStorage.getItem('duckfarm_feeds')) || 0; 
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
     let upgradeLevel = parseInt(localStorage.getItem('duckfarm_upgrade_level')) || 1; 
 
@@ -379,10 +444,29 @@
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 100;
 
+    // BIẾN QUẢNG CÁO
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
+    let adsDisabledDueToError = false; 
 
-    // === LẤY THÔNG TIN NGƯỜI DÙNG TELEGRAM ===
+    // HÀM TẠO HIỆU ỨNG BAY CHỮ
+    function showFloatingText(text, element) {
+      const rect = element.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'floating-text';
+      el.innerText = text;
+      
+      // Đặt vị trí ngay trên nút được bấm
+      el.style.left = `${rect.left + rect.width / 2 - 30}px`;
+      el.style.top = `${rect.top - 20}px`;
+      
+      document.body.appendChild(el);
+      
+      // Xóa sau khi animation chạy xong
+      setTimeout(() => el.remove(), 1000);
+    }
+
+    // HÀM LẤY THÔNG TIN NGƯỜI DÙNG TELEGRAM
     function initUserInfo() {
       if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
         const user = tg.initDataUnsafe.user;
@@ -450,16 +534,15 @@
       if (bankCoinsDisplay) bankCoinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       
       document.getElementById('top-eggs-val').innerText = currentEggs;
-      document.getElementById('top-feeds-val').innerText = currentFeeds; // Cập nhật thức ăn
+      document.getElementById('top-feeds-val').innerText = currentFeeds;
       document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${currentDucks}`;
-      document.getElementById('egg-rate-text').innerText = `Tốc độ: ${currentDucks * BASE_EGGS_PER_HOUR} / giờ`;
+      document.getElementById('egg-rate-text').innerText = `Tốc độ: ${currentDucks * BASE_EGGS_PER_HOUR} /h`;
       document.getElementById('upgrade-level').innerText = upgradeLevel;
 
-      // Logic hiển thị nút Cho Ăn
       if (currentFeeds > 0) {
         feedBtn.innerHTML = `🌾 Cho Ăn (Có ${currentFeeds})`;
       } else {
-        feedBtn.innerHTML = `📺 Nhận Thức Ăn (Xem QC)`;
+        feedBtn.innerHTML = `📺 Nhận Thức Ăn`;
       }
 
       const buyBtn = document.getElementById('buy-btn');
@@ -477,45 +560,64 @@
       renderDucks(); 
     }
 
+    // === XỬ LÝ NÚT THU HOẠCH ===
+    function handleCollect() {
+      const pending = calculatePendingEggs();
+      if (pending > 0) {
+        currentEggs += pending;
+        lastEggTime = Date.now();
+        localStorage.setItem('duckfarm_eggs', currentEggs);
+        localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
+        updateUI();
+        showFloatingText(`+${pending} 🥚`, collectBtn);
+      } else {
+        tg?.showAlert('Chưa có trứng để thu hoạch!');
+      }
+    }
+
     // === XỬ LÝ NÚT CHO ĂN ===
     function handleFeedClick() {
       if (currentFeeds > 0) {
-        // Nếu có thức ăn thì tiến hành cho ăn
         currentFeeds--;
-        // Phần thưởng cho ăn: Cộng ngay 50 trứng
         currentEggs += 50;
         localStorage.setItem('duckfarm_feeds', currentFeeds);
         localStorage.setItem('duckfarm_eggs', currentEggs);
         updateUI();
-        tg?.showAlert('Đã cho vịt ăn! Bạn nhận được 50 🥚 ngay lập tức.');
+        showFloatingText(`+50 🥚`, feedBtn);
       } else {
-        // Nếu hết thức ăn thì hiện quảng cáo để nhận
-        if (AdController) {
-          AdController.show().then((result) => {
-            if (result.done) {
-              giveFeedReward();
-            }
-          }).catch((error) => {
-            console.error("Lỗi Adsgram:", error);
-            tg?.showAlert('Quảng cáo chưa khả dụng. Cộng Thức Ăn Test...');
-            giveFeedReward(); // Fallback test
-          });
-        } else {
-          tg?.showAlert('Chưa hỗ trợ quảng cáo trên trình duyệt. Cộng Thức Ăn Test...');
-          giveFeedReward(); // Fallback test
-        }
+        showAdThenGiveFeed();
       }
     }
 
-    // Hàm trao thưởng thức ăn
+    function showAdThenGiveFeed() {
+      if (adsDisabledDueToError) {
+        giveFeedReward();
+        return;
+      }
+
+      if (AdController) {
+        AdController.show().then((result) => {
+          if (result.done) giveFeedReward();
+        }).catch((error) => {
+          adsDisabledDueToError = true; 
+          giveFeedReward(); 
+        });
+      } else {
+        adsDisabledDueToError = true;
+        giveFeedReward(); 
+      }
+    }
+
     function giveFeedReward() {
       currentFeeds += 1; 
       localStorage.setItem('duckfarm_feeds', currentFeeds);
       updateUI();
-      tg?.showAlert('Nhận thành công 1 🌾 Thức Ăn!');
+      showFloatingText(`+1 🌾`, feedBtn);
+      if(!adsDisabledDueToError) tg?.showAlert('Nhận thành công 1 🌾 Thức Ăn!');
+      else tg?.showAlert('Đã nhận 1 🌾 Thức Ăn (Bỏ qua quảng cáo do lỗi)!');
     }
 
-    // === XỬ LÝ ĐIỂM DANH + QUẢNG CÁO ===
+    // === XỬ LÝ ĐIỂM DANH ===
     function handleCheckin() {
       const today = new Date().toISOString().split('T')[0];
       const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
@@ -526,19 +628,24 @@
       }
 
       checkinText.innerText = "Đang tải...";
+      showAdThenGiveCheckin(today);
+    }
+
+    function showAdThenGiveCheckin(today) {
+      if (adsDisabledDueToError) {
+        giveCheckinReward(today);
+        return;
+      }
 
       if (AdController) {
         AdController.show().then((result) => {
-          if (result.done) {
-            giveCheckinReward(today);
-          }
+          if (result.done) giveCheckinReward(today);
         }).catch((error) => {
-          console.error("Lỗi Adsgram:", error);
-          tg?.showAlert('Quảng cáo chưa khả dụng. Đang cộng xu Test...');
+          adsDisabledDueToError = true; 
           giveCheckinReward(today);
         });
       } else {
-        tg?.showAlert('Chưa hỗ trợ quảng cáo trên trình duyệt. Cộng xu Test...');
+        adsDisabledDueToError = true;
         giveCheckinReward(today);
       }
     }
@@ -549,7 +656,8 @@
       localStorage.setItem('duckfarm_last_checkin', today);
       updateUI();
       updateCheckinStatus();
-      tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
+      if(!adsDisabledDueToError) tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
+      else tg?.showAlert('Điểm danh thành công (Bỏ qua QC do lỗi)! Bạn nhận được 500 💰');
     }
 
     function updateCheckinStatus() {
@@ -559,9 +667,11 @@
       if (lastCheckin === today) {
         checkinBtn.classList.add('claimed');
         checkinText.innerText = "Đã nhận";
+        document.getElementById('checkin-icon').innerText = "✅";
       } else {
         checkinBtn.classList.remove('claimed');
         checkinText.innerText = "Điểm danh";
+        document.getElementById('checkin-icon').innerText = "🎁";
       }
     }
 
@@ -643,20 +753,6 @@
       if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
       else window.open(shareUrl, '_blank');
     }
-
-    document.getElementById('collect-btn').addEventListener('click', () => {
-      const pending = calculatePendingEggs();
-      if (pending > 0) {
-        currentEggs += pending;
-        lastEggTime = Date.now();
-        localStorage.setItem('duckfarm_eggs', currentEggs);
-        localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
-        updateUI();
-        tg?.showAlert(`Đã thu hoạch ${pending} trứng!`);
-      } else {
-        tg?.showAlert('Chưa có trứng!');
-      }
-    });
 
     // KHỞI TẠO KHI TẢI TRANG
     document.addEventListener("DOMContentLoaded", () => {
