@@ -118,7 +118,7 @@
       100% { transform: scale(1); box-shadow: 0 4px 0 #450a0a, 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
-    /* THANH TÀI NGUYÊN GỌN GÀNG (NẰM DƯỚI HEADER) */
+    /* THANH TÀI NGUYÊN GỌN GÀNG */
     .resource-bar {
       display: flex; gap: 8px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px;
     }
@@ -134,10 +134,9 @@
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; align-items: center; }
 
-    /* MÀN HÌNH TRANG TRẠI (FARM VIEW) */
+    /* MÀN HÌNH TRANG TRẠI */
     #view-farm { justify-content: flex-end; padding-bottom: 20px; }
     
-    /* Thanh Thông Số (Vịt & Tốc độ) */
     .stats-bar {
       background: rgba(255,255,255,0.9); color: #451a03; padding: 6px 15px;
       border-radius: 20px; font-weight: 800; font-size: 12px; margin-bottom: 12px;
@@ -146,7 +145,6 @@
     }
     .stats-bar .divider { color: #d97706; font-weight: 900; }
     
-    /* Nút Thu Hoạch Gọn Gàng */
     .collect-btn {
       background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
       border: 3px solid #78350f; border-radius: 50px; padding: 12px 30px;
@@ -195,16 +193,27 @@
       border-top: 3px solid #e5e7eb; z-index: 10; height: 80px;
     }
     .nav-item {
-      display: flex; flex-direction: column; align-items: center; cursor: pointer;
-      color: #9ca3af; transition: all 0.2s; opacity: 0.6; width: 33.33%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+      color: #9ca3af; transition: all 0.2s; opacity: 0.6; width: 33.33%; height: 100%;
     }
-    .nav-item.active { color: #2563eb; transform: translateY(-5px); opacity: 1; }
+    .nav-item.active { opacity: 1; transform: translateY(-3px); }
     
-    .nav-img { width: 45px; height: 45px; object-fit: cover; border-radius: 12px; margin-bottom: 2px; filter: grayscale(100%); transition: 0.2s; }
-    .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.1); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+    /* CSS CHO ẢNH TRONG THANH ĐIỀU HƯỚNG */
+    .nav-img { 
+      width: 50px; 
+      height: 50px; 
+      object-fit: contain; 
+      filter: grayscale(100%); 
+      transition: 0.2s; 
+    }
+    .nav-item.active .nav-img { 
+      filter: grayscale(0%); 
+      transform: scale(1.1); 
+    }
     
-    .nav-icon { font-size: 26px; margin-bottom: 4px; }
-    .nav-text { font-size: 11px; font-weight: 800; }
+    .nav-icon { font-size: 26px; margin-bottom: 4px; filter: grayscale(100%); transition: 0.2s; }
+    .nav-item.active .nav-icon { filter: grayscale(0%); transform: scale(1.1); }
+    .nav-text { font-size: 11px; font-weight: 800; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -258,7 +267,6 @@
   <div class="views-container">
     <!-- TAB 1: TRANG TRẠI -->
     <div class="view active" id="view-farm">
-      
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 0</span>
         <span class="divider">|</span>
@@ -309,10 +317,11 @@
 
   <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
+    <!-- Đã xóa thẻ span class="nav-text" vì trong ảnh đã có sẵn chữ -->
     <div class="nav-item active" onclick="switchTab('farm', this)">
+      <!-- MUỐN ĐỔI ẢNH KHÁC: Thay đổi tên file "nongtrai.png" bên dưới -->
       <img src="nongtrai.png" class="nav-img" alt="Nông Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🏡</span>
-      <span class="nav-text">Nông Trại</span>
     </div>
     
     <div class="nav-item" onclick="switchTab('inventory', this)">
@@ -320,11 +329,11 @@
       <span class="nav-text">Nhà Kho</span>
     </div>
 
-    <!-- CẬP NHẬT ICON CỬA HÀNG Ở ĐÂY -->
+    <!-- Đã xóa thẻ span class="nav-text" vì trong ảnh đã có sẵn chữ -->
     <div class="nav-item" onclick="switchTab('shop', this)">
+      <!-- MUỐN ĐỔI ẢNH KHÁC: Thay đổi tên file "cuahang.png" bên dưới -->
       <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🛒</span>
-      <span class="nav-text">Cửa Hàng</span>
     </div>
   </div>
 
@@ -347,11 +356,9 @@
     const shopPriceText = document.getElementById('shop-price');
     const duckCountText = document.getElementById('duck-count-text');
     
-    // Elements Thanh Tài Nguyên (Mới)
     const topEggsVal = document.getElementById('top-eggs-val');
     const topFeedsVal = document.getElementById('top-feeds-val');
     
-    // Elements Nhà Kho
     const invEggs = document.getElementById('inventory-eggs');
     const invDucks = document.getElementById('inventory-ducks');
     const invFeeds = document.getElementById('inventory-feeds');
@@ -404,11 +411,11 @@
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
         pondCenter.style.zIndex = '1';
-        document.getElementById('resource-bar').style.display = 'flex'; // Hiện thanh tài nguyên
+        document.getElementById('resource-bar').style.display = 'flex'; 
       } else {
         pondCenter.style.opacity = '0';
         pondCenter.style.zIndex = '-1';
-        document.getElementById('resource-bar').style.display = 'none'; // Ẩn thanh tài nguyên khi sang tab khác
+        document.getElementById('resource-bar').style.display = 'none'; 
       }
     }
 
@@ -435,16 +442,13 @@
     function updateUI() {
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       
-      // Cập nhật thanh tài nguyên
       topEggsVal.innerText = currentEggs.toLocaleString('vi-VN');
       topFeedsVal.innerText = currentFeeds.toLocaleString('vi-VN');
 
-      // Cập nhật Nhà Kho
       invEggs.innerText = currentEggs.toLocaleString('vi-VN');
       invDucks.innerText = currentDucks;
       invFeeds.innerText = currentFeeds.toLocaleString('vi-VN');
 
-      // Trang trại
       duckCountText.innerText = `🦆 Vịt: ${currentDucks}`;
       const rate = currentDucks * BASE_EGGS_PER_HOUR;
       eggRateText.innerText = `Tốc độ: ${rate} / giờ`;
