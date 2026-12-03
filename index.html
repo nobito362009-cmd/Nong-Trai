@@ -317,7 +317,6 @@
         <div class="shop-card">
           <div class="shop-title">Bán Trứng</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img">
-          <!-- Cập nhật giá bán trứng ở đây -->
           <div class="shop-price" style="color: var(--secondary);">1 🥚 = 3 💰</div>
           <div class="action-btn sell-btn" onclick="sellAllEggs()">Bán Tất Cả</div>
         </div>
@@ -479,22 +478,24 @@
         return val !== null ? parseInt(val) : defaultValue;
     }
 
-    let currentCoins = getStoredData('duckfarm_coins', 0);
-    let currentEggs = getStoredData('duckfarm_eggs', 0);
-    let currentDucks = getStoredData('duckfarm_ducks', 1);
-    let currentFeeds = getStoredData('duckfarm_feeds', 0); 
+    // ĐỔI KEY LƯU TRỮ SANG _V3 ĐỂ RESET TOÀN BỘ VỀ CẤP 1 VÀ 1 VỊT
+    let currentCoins = getStoredData('duckfarm_v3_coins', 0);
+    let currentEggs = getStoredData('duckfarm_v3_eggs', 0);
+    let currentDucks = getStoredData('duckfarm_v3_ducks', 1); // Mặc định 1 vịt
+    let currentFeeds = getStoredData('duckfarm_v3_feeds', 0); 
     
-    let lastCollectTime = getStoredData('duckfarm_last_collect_time', Date.now() - 3600000); 
+    let lastCollectTime = getStoredData('duckfarm_v3_last_collect_time', Date.now() - 3600000); 
     
-    let eggStorageLevel = getStoredData('duckfarm_egg_storage_v2', 1);
-    let feedStorageLevel = getStoredData('duckfarm_feed_storage_v2', 1);
-    let riceFieldLevel = getStoredData('duckfarm_rice_field_v2', 1);
+    let eggStorageLevel = getStoredData('duckfarm_v3_egg_storage', 1);
+    let feedStorageLevel = getStoredData('duckfarm_v3_feed_storage', 1);
+    let riceFieldLevel = getStoredData('duckfarm_v3_rice_field', 1);
     
-    let lastFeedProduceTime = getStoredData('duckfarm_last_feed_time_v2', Date.now());
+    let lastFeedProduceTime = getStoredData('duckfarm_v3_last_feed_time', Date.now());
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
+    
+    // TỐC ĐỘ CẤP 1 LÀ 25 TRỨNG / 1 GIỜ
     const BASE_EGGS_PER_HOUR = 25; 
-    // Cập nhật giá bán trứng
     const EGG_SELL_PRICE = 3;
 
     const COLLECT_COOLDOWN = 3600000; 
@@ -688,8 +689,8 @@
       }
 
       lastCollectTime = Date.now();
-      localStorage.setItem('duckfarm_eggs', currentEggs);
-      localStorage.setItem('duckfarm_last_collect_time', lastCollectTime);
+      localStorage.setItem('duckfarm_v3_eggs', currentEggs);
+      localStorage.setItem('duckfarm_v3_last_collect_time', lastCollectTime);
       
       updateUI();
       updateCollectTimer();
@@ -702,8 +703,8 @@
       if (currentCoins >= cost) {
         currentCoins -= cost;
         eggStorageLevel++;
-        localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_egg_storage_v2', eggStorageLevel);
+        localStorage.setItem('duckfarm_v3_coins', currentCoins);
+        localStorage.setItem('duckfarm_v3_egg_storage', eggStorageLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Kho Trứng lên Cấp ${eggStorageLevel} thành công!`);
       } else {
@@ -716,8 +717,8 @@
       if (currentCoins >= cost) {
         currentCoins -= cost;
         feedStorageLevel++;
-        localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_feed_storage_v2', feedStorageLevel);
+        localStorage.setItem('duckfarm_v3_coins', currentCoins);
+        localStorage.setItem('duckfarm_v3_feed_storage', feedStorageLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Kho Lúa lên Cấp ${feedStorageLevel} thành công!`);
       } else {
@@ -730,8 +731,8 @@
       if (currentCoins >= cost) {
         currentCoins -= cost;
         riceFieldLevel++;
-        localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_rice_field_v2', riceFieldLevel);
+        localStorage.setItem('duckfarm_v3_coins', currentCoins);
+        localStorage.setItem('duckfarm_v3_rice_field', riceFieldLevel);
         updateUI();
         tg?.showAlert(`Nâng cấp Ruộng Lúa lên Cấp ${riceFieldLevel} thành công!`);
       } else {
@@ -743,7 +744,7 @@
     // ================= XỬ LÝ ĐIỂM DANH =================
     function handleCheckin() {
       const today = new Date().toISOString().split('T')[0];
-      const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
+      const lastCheckin = localStorage.getItem('duckfarm_v3_last_checkin');
 
       if (lastCheckin === today) {
         tg?.showAlert('Hôm nay bạn đã điểm danh rồi. Quay lại vào ngày mai nhé!');
@@ -775,8 +776,8 @@
 
     function giveCheckinReward(today) {
       currentCoins += 500;
-      localStorage.setItem('duckfarm_coins', currentCoins);
-      localStorage.setItem('duckfarm_last_checkin', today);
+      localStorage.setItem('duckfarm_v3_coins', currentCoins);
+      localStorage.setItem('duckfarm_v3_last_checkin', today);
       updateUI();
       updateCheckinStatus();
       if(!adsDisabledDueToError) tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
@@ -785,7 +786,7 @@
 
     function updateCheckinStatus() {
       const today = new Date().toISOString().split('T')[0];
-      const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
+      const lastCheckin = localStorage.getItem('duckfarm_v3_last_checkin');
       
       if (lastCheckin === today) {
         missionCheckinBtn.classList.add('maxed');
@@ -815,8 +816,8 @@
       const soldEggs = currentEggs;
       currentEggs = 0;
       
-      localStorage.setItem('duckfarm_coins', currentCoins);
-      localStorage.setItem('duckfarm_eggs', currentEggs);
+      localStorage.setItem('duckfarm_v3_coins', currentCoins);
+      localStorage.setItem('duckfarm_v3_eggs', currentEggs);
       
       updateUI();
       tg?.showAlert(`Đã bán ${soldEggs} trứng và nhận được ${moneyEarned.toLocaleString('vi-VN')} Xu!`);
@@ -847,8 +848,8 @@
               lastFeedProduceTime += pendingFeeds * msPerFeed; 
           }
           
-          localStorage.setItem('duckfarm_feeds', currentFeeds);
-          localStorage.setItem('duckfarm_last_feed_time_v2', lastFeedProduceTime);
+          localStorage.setItem('duckfarm_v3_feeds', currentFeeds);
+          localStorage.setItem('duckfarm_v3_last_feed_time', lastFeedProduceTime);
           updateUI();
       }
     }
@@ -865,8 +866,8 @@
       if (currentCoins >= price) {
         currentCoins -= price;
         currentDucks += 1;
-        localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_ducks', currentDucks);
+        localStorage.setItem('duckfarm_v3_coins', currentCoins);
+        localStorage.setItem('duckfarm_v3_ducks', currentDucks);
         updateUI();
         tg?.showAlert('Mua vịt thành công! 🦆');
       } else {
