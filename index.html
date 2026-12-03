@@ -98,7 +98,6 @@
     .name { color: #451a03; font-size: 14px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px; text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
     
     .currencies { display: flex; gap: 4px; flex-wrap: wrap; }
-    /* ĐÃ LÀM RÕ XU */
     .money-pill {
       background: #451a03; color: #fcd34d; border-radius: 20px; padding: 4px 12px;
       font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px;
@@ -106,16 +105,26 @@
     }
 
     .top-buttons { display: flex; flex-direction: column; gap: 10px; }
-    .checkin-btn, .share-btn {
+    
+    /* CHỈ CÒN NÚT ĐIỂM DANH */
+    .checkin-btn {
       border: 3px solid; border-radius: 14px; padding: 8px 12px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       cursor: pointer; transition: all 0.1s; min-width: 65px;
       box-shadow: 0 4px 0;
+      background: linear-gradient(180deg, var(--danger) 0%, var(--danger-dark) 100%); 
+      border-color: var(--danger-shadow); 
+      box-shadow: 0 4px 0 var(--danger-shadow), 0 6px 10px rgba(0,0,0,0.3); 
+      animation: pulse-btn 2s infinite;
     }
-    .checkin-btn { background: linear-gradient(180deg, var(--danger) 0%, var(--danger-dark) 100%); border-color: var(--danger-shadow); box-shadow: 0 4px 0 var(--danger-shadow), 0 6px 10px rgba(0,0,0,0.3); animation: pulse-btn 2s infinite; }
-    .checkin-btn.claimed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 4px 0 #1f2937; animation: none; cursor: default; }
-    .share-btn { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border-color: #1e3a8a; box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,0.3); }
-    .checkin-btn:active, .share-btn:active { transform: translateY(4px); box-shadow: none; }
+    .checkin-btn.claimed { 
+      background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); 
+      border-color: #374151; 
+      box-shadow: 0 4px 0 #1f2937; 
+      animation: none; cursor: default; 
+    }
+    .checkin-btn:active { transform: translateY(4px); box-shadow: none; }
+    
     .btn-icon { font-size: 22px; line-height: 1; margin-bottom: 2px; }
     .btn-text { color: #fff; font-size: 10px; font-weight: 900; text-transform: uppercase; }
 
@@ -125,7 +134,7 @@
       100% { transform: scale(1); }
     }
 
-    /* ĐÃ LÀM RÕ TRỨNG VÀ LÚA */
+    /* THANH TÀI NGUYÊN */
     .resource-bar { display: flex; gap: 15px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px; }
     .res-pill {
       background: rgba(0,0,0,0.8); color: white; padding: 8px 20px;
@@ -140,12 +149,12 @@
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* ĐÃ ĐẨY CỤM NÚT LÊN CAO HƠN */
+    /* ĐẨY CỤM NÚT LÊN CAO VÀ SANG PHẢI */
     #view-farm { 
       justify-content: flex-end; 
       align-items: flex-end; 
       padding-right: 20px; 
-      padding-bottom: 50px; /* Tăng khoảng cách với Bottom Nav để đẩy nút lên */
+      padding-bottom: 50px; 
     }
     
     .stats-bar {
@@ -155,7 +164,7 @@
     }
     .stats-bar .divider { color: #d97706; font-weight: 900; }
     
-    /* ĐÃ THU NHỎ NÚT THU HOẠCH VÀ CHO ĂN */
+    /* NÚT THU HOẠCH VÀ CHO ĂN ĐÃ THU NHỎ */
     .action-btn-main {
       border-radius: 50px; padding: 10px 20px; border: 3px solid;
       color: white; font-weight: 900; font-size: 16px; width: fit-content; min-width: 180px;
@@ -295,18 +304,15 @@
     </div>
 
     <div class="top-buttons">
+      <!-- ĐÃ BỎ NÚT CHIA SẺ -->
       <div class="checkin-btn" id="checkin-btn" onclick="handleCheckin()">
         <span class="btn-icon" id="checkin-icon">🎁</span>
         <span class="btn-text" id="checkin-text">Điểm danh</span>
       </div>
-      <div class="share-btn" id="share-btn">
-        <span class="btn-icon">🔗</span>
-        <span class="btn-text">Chia sẻ</span>
-      </div>
     </div>
   </div>
 
-  <!-- THANH TÀI NGUYÊN (ĐÃ LÀM RÕ) -->
+  <!-- THANH TÀI NGUYÊN -->
   <div class="resource-bar" id="resource-bar">
     <div class="res-pill">🥚 <span id="top-eggs-val">0</span></div>
     <div class="res-pill">🌾 <span id="top-feeds-val">0</span></div>
@@ -333,7 +339,6 @@
         Thu Hoạch
       </div>
       
-      <!-- ĐÃ BỎ ICON XE/TV -->
       <div class="action-btn-main feed-btn" id="feed-btn" onclick="handleFeedClick()">
         Nhận Thức Ăn
       </div>
@@ -558,7 +563,7 @@
       if (currentFeeds > 0) {
         feedBtn.innerHTML = `🌾 Cho Ăn (Có ${currentFeeds})`;
       } else {
-        feedBtn.innerHTML = `Nhận Thức Ăn`; /* Đã bỏ icon */
+        feedBtn.innerHTML = `Nhận Thức Ăn`; 
       }
 
       const buyBtn = document.getElementById('buy-btn');
