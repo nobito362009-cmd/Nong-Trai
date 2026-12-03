@@ -37,7 +37,7 @@
 
     /* KHU VỰC CÁI AO VÀ VỊT */
     .pond-center { 
-      position: absolute; top: 48%; left: 50%; 
+      position: absolute; top: 45%; left: 50%; 
       width: 250px; height: 180px; 
       transform: translate(-50%, -50%);
       z-index: 1; 
@@ -126,6 +126,25 @@
     /* MÀN HÌNH TRANG TRẠI (FARM VIEW) */
     #view-farm { justify-content: flex-end; padding-bottom: 30px; }
     
+    /* KHU VỰC 3 XÔ TÀI NGUYÊN (XU - TRỨNG - CÁM) */
+    .buckets-area {
+      display: flex; gap: 8px; justify-content: center; width: 95%; max-width: 350px; margin-bottom: 15px;
+    }
+    .bucket {
+      background: rgba(255,255,255,0.9); border-radius: 12px; padding: 8px 5px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      flex: 1; border: 3px solid #78350f; box-shadow: 0 4px 0 #451a03, inset 0 0 10px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    /* Trang trí miệng xô */
+    .bucket::before {
+      content: ''; position: absolute; top: -5px; left: 10%; width: 80%; height: 6px;
+      background: #d97706; border-radius: 5px; border: 2px solid #78350f;
+    }
+    .bucket-icon { font-size: 24px; margin-bottom: 2px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2)); }
+    .bucket-value { font-size: 15px; font-weight: 900; color: #451a03; }
+    .bucket-label { font-size: 9px; font-weight: 700; color: #78350f; margin-top: 2px; text-transform: uppercase; }
+
     .stats-bar {
       background: rgba(0,0,0,0.6); color: white; padding: 8px 15px;
       border-radius: 15px; font-weight: 700; font-size: 12px; margin-bottom: 15px;
@@ -209,7 +228,6 @@
         <div class="name" id="username">Đang tải...</div>
         <div class="currencies">
           <div class="money-pill">💰 <span id="coins">0</span></div>
-          <div class="money-pill">🥚 <span id="eggs">0</span></div>
         </div>
       </div>
     </div>
@@ -236,6 +254,29 @@
   <div class="views-container">
     <!-- TAB 1: TRANG TRẠI -->
     <div class="view active" id="view-farm">
+      
+      <!-- KHU VỰC 3 XÔ TÀI NGUYÊN (XU - TRỨNG - CÁM) -->
+      <div class="buckets-area">
+        <!-- Xô Xu -->
+        <div class="bucket">
+          <span class="bucket-icon">💰</span>
+          <span class="bucket-value" id="bucket-coins-val">0</span>
+          <span class="bucket-label">Xu</span>
+        </div>
+        <!-- Xô Trứng -->
+        <div class="bucket">
+          <span class="bucket-icon">🧺</span>
+          <span class="bucket-value" id="bucket-eggs-val">0</span>
+          <span class="bucket-label">Trứng</span>
+        </div>
+        <!-- Xô Cám -->
+        <div class="bucket">
+          <span class="bucket-icon">🌾</span>
+          <span class="bucket-value" id="bucket-feeds-val">0</span>
+          <span class="bucket-label">Thức Ăn</span>
+        </div>
+      </div>
+
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 0</span>
         <span class="divider">|</span>
@@ -259,6 +300,11 @@
           <div class="inventory-row">
             <span><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png"> Vịt</span>
             <span id="inventory-ducks">0</span>
+          </div>
+
+          <div class="inventory-row">
+            <span><span style="font-size:20px;">🌾</span> Bao Cám</span>
+            <span id="inventory-feeds">0</span>
           </div>
 
           <div class="action-btn sell-btn" id="sell-btn-inventory" style="margin-top: 15px;">Bán Toàn Bộ Trứng</div>
@@ -309,7 +355,6 @@
     const checkinIcon = document.getElementById('checkin-icon');
     const checkinText = document.getElementById('checkin-text');
     const coinsDisplay = document.getElementById('coins');
-    const eggsDisplay = document.getElementById('eggs');
     const buyBtn = document.getElementById('buy-btn');
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
@@ -317,8 +362,15 @@
     const shopPriceText = document.getElementById('shop-price');
     const duckCountText = document.getElementById('duck-count-text');
     
+    // Elements 3 Xô Tài Nguyên Mới
+    const bucketCoinsVal = document.getElementById('bucket-coins-val');
+    const bucketEggsVal = document.getElementById('bucket-eggs-val');
+    const bucketFeedsVal = document.getElementById('bucket-feeds-val');
+    
+    // Elements Nhà Kho
     const invEggs = document.getElementById('inventory-eggs');
     const invDucks = document.getElementById('inventory-ducks');
+    const invFeeds = document.getElementById('inventory-feeds');
     const sellBtnInv = document.getElementById('sell-btn-inventory');
 
     // DỮ LIỆU
@@ -326,6 +378,7 @@
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentEggs = parseInt(localStorage.getItem('duckfarm_eggs')) || 0;
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 0;
+    let currentFeeds = parseInt(localStorage.getItem('duckfarm_feeds')) || 0;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
 
     // QUÀ TÂN THỦ 112.000 XU
@@ -394,9 +447,20 @@
     }
 
     function updateUI() {
+      // Cập nhật Header
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
-      eggsDisplay.innerText = currentEggs.toLocaleString('vi-VN');
       
+      // Cập nhật 3 Xô Tài Nguyên (Trang Trại)
+      bucketCoinsVal.innerText = currentCoins.toLocaleString('vi-VN');
+      bucketEggsVal.innerText = currentEggs.toLocaleString('vi-VN');
+      bucketFeedsVal.innerText = currentFeeds.toLocaleString('vi-VN');
+
+      // Cập nhật Nhà Kho
+      invEggs.innerText = currentEggs.toLocaleString('vi-VN');
+      invDucks.innerText = currentDucks;
+      invFeeds.innerText = currentFeeds.toLocaleString('vi-VN');
+
+      // Trang trại
       duckCountText.innerText = `🦆 Vịt: ${currentDucks}`;
       const rate = currentDucks * BASE_EGGS_PER_HOUR;
       eggRateText.innerText = `Tốc độ: ${rate} trứng / giờ`;
@@ -411,9 +475,6 @@
         shopPriceText.innerText = `Giá: ${price.toLocaleString('vi-VN')} 💰`;
         buyBtn.innerHTML = `Mua Cấp ${currentDucks + 1}`;
       }
-
-      invEggs.innerText = currentEggs.toLocaleString('vi-VN');
-      invDucks.innerText = currentDucks;
       
       renderDucks();
     }
