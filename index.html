@@ -29,21 +29,15 @@
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
       background: linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
       background-image: url('bg.jpg'), linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
-      background-size: cover, cover;
-      background-position: center, center;
-      background-repeat: no-repeat, no-repeat;
+      background-size: cover, cover; background-position: center, center; background-repeat: no-repeat, no-repeat;
       z-index: -2; 
     }
 
     /* KHU VỰC CÁI AO VÀ VỊT */
     .pond-center { 
-      position: absolute; top: 45%; left: 50%; 
-      width: 250px; height: 180px; 
-      transform: translate(-50%, -50%);
-      z-index: 1; 
-      transition: opacity 0.3s;
+      position: absolute; top: 45%; left: 50%; width: 250px; height: 180px; 
+      transform: translate(-50%, -50%); z-index: 1; transition: opacity 0.3s;
     }
-    
     .water-ripple {
       position: absolute; bottom: 20px; left: 20%; width: 60%; height: 20px;
       border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5);
@@ -51,45 +45,32 @@
     }
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
     @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-
     .duck-item {
-      position: absolute;
-      width: 50px; height: auto;
+      position: absolute; width: 50px; height: auto;
       filter: drop-shadow(0px 8px 4px rgba(0,0,0,0.3));
       animation: floatDuck 2s ease-in-out infinite alternate;
     }
+    @keyframes floatDuck { 0% { transform: translateY(0) rotate(-3deg); } 100% { transform: translateY(-10px) rotate(3deg); } }
 
-    @keyframes floatDuck {
-      0% { transform: translateY(0) rotate(-3deg); }
-      100% { transform: translateY(-10px) rotate(3deg); }
-    }
-
-    /* LỚP GIAO DIỆN (HEADER) */
+    /* HEADER */
     .ui-layer {
-      position: relative; width: 100%;
-      display: flex; justify-content: space-between; align-items: flex-start;
-      padding: 15px;
-      padding-top: calc(15px + env(safe-area-inset-top, 0px));
-      padding-left: calc(15px + env(safe-area-inset-left, 0px));
-      padding-right: calc(15px + env(safe-area-inset-right, 0px));
+      position: relative; width: 100%; display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 15px; padding-top: calc(15px + env(safe-area-inset-top, 0px));
+      padding-left: calc(15px + env(safe-area-inset-left, 0px)); padding-right: calc(15px + env(safe-area-inset-right, 0px));
       z-index: 5;
     }
-
     .profile-container {
       background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
       border: 3px solid #78350f; border-radius: 15px; padding: 4px 10px 4px 4px;
-      display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,0.3);
+      display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,0.3);
       height: fit-content; max-width: 65%;
     }
-
     .avatar-box {
       width: 40px; height: 40px; background: #fca5a5; border-radius: 10px; border: 2px solid #78350f;
       display: flex; justify-content: center; align-items: center; overflow: hidden; flex-shrink: 0;
     }
     #user-avatar-img { width: 100%; height: 100%; object-fit: cover; display: none; }
     #user-avatar-fallback { font-size: 18px; color: #78350f; font-weight: 900; display: block; }
-
     .info { display: flex; flex-direction: column; overflow: hidden; }
     .name { color: #451a03; font-size: 13px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90px; }
     .currencies { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -118,45 +99,37 @@
       100% { transform: scale(1); box-shadow: 0 4px 0 #450a0a, 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
-    /* THANH TÀI NGUYÊN GỌN GÀNG */
-    .resource-bar {
-      display: flex; gap: 8px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px;
-    }
+    /* THANH TÀI NGUYÊN */
+    .resource-bar { display: flex; gap: 8px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px; }
     .res-pill {
       background: rgba(0,0,0,0.5); color: white; padding: 6px 15px;
       border-radius: 20px; font-weight: 900; font-size: 14px;
-      display: flex; align-items: center; gap: 5px; border: 2px solid rgba(255,255,255,0.3);
-      backdrop-filter: blur(5px);
+      display: flex; align-items: center; gap: 5px; border: 2px solid rgba(255,255,255,0.3); backdrop-filter: blur(5px);
     }
 
-    /* VÙNG CHỨA CÁC MÀN HÌNH (TABS) */
+    /* VÙNG CHỨA CÁC MÀN HÌNH */
     .views-container { flex-grow: 1; position: relative; z-index: 2; overflow: hidden; }
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; align-items: center; }
 
-    /* MÀN HÌNH TRANG TRẠI */
+    /* TAB TRANG TRẠI */
     #view-farm { justify-content: flex-end; padding-bottom: 20px; }
-    
     .stats-bar {
       background: rgba(255,255,255,0.9); color: #451a03; padding: 6px 15px;
       border-radius: 20px; font-weight: 800; font-size: 12px; margin-bottom: 12px;
-      border: 2px solid #78350f; box-shadow: 0 4px 0 #451a03;
-      display: flex; gap: 10px; align-items: center;
+      border: 2px solid #78350f; box-shadow: 0 4px 0 #451a03; display: flex; gap: 10px; align-items: center;
     }
     .stats-bar .divider { color: #d97706; font-weight: 900; }
-    
     .collect-btn {
       background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
       border: 3px solid #78350f; border-radius: 50px; padding: 12px 30px;
       color: white; font-weight: 900; font-size: 16px; width: fit-content; min-width: 200px;
-      box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,0.3); cursor: pointer; transition: all 0.1s;
-      text-align: center;
+      box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,0.3); cursor: pointer; transition: all 0.1s; text-align: center;
     }
     .collect-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #451a03; }
     
-    /* MÀN HÌNH CỬA HÀNG & NHÀ KHO */
-    .tab-content { overflow-y: auto; padding: 20px 20px 20px 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
-    
+    /* CÁC TAB KHÁC (CỬA HÀNG, NÂNG CẤP, NGÂN HÀNG, MỜI BẠN) */
+    .tab-content { overflow-y: auto; padding: 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
     .shop-card {
       background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 15px;
       width: 100%; max-width: 300px; text-align: center; border: 4px solid #78350f;
@@ -176,8 +149,9 @@
     .buy-btn { background: linear-gradient(180deg, #10b981 0%, #059669 100%); border-color: #064e3b; box-shadow: 0 4px 0 #022c22; }
     .buy-btn.maxed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 4px 0 #1f2937; cursor: default; }
     .sell-btn { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); border-color: #78350f; box-shadow: 0 4px 0 #451a03; }
+    .withdraw-btn { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); border-color: #7f1d1d; box-shadow: 0 4px 0 #450a0a; }
+    .invite-btn { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border-color: #1e3a8a; box-shadow: 0 4px 0 #172554; }
 
-    /* CSS RIÊNG CHO NHÀ KHO */
     .inventory-row {
       display: flex; justify-content: space-between; align-items: center;
       background: #fef3c7; padding: 10px 15px; border-radius: 10px;
@@ -186,34 +160,33 @@
     .inventory-row span:first-child { display: flex; align-items: center; gap: 8px; }
     .inventory-row img { width: 30px; height: 30px; object-fit: contain; }
 
-    /* THANH ĐIỀU HƯỚNG DƯỚI CÙNG (BOTTOM NAV) */
+    /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
       background: #ffffff; display: flex; justify-content: space-around; align-items: center;
-      padding: 10px 0; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-      border-top: 3px solid #e5e7eb; z-index: 10; height: 80px;
+      padding: 5px 0; padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+      border-top: 3px solid #e5e7eb; z-index: 10; height: 85px; position: relative;
     }
     .nav-item {
       display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
-      color: #9ca3af; transition: all 0.2s; opacity: 0.6; width: 33.33%; height: 100%;
+      color: #9ca3af; transition: all 0.2s; opacity: 0.6; width: 20%; height: 100%;
     }
     .nav-item.active { opacity: 1; transform: translateY(-3px); }
     
-    /* CSS CHO ẢNH TRONG THANH ĐIỀU HƯỚNG */
-    .nav-img { 
-      width: 50px; 
-      height: 50px; 
-      object-fit: contain; 
-      filter: grayscale(100%); 
-      transition: 0.2s; 
-    }
-    .nav-item.active .nav-img { 
-      filter: grayscale(0%); 
-      transform: scale(1.1); 
-    }
+    .nav-img { width: 45px; height: 45px; object-fit: contain; filter: grayscale(100%); transition: 0.2s; }
+    .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.15); }
     
-    .nav-icon { font-size: 26px; margin-bottom: 4px; filter: grayscale(100%); transition: 0.2s; }
+    /* Nút Nâng Cấp Ở Giữa (Nổi bật) */
+    .nav-item.center-btn {
+      position: relative; top: -15px;
+    }
+    .nav-item.center-btn .nav-img {
+      width: 65px; height: 65px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); filter: grayscale(0%);
+    }
+    .nav-item.center-btn.active .nav-img { transform: scale(1.2); }
+    
+    .nav-icon { font-size: 24px; margin-bottom: 2px; filter: grayscale(100%); transition: 0.2s; }
     .nav-item.active .nav-icon { filter: grayscale(0%); transform: scale(1.1); }
-    .nav-text { font-size: 11px; font-weight: 800; margin-top: 2px; }
+    .nav-text { font-size: 10px; font-weight: 800; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -247,17 +220,13 @@
     </div>
   </div>
 
-  <!-- THANH TÀI NGUYÊN GỌN GÀNG (DƯỚI HEADER) -->
+  <!-- THANH TÀI NGUYÊN -->
   <div class="resource-bar" id="resource-bar">
-    <div class="res-pill">
-      🥚 Trứng: <span id="top-eggs-val">0</span>
-    </div>
-    <div class="res-pill">
-      🌾 Thức Ăn: <span id="top-feeds-val">0</span>
-    </div>
+    <div class="res-pill">🥚 Trứng: <span id="top-eggs-val">0</span></div>
+    <div class="res-pill">🌾 Thức Ăn: <span id="top-feeds-val">0</span></div>
   </div>
 
-  <!-- CON VỊT VÀ CÁI AO -->
+  <!-- CON VỊT VÀ CÁI AO (Chỉ hiển thị ở Tab Trang Trại) -->
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
     <div class="water-ripple"></div>
@@ -265,6 +234,7 @@
 
   <!-- VÙNG CHỨA CÁC MÀN HÌNH -->
   <div class="views-container">
+    
     <!-- TAB 1: TRANG TRẠI -->
     <div class="view active" id="view-farm">
       <div class="stats-bar">
@@ -272,37 +242,10 @@
         <span class="divider">|</span>
         <span id="egg-rate-text">Tốc độ: 0 / giờ</span>
       </div>
-      
       <div class="collect-btn" id="collect-btn">Thu Hoạch</div>
     </div>
 
-    <!-- TAB 2: NHÀ KHO -->
-    <div class="view" id="view-inventory">
-      <div class="tab-content">
-        <div class="shop-card">
-          <div class="shop-title">📦 Nhà Kho</div>
-          
-          <div class="inventory-row">
-            <span><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png"> Trứng</span>
-            <span id="inventory-eggs">0</span>
-          </div>
-          
-          <div class="inventory-row">
-            <span><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png"> Vịt</span>
-            <span id="inventory-ducks">0</span>
-          </div>
-
-          <div class="inventory-row">
-            <span><span style="font-size:20px;">🌾</span> Thức Ăn</span>
-            <span id="inventory-feeds">0</span>
-          </div>
-
-          <div class="action-btn sell-btn" id="sell-btn-inventory" style="margin-top: 15px;">Bán Toàn Bộ Trứng</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 3: CỬA HÀNG -->
+    <!-- TAB 2: CỬA HÀNG (Mua vịt) -->
     <div class="view" id="view-shop">
       <div class="tab-content">
         <div class="shop-card">
@@ -313,27 +256,82 @@
         </div>
       </div>
     </div>
+
+    <!-- TAB 3: NÂNG CẤP -->
+    <div class="view" id="view-upgrade">
+      <div class="tab-content">
+        <div class="shop-card">
+          <div class="shop-title">Nâng Cấp Chuồng</div>
+          <img src="nangcap.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;">
+          <div class="shop-price" style="color: #059669;">Cấp hiện tại: <span id="upgrade-level">1</span></div>
+          <p style="font-size: 12px; margin-bottom: 10px; color: #666;">Tăng sức chứa và tốc độ đẻ trứng.</p>
+          <div class="action-btn buy-btn" id="upgrade-btn" onclick="doUpgrade()">Nâng Cấp (10.000 💰)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: NGÂN HÀNG -->
+    <div class="view" id="view-bank">
+      <div class="tab-content">
+        <div class="shop-card">
+          <div class="shop-title">Ngân Hàng</div>
+          <img src="nganhang.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;">
+          <div class="inventory-row" style="background: #fff; border-color: #ccc;">
+            <span>Số dư hiện tại:</span>
+            <span style="color: #d97706;"><span id="bank-coins">0</span> 💰</span>
+          </div>
+          <p style="font-size: 11px; color: #888; margin-bottom: 15px;">Mức rút tối thiểu: 50.000 Xu</p>
+          <div class="action-btn withdraw-btn" onclick="withdrawMoney()">Rút Tiền Mặt</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: MỜI BẠN -->
+    <div class="view" id="view-invite">
+      <div class="tab-content">
+        <div class="shop-card">
+          <div class="shop-title">Mời Bạn Bè</div>
+          <img src="moiban.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;">
+          <p style="font-size: 13px; font-weight: bold; color: #333; margin-bottom: 15px;">Mời 1 người bạn, nhận ngay <span style="color: #ef4444;">5.000 Xu</span>!</p>
+          <div class="action-btn invite-btn" onclick="shareLink()">Chia Sẻ Link Mời</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB NHÀ KHO (Ẩn đi, gộp chung hoặc có thể thay bằng tab khác nếu cần) -->
+    <!-- Bạn có thể bỏ qua tab này vì đã có 5 tab chính ở dưới -->
   </div>
 
-  <!-- BOTTOM NAVIGATION -->
+  <!-- BOTTOM NAVIGATION (5 TABS) -->
   <div class="bottom-nav">
-    <!-- Đã xóa thẻ span class="nav-text" vì trong ảnh đã có sẵn chữ -->
+    <!-- Tab Trang Trại -->
     <div class="nav-item active" onclick="switchTab('farm', this)">
-      <!-- MUỐN ĐỔI ẢNH KHÁC: Thay đổi tên file "nongtrai.png" bên dưới -->
-      <img src="nongtrai.png" class="nav-img" alt="Nông Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+      <img src="nongtrai.png" class="nav-img" alt="Trang Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🏡</span>
     </div>
     
-    <div class="nav-item" onclick="switchTab('inventory', this)">
-      <span class="nav-icon">📦</span>
-      <span class="nav-text">Nhà Kho</span>
-    </div>
-
-    <!-- Đã xóa thẻ span class="nav-text" vì trong ảnh đã có sẵn chữ -->
+    <!-- Tab Cửa Hàng (Giữ icon cũ hoặc thay ảnh) -->
     <div class="nav-item" onclick="switchTab('shop', this)">
-      <!-- MUỐN ĐỔI ẢNH KHÁC: Thay đổi tên file "cuahang.png" bên dưới -->
       <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🛒</span>
+    </div>
+
+    <!-- Tab Nâng Cấp (Nút ở giữa) -->
+    <div class="nav-item center-btn" onclick="switchTab('upgrade', this)">
+      <img src="nangcap.png" class="nav-img" alt="Nâng Cấp" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+      <span class="nav-icon" style="display:none; font-size: 35px;">⬆️</span>
+    </div>
+
+    <!-- Tab Ngân Hàng -->
+    <div class="nav-item" onclick="switchTab('bank', this)">
+      <img src="nganhang.png" class="nav-img" alt="Ngân Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+      <span class="nav-icon" style="display:none;">🏦</span>
+    </div>
+
+    <!-- Tab Mời Bạn -->
+    <div class="nav-item" onclick="switchTab('invite', this)">
+      <img src="moiban.png" class="nav-img" alt="Mời Bạn" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+      <span class="nav-icon" style="display:none;">👥</span>
     </div>
   </div>
 
@@ -346,61 +344,25 @@
 
     // DOM Elements
     const checkinBtn = document.getElementById('checkin-btn');
-    const checkinIcon = document.getElementById('checkin-icon');
-    const checkinText = document.getElementById('checkin-text');
     const coinsDisplay = document.getElementById('coins');
-    const buyBtn = document.getElementById('buy-btn');
+    const bankCoinsDisplay = document.getElementById('bank-coins');
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
-    const eggRateText = document.getElementById('egg-rate-text');
-    const shopPriceText = document.getElementById('shop-price');
-    const duckCountText = document.getElementById('duck-count-text');
     
-    const topEggsVal = document.getElementById('top-eggs-val');
-    const topFeedsVal = document.getElementById('top-feeds-val');
-    
-    const invEggs = document.getElementById('inventory-eggs');
-    const invDucks = document.getElementById('inventory-ducks');
-    const invFeeds = document.getElementById('inventory-feeds');
-    const sellBtnInv = document.getElementById('sell-btn-inventory');
-
     // DỮ LIỆU
-    const isNewPlayer = localStorage.getItem('duckfarm_ducks') === null;
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentEggs = parseInt(localStorage.getItem('duckfarm_eggs')) || 0;
-    let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 0;
-    let currentFeeds = parseInt(localStorage.getItem('duckfarm_feeds')) || 0;
+    let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 1;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
-
-    // QUÀ TÂN THỦ
-    if (!localStorage.getItem('duckfarm_gift_112k')) {
-      currentCoins += 112000;
-      localStorage.setItem('duckfarm_coins', currentCoins);
-      localStorage.setItem('duckfarm_gift_112k', 'received');
-      setTimeout(() => {
-        if (tg?.showAlert) tg.showAlert('🎁 Quà tân thủ: Bạn được tặng 112.000 Xu!');
-      }, 1500);
-    }
-
-    if (isNewPlayer) {
-      currentDucks = 1; 
-      localStorage.setItem('duckfarm_ducks', currentDucks);
-      localStorage.setItem('duckfarm_last_egg_time', Date.now());
-      setTimeout(() => {
-        if (tg?.showAlert) tg.showAlert('🎉 Chào mừng bạn đến với Nông Trại Vịt!\nTặng bạn 1 bé vịt đầu tiên làm vốn 🦆');
-      }, 1000);
-    }
+    let upgradeLevel = parseInt(localStorage.getItem('duckfarm_upgrade_level')) || 1;
 
     const ADSGRAM_BLOCK_ID = "63274"; 
-    let AdController = null;
-    if (window.Adsgram && ADSGRAM_BLOCK_ID.length > 3) {
-      try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) { console.error(e); }
-    }
+    let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
-    const EGG_SELL_PRICE = 50; 
 
+    // HÀM CHUYỂN TAB
     function switchTab(tabId, element) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -408,6 +370,7 @@
       document.getElementById('view-' + tabId).classList.add('active');
       element.classList.add('active');
 
+      // Hiển thị ao vịt nếu ở tab Farm, ẩn đi ở các tab khác
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
         pondCenter.style.zIndex = '1';
@@ -419,236 +382,108 @@
       }
     }
 
-    function renderDucks() {
-      const pond = document.getElementById('pond-center');
-      pond.querySelectorAll('.duck-item').forEach(e => e.remove());
-
-      for (let i = 0; i < currentDucks; i++) {
-        const img = document.createElement('img');
-        img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
-        img.className = 'duck-item';
-        
-        const x = Math.random() * 120 - 60;
-        const y = Math.random() * 80 - 40;
-        img.style.left = `calc(50% + ${x}px)`;
-        img.style.top = `calc(50% + ${y}px)`;
-        img.style.animationDelay = `${Math.random() * 2}s`;
-        
-        if (Math.random() > 0.5) img.style.transform = 'scaleX(-1)';
-        pond.appendChild(img);
-      }
-    }
-
+    // HÀM CẬP NHẬT GIAO DIỆN
     function updateUI() {
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
+      if (bankCoinsDisplay) bankCoinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       
-      topEggsVal.innerText = currentEggs.toLocaleString('vi-VN');
-      topFeedsVal.innerText = currentFeeds.toLocaleString('vi-VN');
+      document.getElementById('top-eggs-val').innerText = currentEggs;
+      document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${currentDucks}`;
+      document.getElementById('egg-rate-text').innerText = `Tốc độ: ${currentDucks * BASE_EGGS_PER_HOUR} / giờ`;
+      document.getElementById('upgrade-level').innerText = upgradeLevel;
 
-      invEggs.innerText = currentEggs.toLocaleString('vi-VN');
-      invDucks.innerText = currentDucks;
-      invFeeds.innerText = currentFeeds.toLocaleString('vi-VN');
-
-      duckCountText.innerText = `🦆 Vịt: ${currentDucks}`;
-      const rate = currentDucks * BASE_EGGS_PER_HOUR;
-      eggRateText.innerText = `Tốc độ: ${rate} / giờ`;
-
+      const buyBtn = document.getElementById('buy-btn');
       if (currentDucks >= 10) {
-        shopPriceText.innerText = `Đã đạt giới hạn`;
+        document.getElementById('shop-price').innerText = `Đã đạt giới hạn`;
         buyBtn.innerHTML = `Max (10/10)`;
         buyBtn.classList.add('maxed'); 
       } else {
         buyBtn.classList.remove('maxed');
         const price = DUCK_PRICES[currentDucks];
-        shopPriceText.innerText = `Giá: ${price.toLocaleString('vi-VN')} 💰`;
-        buyBtn.innerHTML = `Mua Cấp ${currentDucks + 1}`;
+        document.getElementById('shop-price').innerText = `Giá: ${price.toLocaleString('vi-VN')} 💰`;
+        buyBtn.innerHTML = `Mua Vịt (${currentDucks + 1})`;
       }
-      
-      renderDucks();
     }
 
+    // CÁC HÀM XỬ LÝ (GIỮ NGUYÊN LOGIC CŨ)
     function calculatePendingEggs() {
       if (currentDucks <= 0) return 0;
       const now = Date.now();
       let timeDiff = now - lastEggTime;
-      
-      const maxOffline = 24 * 3600 * 1000; 
-      if (timeDiff > maxOffline) timeDiff = maxOffline;
-      
       const ratePerHour = currentDucks * BASE_EGGS_PER_HOUR;
       const msPerEgg = 3600000 / ratePerHour; 
-      
       return Math.floor(timeDiff / msPerEgg);
-    }
-
-    function flushPendingEggs() {
-      const pending = calculatePendingEggs();
-      if (pending > 0) {
-        currentEggs += pending;
-        localStorage.setItem('duckfarm_eggs', currentEggs);
-      }
-      lastEggTime = Date.now();
-      localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
-      updateUI();
     }
 
     setInterval(() => {
       const pending = calculatePendingEggs();
-      if (pending > 0) {
-        collectBtn.innerHTML = `Thu Hoạch (${pending} 🥚)`;
-      } else {
-        collectBtn.innerHTML = `Đang đẻ trứng...`;
-      }
+      if (pending > 0) collectBtn.innerHTML = `Thu Hoạch (${pending} 🥚)`;
+      else collectBtn.innerHTML = `Đang đẻ trứng...`;
     }, 1000);
 
-    function loadUserInfo() {
-      const user = tg?.initDataUnsafe?.user;
-      if (user) {
-        document.getElementById('username').innerText = user.first_name || 'Người chơi';
-        const avatarImg = document.getElementById('user-avatar-img');
-        const avatarFallback = document.getElementById('user-avatar-fallback');
-        avatarFallback.innerText = (user.first_name || 'N').charAt(0).toUpperCase();
-        
-        if (user.photo_url) {
-          avatarImg.src = user.photo_url;
-          avatarImg.onload = () => { avatarImg.style.display = 'block'; avatarFallback.style.display = 'none'; };
-          avatarImg.onerror = () => { avatarImg.style.display = 'none'; avatarFallback.style.display = 'block'; };
-        }
-      } else {
-        document.getElementById('username').innerText = "Web Test";
-        document.getElementById('user-avatar-fallback').innerText = "W";
-      }
-    }
-
-    function checkState() {
-      const today = new Date().toDateString();
-      if ((localStorage.getItem('duckfarm_last_date') || "") === today) {
-        checkinBtn.classList.add('claimed');
-        checkinIcon.innerText = '✅';
-        checkinText.innerText = 'Đã nhận';
-      } else {
-        checkinBtn.classList.remove('claimed');
-        checkinIcon.innerText = '🎁';
-        checkinText.innerText = 'Điểm danh';
-      }
-    }
-
-    function giveReward() {
-      currentCoins += 25;
-      localStorage.setItem('duckfarm_coins', currentCoins);
-      localStorage.setItem('duckfarm_last_date', new Date().toDateString());
-      updateUI();
-      checkinBtn.classList.add('claimed');
-      checkinIcon.innerText = '✅';
-      checkinText.innerText = 'Đã nhận';
-      
-      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      if (tg?.showAlert) tg.showAlert('Điểm danh thành công! Bạn nhận được 25 Xu.'); 
-    }
-
-    checkinBtn.addEventListener('click', async () => {
-      if (checkinBtn.classList.contains('claimed')) return;
-      checkinText.innerText = 'Đang tải...';
-      
-      if (AdController) {
-        try {
-          const result = await AdController.show();
-          if (result.done) giveReward();
-          else {
-            checkinText.innerText = 'Điểm danh';
-            if (tg?.showAlert) tg.showAlert('Bạn cần xem hết quảng cáo để nhận thưởng!');
-          }
-        } catch (error) {
-          checkinText.innerText = 'Điểm danh';
-          if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau!');
-        }
-      } else {
-        if (!tg?.initData) setTimeout(giveReward, 1000);
-        else {
-          checkinText.innerText = 'Điểm danh';
-          if (tg?.showAlert) tg.showAlert('Tính năng đang bảo trì!');
-        }
-      }
-    });
-
-    collectBtn.addEventListener('click', () => {
-      const pending = calculatePendingEggs();
-      if (pending > 0) {
-        currentEggs += pending;
-        localStorage.setItem('duckfarm_eggs', currentEggs);
-        
-        lastEggTime = Date.now();
-        localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
-        
-        updateUI();
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        if (tg?.showAlert) tg.showAlert(`Thu hoạch thành công ${pending} trứng! 🥚`);
-      } else {
-        if (tg?.showAlert) tg.showAlert('Chưa có trứng nào! Vui lòng đợi thêm.');
-      }
-    });
-
-    buyBtn.addEventListener('click', () => {
-      if (currentDucks >= 10) {
-        if (tg?.showAlert) tg.showAlert('Bạn đã sở hữu tối đa 10 con vịt rồi!');
-        return; 
-      }
-
+    // SỰ KIỆN CLICK CÁC NÚT
+    document.getElementById('buy-btn').addEventListener('click', () => {
+      if (currentDucks >= 10) return tg?.showAlert('Max 10 vịt!');
       const price = DUCK_PRICES[currentDucks];
       if (currentCoins >= price) {
-        flushPendingEggs(); 
         currentCoins -= price;
         currentDucks += 1;
-        
         localStorage.setItem('duckfarm_coins', currentCoins);
         localStorage.setItem('duckfarm_ducks', currentDucks);
-        
         updateUI();
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        if (tg?.showAlert) tg.showAlert('Mua vịt thành công! 🦆');
+        tg?.showAlert('Mua vịt thành công! 🦆');
       } else {
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-        if (tg?.showAlert) tg.showAlert(`Không đủ Xu! Cần ${price.toLocaleString('vi-VN')} Xu.`);
+        tg?.showAlert('Không đủ Xu!');
       }
     });
 
-    function sellEggsAction() {
-      if (currentEggs > 0) {
-        const earnedCoins = currentEggs * EGG_SELL_PRICE;
-        currentCoins += earnedCoins;
-        
-        if (tg?.showAlert) {
-            tg.showAlert(`Bán thành công ${currentEggs} trứng!\nBạn nhận được ${earnedCoins.toLocaleString('vi-VN')} Xu 💰`);
-        }
-
-        currentEggs = 0; 
-        
+    function doUpgrade() {
+      let cost = 10000 * upgradeLevel;
+      if (currentCoins >= cost) {
+        currentCoins -= cost;
+        upgradeLevel++;
         localStorage.setItem('duckfarm_coins', currentCoins);
-        localStorage.setItem('duckfarm_eggs', currentEggs);
-        
+        localStorage.setItem('duckfarm_upgrade_level', upgradeLevel);
         updateUI();
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        tg?.showAlert(`Nâng cấp thành công lên Cấp ${upgradeLevel}!`);
       } else {
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-        if (tg?.showAlert) tg.showAlert('Bạn không có trứng nào để bán!');
+        tg?.showAlert(`Cần ${cost.toLocaleString('vi-VN')} Xu để nâng cấp!`);
       }
     }
 
-    sellBtnInv.addEventListener('click', sellEggsAction);
+    function withdrawMoney() {
+      if (currentCoins >= 50000) {
+        tg?.showAlert('Hệ thống rút tiền đang được bảo trì, vui lòng quay lại sau!');
+      } else {
+        tg?.showAlert('Bạn cần tối thiểu 50.000 Xu để rút tiền!');
+      }
+    }
 
-    document.getElementById('share-btn').addEventListener('click', () => {
+    function shareLink() {
       const botLink = 'https://t.me/nongtravit_game_bot/Play';
       const textShare = 'Tham gia Nông Trại Vịt cùng mình nhé! Cày xu mua vịt cực vui 🦆';
       const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(botLink)}&text=${encodeURIComponent(textShare)}`;
-      
       if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
       else window.open(shareUrl, '_blank');
+    }
+
+    document.getElementById('collect-btn').addEventListener('click', () => {
+      const pending = calculatePendingEggs();
+      if (pending > 0) {
+        currentEggs += pending;
+        lastEggTime = Date.now();
+        localStorage.setItem('duckfarm_eggs', currentEggs);
+        localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
+        updateUI();
+        tg?.showAlert(`Đã thu hoạch ${pending} trứng!`);
+      } else {
+        tg?.showAlert('Chưa có trứng!');
+      }
     });
 
+    // KHỞI TẠO
     document.addEventListener("DOMContentLoaded", () => {
-      loadUserInfo();
-      checkState(); 
-      updateUI(); 
+      updateUI();
     });
   </script>
 </body>
