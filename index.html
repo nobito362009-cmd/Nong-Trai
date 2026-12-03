@@ -55,28 +55,27 @@
 
     /* KHU VỰC CÁI AO VÀ VỊT */
     .pond-center { 
-      position: absolute; top: 48%; left: 50%; /* Nâng lên một chút để khớp tâm ao */
+      position: absolute; top: 48%; left: 50%; 
       width: 320px; 
       height: 220px; 
       transform: translate(-50%, -50%); z-index: 1; transition: opacity 0.3s;
     }
     
-    /* SỬA LẠI HIỆU ỨNG SÓNG NƯỚC (NÂNG LÊN, THU NHỎ LẠI) */
+    /* HIỆU ỨNG SÓNG NƯỚC */
     .water-ripple {
       position: absolute; 
-      bottom: 60px; /* Đẩy lên cao hơn để không đè lên bờ gỗ */
+      bottom: 60px; 
       left: 50%; 
-      width: 60%; /* Thu hẹp lại cho vừa lòng ao */
-      height: 25px; /* Làm dẹt mỏng lại */
+      width: 60%; 
+      height: 25px; 
       transform: translateX(-50%);
       border-radius: 50%; 
-      border: 2px solid rgba(255, 255, 255, 0.6); /* Tăng độ sáng của sóng */
+      border: 2px solid rgba(255, 255, 255, 0.6); 
       box-shadow: 0 0 15px rgba(255,255,255,0.4); 
       animation: ripple 1.5s linear infinite; 
     }
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
     
-    /* Cập nhật animation giữ nguyên tâm */
     @keyframes ripple { 
       0% { transform: translateX(-50%) scale(0.6); opacity: 1; } 
       100% { transform: translateX(-50%) scale(1.4); opacity: 0; } 
@@ -606,13 +605,13 @@
         duckImg.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
         duckImg.className = 'duck-item';
         
-        // Căn chỉnh vị trí vịt khớp với tâm gợn sóng mới
-        let randomX = 50; 
-        let randomY = 58; 
+        // Đã hạ tọa độ Y xuống để vịt nằm gọn trong nước
+        let randomX = 48; 
+        let randomY = 65; 
         
         if (i > 0) {
             randomX = Math.random() * 30 + 35; 
-            randomY = Math.random() * 15 + 50; 
+            randomY = Math.random() * 15 + 55; 
         }
         
         duckImg.style.left = `${randomX}%`;
@@ -687,8 +686,17 @@
         mainActionBtn.innerHTML = `🌾 CHO ĂN`;
       } 
       else if (now - eatStartTime < COLLECT_COOLDOWN) {
+        // TÍNH TOÁN THỜI GIAN ĐẾM NGƯỢC
+        const timeLeft = COLLECT_COOLDOWN - (now - eatStartTime);
+        const hours = Math.floor(timeLeft / 3600000);
+        const minutes = Math.floor((timeLeft % 3600000) / 60000);
+        const seconds = Math.floor((timeLeft % 60000) / 1000);
+        
+        // Định dạng H:MM:SS (VD: 0:59:50)
+        const timeString = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
         mainActionBtn.className = 'main-action-btn state-countdown';
-        mainActionBtn.innerHTML = `ĐANG ĐẺ TRỨNG...`;
+        mainActionBtn.innerHTML = `ĐANG ĐẺ TRỨNG... <br><span style="font-size: 18px; color: #fff; letter-spacing: 1px;">${timeString}</span>`;
       } 
       else {
         const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
