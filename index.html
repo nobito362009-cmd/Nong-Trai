@@ -55,7 +55,7 @@
 
     /* KHU VỰC CÁI AO VÀ VỊT */
     .pond-center { 
-      position: absolute; top: 45%; left: 50%; width: 250px; height: 180px; 
+      position: absolute; top: 50%; left: 50%; width: 250px; height: 180px; 
       transform: translate(-50%, -50%); z-index: 1; transition: opacity 0.3s;
     }
     .water-ripple {
@@ -66,12 +66,16 @@
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
     @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
     
+    /* SỬA LẠI HIỆU ỨNG CON VỊT (BỎ XOAY, CHỈ NHẤP NHÔ) */
     .duck-item {
-      position: absolute; width: 50px; height: auto;
-      filter: drop-shadow(0px 8px 5px rgba(0,0,0,0.4));
+      position: absolute; width: 45px; height: auto;
+      filter: drop-shadow(0px 5px 3px rgba(0,0,0,0.3));
       animation: floatDuck 2s ease-in-out infinite alternate;
     }
-    @keyframes floatDuck { 0% { transform: translateY(0) rotate(-5deg); } 100% { transform: translateY(-8px) rotate(5deg); } }
+    @keyframes floatDuck { 
+      0% { transform: translateY(0); } 
+      100% { transform: translateY(-6px); } 
+    }
 
     /* HEADER */
     .ui-layer {
@@ -88,13 +92,14 @@
       width: 100%;
       max-width: 340px; 
     }
+    
     .avatar-box {
-      width: 38px; height: 38px; background: #fca5a5; border-radius: 8px; border: 2px solid #78350f;
+      width: 38px; height: 38px; background: #ff4d4f; border-radius: 8px; border: 2px solid #78350f;
       display: flex; justify-content: center; align-items: center; overflow: hidden; flex-shrink: 0;
       box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
     }
     #user-avatar-img { width: 100%; height: 100%; object-fit: cover; display: none; }
-    #user-avatar-fallback { font-size: 16px; color: #78350f; font-weight: 900; display: block; }
+    #user-avatar-fallback { font-size: 16px; color: #fff; font-weight: 900; display: block; text-shadow: 1px 1px 0 #78350f;}
     
     .info { display: flex; flex-direction: column; width: 100%; overflow: hidden; }
     .name { color: #451a03; font-size: 13px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
@@ -143,17 +148,17 @@
       box-shadow: 0 4px 0 var(--secondary-shadow), 0 6px 10px rgba(0,0,0,0.4);
     }
 
-    /* Trạng thái 2: Đang đẻ (Xám) */
+    /* Trạng thái 2: Đang đẻ (Xám xanh) */
     .state-countdown {
-      background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
-      border-color: #374151;
-      box-shadow: 0 4px 0 #1f2937, 0 6px 10px rgba(0,0,0,0.2);
+      background: linear-gradient(180deg, #8c9bab 0%, #6b7280 100%);
+      border-color: #4b5563;
+      box-shadow: 0 4px 0 #374151, 0 6px 10px rgba(0,0,0,0.2);
       cursor: not-allowed;
       font-size: 14px;
     }
     .state-countdown:active {
       transform: none;
-      box-shadow: 0 4px 0 #1f2937, 0 6px 10px rgba(0,0,0,0.2) !important;
+      box-shadow: 0 4px 0 #374151, 0 6px 10px rgba(0,0,0,0.2) !important;
     }
 
     /* Trạng thái 3: Thu hoạch (Vàng cam) */
@@ -170,14 +175,14 @@
       100% { transform: scale(1); }
     }
 
-    /* ================= GIAO DIỆN TIVI ĐẾM NGƯỢC ================= */
+    /* ================= GIAO DIỆN TIVI ĐẾM NGƯỢC (ĐÃ FIX) ================= */
     .tv-timer {
       position: absolute;
-      right: 20px;
-      top: 35%;
+      right: 2%; /* Dời ra sát lề phải hơn để không đè chuồng */
+      top: 42%; /* Hạ xuống ngang tầm chuồng */
       transform: translateY(-50%);
-      width: 90px;
-      display: none; /* Ẩn mặc định */
+      width: 115px; /* Phóng to lên để chứa đủ chữ */
+      display: none;
       flex-direction: column;
       align-items: center;
       z-index: 10;
@@ -198,17 +203,17 @@
       background: #4b5563;
       border-radius: 2px;
     }
-    .tv-antenna-left { left: 25px; transform: rotate(-30deg); }
-    .tv-antenna-right { right: 25px; transform: rotate(30deg); }
+    .tv-antenna-left { left: 35px; transform: rotate(-30deg); }
+    .tv-antenna-right { right: 35px; transform: rotate(30deg); }
 
     /* Thân Tivi */
     .tv-body {
       width: 100%;
-      background: #92400e; /* Gỗ nâu */
-      border: 3px solid #451a03;
-      border-radius: 12px;
+      background: #8b4513; /* Nâu gỗ đậm hơn */
+      border: 3px solid #5c2e0b;
+      border-radius: 10px;
       padding: 6px;
-      box-shadow: 0 5px 0 #451a03, 0 8px 15px rgba(0,0,0,0.4);
+      box-shadow: inset 0 0 5px rgba(0,0,0,0.5), 0 5px 0 #3e1f07, 0 8px 15px rgba(0,0,0,0.4);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -218,9 +223,9 @@
     /* Màn hình */
     .tv-screen {
       width: 100%;
-      height: 50px;
+      height: 55px; /* Cao hơn để chữ thoáng */
       background: #064e3b; /* Xanh đen */
-      border: 2px solid #451a03;
+      border: 2px solid #3e1f07;
       border-radius: 6px;
       display: flex;
       justify-content: center;
@@ -230,7 +235,7 @@
       position: relative;
     }
     
-    /* Hiệu ứng nhiễu màn hình (tùy chọn) */
+    /* Hiệu ứng nhiễu màn hình */
     .tv-screen::after {
       content: "";
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -239,17 +244,19 @@
       pointer-events: none;
     }
 
+    /* SỬA LẠI FONT CHỮ ĐỂ VỪA KHUNG */
     .tv-text {
       font-family: 'Courier New', Courier, monospace;
-      font-size: 15px;
+      font-size: 14px; /* Giảm nhẹ size để không bị tràn */
       font-weight: 900;
       color: #10b981; /* Xanh lá sáng */
       text-shadow: 0 0 5px #10b981;
-      letter-spacing: 1px;
+      letter-spacing: 0px; /* Bỏ giãn chữ để tiết kiệm diện tích */
+      white-space: nowrap;
     }
 
     .tv-text.ready {
-      color: #f59e0b; /* Vàng cam */
+      color: #f59e0b;
       text-shadow: 0 0 5px #f59e0b;
       animation: blink 1s infinite alternate;
     }
@@ -260,20 +267,20 @@
     .tv-knobs {
       display: flex;
       gap: 8px;
-      margin-top: 4px;
+      margin-top: 6px;
     }
     .tv-knob {
       width: 10px;
       height: 10px;
       background: #d97706;
       border-radius: 50%;
-      border: 1px solid #451a03;
+      border: 1px solid #3e1f07;
       box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
     }
     .tv-stand {
-      width: 50px;
+      width: 60px;
       height: 10px;
-      background: #451a03;
+      background: #3e1f07;
       border-radius: 0 0 8px 8px;
       margin-top: -1px;
     }
@@ -433,7 +440,7 @@
         <div class="tv-antenna-right"></div>
         <div class="tv-body">
           <div class="tv-screen">
-            <span class="tv-text" id="tv-text">00:00:00</span>
+            <span class="tv-text" id="tv-text">0:00:00</span>
           </div>
           <div class="tv-knobs">
             <div class="tv-knob"></div>
@@ -616,7 +623,6 @@
     const mainActionBtn = document.getElementById('main-action-btn');
     const pondCenter = document.getElementById('pond-center');
     
-    // LẤY CÁC PHẦN TỬ CỦA TIVI
     const tvTimer = document.getElementById('tv-timer');
     const tvText = document.getElementById('tv-text');
     
@@ -625,13 +631,11 @@
         return val !== null ? parseInt(val) : defaultValue;
     }
 
-    // ĐỔI KEY LƯU TRỮ SANG _V5 ĐỂ RESET
     let currentCoins = getStoredData('duckfarm_v5_coins', 0);
     let currentEggs = getStoredData('duckfarm_v5_eggs', 0);
     let currentDucks = getStoredData('duckfarm_v5_ducks', 1); 
-    let currentFeeds = getStoredData('duckfarm_v5_feeds', 0); 
+    let currentFeeds = getStoredData('duckfarm_v5_feeds', 9);
     
-    // THỜI GIAN BẮT ĐẦU ĂN (0 là chưa ăn)
     let eatStartTime = getStoredData('duckfarm_v5_eat_start', 0); 
     
     let eggStorageLevel = getStoredData('duckfarm_v5_egg_storage', 1);
@@ -643,8 +647,6 @@
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 3;
-
-    // THỜI GIAN ĐẺ (1 TIẾNG)
     const COLLECT_COOLDOWN = 3600000; 
 
     const BASE_EGG_CAPACITY = 25; 
@@ -718,8 +720,15 @@
         duckImg.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
         duckImg.className = 'duck-item';
         
-        const randomX = Math.random() * 70 + 15; 
-        const randomY = Math.random() * 50 + 30; 
+        // FIX TỌA ĐỘ: Ép vịt bơi trong vùng nước xanh
+        let randomX = 40; // Con đầu tiên ở giữa
+        let randomY = 55; 
+        
+        if (i > 0) {
+            // Các con sau random từ 30% - 70% để không trôi ra bờ
+            randomX = Math.random() * 40 + 30; 
+            randomY = Math.random() * 20 + 45; 
+        }
         
         duckImg.style.left = `${randomX}%`;
         duckImg.style.top = `${randomY}%`;
@@ -744,7 +753,6 @@
       document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${currentDucks}`;
       document.getElementById('egg-rate-text').innerText = `Tốc độ: ${currentDucks * BASE_EGGS_PER_HOUR} /h`;
       
-      // Update Mua Vịt
       document.getElementById('duck-owned-text').innerText = `${currentDucks}/10`;
       document.getElementById('duck-rate-current').innerText = currentDucks * BASE_EGGS_PER_HOUR;
       
@@ -766,19 +774,16 @@
         buyBtn.innerHTML = `Mua`;
       }
 
-      // Update Nâng cấp Kho Trứng
       document.getElementById('egg-storage-level').innerText = eggStorageLevel;
       document.getElementById('egg-cap-current').innerText = maxEggs;
       document.getElementById('egg-cap-next').innerText = BASE_EGG_CAPACITY + eggStorageLevel * EGG_CAPACITY_PER_LEVEL;
       document.getElementById('egg-storage-cost').innerText = `Phí: ${(5000 * eggStorageLevel).toLocaleString('vi-VN')} 💰`;
 
-      // Update Nâng cấp Kho Lúa
       document.getElementById('feed-storage-level').innerText = feedStorageLevel;
       document.getElementById('feed-cap-current').innerText = maxFeeds;
       document.getElementById('feed-cap-next').innerText = BASE_FEED_CAPACITY + feedStorageLevel * FEED_CAPACITY_PER_LEVEL;
       document.getElementById('feed-storage-cost').innerText = `Phí: ${(5000 * feedStorageLevel).toLocaleString('vi-VN')} 💰`;
 
-      // Update Ruộng Lúa
       const currentRiceRate = BASE_FEED_RATE + (riceFieldLevel - 1) * FEED_RATE_PER_LEVEL;
       document.getElementById('rice-field-level').innerText = riceFieldLevel;
       document.getElementById('rice-rate-current').innerText = currentRiceRate;
@@ -788,17 +793,14 @@
       renderDucks(); 
     }
 
-    // ================= CẬP NHẬT TRẠNG THÁI NÚT VÀ TIVI =================
     function updateMainButton() {
       const now = Date.now();
       
-      // Trạng thái 1: Chưa cho ăn
       if (eatStartTime === 0) {
         mainActionBtn.className = 'main-action-btn state-hungry';
         mainActionBtn.innerHTML = `🌾 CHO ĂN`;
-        tvTimer.style.display = 'none'; // Ẩn Tivi
+        tvTimer.style.display = 'none';
       } 
-      // Trạng thái 2: Đang đẻ trứng (Đếm ngược)
       else if (now - eatStartTime < COLLECT_COOLDOWN) {
         const timeLeft = COLLECT_COOLDOWN - (now - eatStartTime);
         
@@ -806,42 +808,32 @@
         const minutes = Math.floor((timeLeft % 3600000) / 60000);
         const seconds = Math.floor((timeLeft % 60000) / 1000);
         
-        const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        const timeString = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
         
         mainActionBtn.className = 'main-action-btn state-countdown';
         mainActionBtn.innerHTML = `ĐANG ĐẺ TRỨNG...`;
         
-        // Hiện Tivi và cập nhật giờ
         tvTimer.style.display = 'flex';
         tvText.className = 'tv-text';
         tvText.innerText = timeString;
       } 
-      // Trạng thái 3: Đã xong, sẵn sàng thu hoạch
       else {
         const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
         mainActionBtn.className = 'main-action-btn state-ready';
         mainActionBtn.innerHTML = `🥚 THU HOẠCH (${eggsToCollect})`;
 
-        // Tivi hiển thị FULL
         tvTimer.style.display = 'flex';
         tvText.className = 'tv-text ready';
         tvText.innerText = 'FULL!';
       }
     }
 
-    // ================= XỬ LÝ CLICK NÚT CHÍNH =================
     function handleMainAction() {
       const now = Date.now();
 
-      // 1. Nếu chưa cho ăn -> Chạy quảng cáo
       if (eatStartTime === 0) {
         mainActionBtn.innerHTML = `Đang tải...`;
-        
-        if (adsDisabledDueToError) {
-          startEating();
-          return;
-        }
-
+        if (adsDisabledDueToError) { startEating(); return; }
         if (AdController) {
           AdController.show().then((result) => {
             if (result.done) startEating();
@@ -857,12 +849,8 @@
         return;
       }
 
-      // 2. Nếu đang trong thời gian đẻ -> Không làm gì
-      if (now - eatStartTime < COLLECT_COOLDOWN) {
-        return; 
-      }
+      if (now - eatStartTime < COLLECT_COOLDOWN) { return; }
 
-      // 3. Nếu đã xong -> Thu hoạch
       const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
       const maxEggs = BASE_EGG_CAPACITY + (eggStorageLevel - 1) * EGG_CAPACITY_PER_LEVEL;
       
@@ -878,7 +866,6 @@
           showFloatingText(`+${addedEggs} 🥚`, mainActionBtn);
       }
 
-      // Reset chu kỳ
       eatStartTime = 0;
       localStorage.setItem('duckfarm_v5_eggs', currentEggs);
       localStorage.setItem('duckfarm_v5_eat_start', eatStartTime);
@@ -892,9 +879,7 @@
       localStorage.setItem('duckfarm_v5_eat_start', eatStartTime);
       updateMainButton();
     }
-    // ======================================================
 
-    // ================= XỬ LÝ NÂNG CẤP =================
     function doUpgradeEggStorage() {
       let cost = 5000 * eggStorageLevel;
       if (currentCoins >= cost) {
@@ -936,9 +921,7 @@
         tg?.showAlert(`Cần ${cost.toLocaleString('vi-VN')} Xu để nâng cấp!`);
       }
     }
-    // ===================================================
 
-    // ================= XỬ LÝ ĐIỂM DANH =================
     function handleCheckin() {
       const today = new Date().toISOString().split('T')[0];
       const lastCheckin = localStorage.getItem('duckfarm_v5_last_checkin');
@@ -953,11 +936,7 @@
     }
 
     function showAdThenGiveCheckin(today) {
-      if (adsDisabledDueToError) {
-        giveCheckinReward(today);
-        return;
-      }
-
+      if (adsDisabledDueToError) { giveCheckinReward(today); return; }
       if (AdController) {
         AdController.show().then((result) => {
           if (result.done) giveCheckinReward(today);
@@ -1001,7 +980,6 @@
         missionCheckinBtn.style.cursor = "pointer";
       }
     }
-    // ===================================================
 
     function sellAllEggs() {
       if (currentEggs <= 0) {
@@ -1020,7 +998,6 @@
       tg?.showAlert(`Đã bán ${soldEggs} trứng và nhận được ${moneyEarned.toLocaleString('vi-VN')} Xu!`);
     }
 
-    // ================= TỰ ĐỘNG SẢN XUẤT LÚA =================
     function updateFeedProduction() {
       const maxFeeds = BASE_FEED_CAPACITY + (feedStorageLevel - 1) * FEED_CAPACITY_PER_LEVEL;
       
@@ -1050,7 +1027,6 @@
           updateUI();
       }
     }
-    // ========================================================
 
     setInterval(() => {
       updateMainButton(); 
