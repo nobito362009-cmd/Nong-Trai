@@ -28,7 +28,6 @@
     .bg-layer {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
       background: linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
-      /* Bạn nhớ để file bg.jpg cùng thư mục nhé */
       background-image: url('bg.jpg'), linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
       background-size: cover, cover; background-position: center, center; background-repeat: no-repeat, no-repeat;
       z-index: -2; 
@@ -47,7 +46,7 @@
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
     @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
     
-    /* CSS CHO CON VỊT ĐƯỢC TẠO TỰ ĐỘNG */
+    /* CSS CHO CON VỊT */
     .duck-item {
       position: absolute; width: 50px; height: auto;
       filter: drop-shadow(0px 8px 4px rgba(0,0,0,0.3));
@@ -136,7 +135,7 @@
     .shop-card {
       background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 15px;
       width: 100%; max-width: 300px; text-align: center; border: 4px solid #78350f;
-      box-shadow: 0 8px 0 #451a03; flex-shrink: 0;
+      box-shadow: 0 8px 0 #451a03; flex-shrink: 0; margin-bottom: 10px;
     }
     .shop-title { font-size: 18px; font-weight: 900; color: #451a03; margin-bottom: 10px; }
     .shop-duck-img { width: 80px; margin-bottom: 10px; }
@@ -160,8 +159,6 @@
       background: #fef3c7; padding: 10px 15px; border-radius: 10px;
       border: 2px solid #d97706; margin-bottom: 10px; font-size: 16px; font-weight: 900; color: #78350f;
     }
-    .inventory-row span:first-child { display: flex; align-items: center; gap: 8px; }
-    .inventory-row img { width: 30px; height: 30px; object-fit: contain; }
 
     /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
@@ -175,21 +172,27 @@
     }
     .nav-item.active { opacity: 1; transform: translateY(-3px); }
     
-    .nav-img { width: 45px; height: 45px; object-fit: contain; filter: grayscale(100%); transition: 0.2s; }
-    .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.15); }
+    /* ĐÃ BO GÓC ICON TẠI ĐÂY */
+    .nav-img { 
+      width: 45px; height: 45px; object-fit: cover; /* Chuyển sang cover để lấp đầy khung */
+      border-radius: 12px; /* Bo góc */
+      filter: grayscale(100%); transition: 0.2s; 
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.15); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
     
     /* Nút Nâng Cấp Ở Giữa (Nổi bật) */
     .nav-item.center-btn {
       position: relative; top: -15px;
     }
     .nav-item.center-btn .nav-img {
-      width: 65px; height: 65px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); filter: grayscale(0%);
+      width: 65px; height: 65px; border-radius: 50%; /* Nút giữa bo tròn hoàn toàn */
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); filter: grayscale(0%);
     }
     .nav-item.center-btn.active .nav-img { transform: scale(1.2); }
     
     .nav-icon { font-size: 24px; margin-bottom: 2px; filter: grayscale(100%); transition: 0.2s; }
     .nav-item.active .nav-icon { filter: grayscale(0%); transform: scale(1.1); }
-    .nav-text { font-size: 10px; font-weight: 800; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -212,7 +215,7 @@
     </div>
 
     <div class="top-buttons">
-      <div class="checkin-btn" id="checkin-btn">
+      <div class="checkin-btn" id="checkin-btn" onclick="handleCheckin()">
         <span class="btn-icon" id="checkin-icon">🎁</span>
         <span class="btn-text" id="checkin-text">Điểm danh</span>
       </div>
@@ -229,11 +232,10 @@
     <div class="res-pill">🌾 Thức Ăn: <span id="top-feeds-val">0</span></div>
   </div>
 
-  <!-- CON VỊT VÀ CÁI AO (Chỉ hiển thị ở Tab Trang Trại) -->
+  <!-- CON VỊT VÀ CÁI AO -->
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
     <div class="water-ripple"></div>
-    <!-- Hình ảnh vịt sẽ được tự động chèn vào đây bằng Javascript -->
   </div>
 
   <!-- VÙNG CHỨA CÁC MÀN HÌNH -->
@@ -249,14 +251,23 @@
       <div class="collect-btn" id="collect-btn">Thu Hoạch</div>
     </div>
 
-    <!-- TAB 2: CỬA HÀNG (Mua vịt) -->
+    <!-- TAB 2: CỬA HÀNG (Đã thêm Bán Trứng) -->
     <div class="view" id="view-shop">
       <div class="tab-content">
+        <!-- Card Mua Vịt -->
         <div class="shop-card">
           <div class="shop-title">Mua Vịt Giống</div>
           <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="shop-duck-img">
           <div class="shop-price" id="shop-price">Giá: 3.000 💰</div>
           <div class="action-btn buy-btn" id="buy-btn">Mua Ngay</div>
+        </div>
+
+        <!-- Card Bán Trứng -->
+        <div class="shop-card">
+          <div class="shop-title">Bán Trứng</div>
+          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img">
+          <div class="shop-price" style="color: #059669;">Tỷ giá: 1 🥚 = 100 💰</div>
+          <div class="action-btn sell-btn" onclick="sellAllEggs()">Bán Tất Cả Trứng</div>
         </div>
       </div>
     </div>
@@ -306,31 +317,27 @@
 
   <!-- BOTTOM NAVIGATION (5 TABS) -->
   <div class="bottom-nav">
-    <!-- Tab Trang Trại -->
     <div class="nav-item active" onclick="switchTab('farm', this)">
       <img src="nongtrai.png" class="nav-img" alt="Trang Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🏡</span>
     </div>
     
-    <!-- Tab Cửa Hàng -->
     <div class="nav-item" onclick="switchTab('shop', this)">
+      <!-- Bạn nhớ đổi tên ảnh cửa hàng bạn gửi thành cuahang.png và để cùng thư mục nhé -->
       <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🛒</span>
     </div>
 
-    <!-- Tab Nâng Cấp (Nút ở giữa) -->
     <div class="nav-item center-btn" onclick="switchTab('upgrade', this)">
       <img src="nangcap.png" class="nav-img" alt="Nâng Cấp" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none; font-size: 35px;">⬆️</span>
     </div>
 
-    <!-- Tab Ngân Hàng -->
     <div class="nav-item" onclick="switchTab('bank', this)">
       <img src="nganhang.png" class="nav-img" alt="Ngân Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🏦</span>
     </div>
 
-    <!-- Tab Mời Bạn -->
     <div class="nav-item" onclick="switchTab('invite', this)">
       <img src="moiban.png" class="nav-img" alt="Mời Bạn" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">👥</span>
@@ -346,25 +353,26 @@
 
     // DOM Elements
     const checkinBtn = document.getElementById('checkin-btn');
+    const checkinText = document.getElementById('checkin-text');
     const coinsDisplay = document.getElementById('coins');
     const bankCoinsDisplay = document.getElementById('bank-coins');
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
     
-    // DỮ LIỆU (Mình đã đặt mặc định Level là 1)
+    // DỮ LIỆU
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentEggs = parseInt(localStorage.getItem('duckfarm_eggs')) || 0;
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 1;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
-    
-    // Sửa lại thành mặc định luôn là 1 nếu chưa có dữ liệu
     let upgradeLevel = parseInt(localStorage.getItem('duckfarm_upgrade_level')) || 1; 
-
-    const ADSGRAM_BLOCK_ID = "63274"; 
-    let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
+    const EGG_SELL_PRICE = 100; // 1 trứng bán được 100 xu
+
+    // KHỞI TẠO QUẢNG CÁO ADSGRAM
+    const ADSGRAM_BLOCK_ID = "63274"; 
+    let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
 
     // HÀM CHUYỂN TAB
     function switchTab(tabId, element) {
@@ -374,7 +382,6 @@
       document.getElementById('view-' + tabId).classList.add('active');
       element.classList.add('active');
 
-      // Hiển thị ao vịt nếu ở tab Farm, ẩn đi ở các tab khác
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
         pondCenter.style.zIndex = '1';
@@ -386,29 +393,22 @@
       }
     }
 
-    // HÀM VẼ VỊT LÊN AO
+    // HÀM VẼ VỊT
     function renderDucks() {
       const pond = document.getElementById('pond-center');
-      
-      // Xóa những con vịt cũ đi để tránh bị trùng lặp
       const oldDucks = pond.querySelectorAll('.duck-item');
       oldDucks.forEach(duck => duck.remove());
 
-      // Vẽ số lượng vịt mới dựa vào biến currentDucks
       for (let i = 0; i < currentDucks; i++) {
         const duckImg = document.createElement('img');
-        // Link ảnh vịt 3D giống trong cửa hàng
         duckImg.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
         duckImg.className = 'duck-item';
         
-        // Tạo vị trí ngẫu nhiên bằng % để vịt phân bố đều trên mặt nước
-        const randomX = Math.random() * 70 + 15; // Từ 15% đến 85%
-        const randomY = Math.random() * 50 + 30; // Từ 30% đến 80%
+        const randomX = Math.random() * 70 + 15; 
+        const randomY = Math.random() * 50 + 30; 
         
         duckImg.style.left = `${randomX}%`;
         duckImg.style.top = `${randomY}%`;
-        
-        // Thêm độ trễ animation ngẫu nhiên để vịt nhấp nhô không đều nhau
         duckImg.style.animationDelay = `${Math.random() * 2}s`;
         
         pond.appendChild(duckImg);
@@ -437,11 +437,81 @@
         buyBtn.innerHTML = `Mua Vịt (${currentDucks + 1})`;
       }
 
-      // GỌI HÀM VẼ VỊT Ở ĐÂY ĐỂ HIỂN THỊ
       renderDucks(); 
     }
 
-    // CÁC HÀM XỬ LÝ
+    // XỬ LÝ ĐIỂM DANH + QUẢNG CÁO
+    function handleCheckin() {
+      // Lấy ngày hiện tại định dạng YYYY-MM-DD
+      const today = new Date().toISOString().split('T')[0];
+      const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
+
+      if (lastCheckin === today) {
+        tg?.showAlert('Hôm nay bạn đã điểm danh rồi. Quay lại vào ngày mai nhé!');
+        return;
+      }
+
+      // Hiển thị trạng thái đang tải
+      checkinText.innerText = "Đang tải...";
+
+      if (AdController) {
+        // Gọi quảng cáo Adsgram
+        AdController.show().then((result) => {
+          if (result.done) {
+            // Xem quảng cáo thành công
+            currentCoins += 500;
+            localStorage.setItem('duckfarm_coins', currentCoins);
+            localStorage.setItem('duckfarm_last_checkin', today);
+            updateUI();
+            updateCheckinStatus();
+            tg?.showAlert('Điểm danh thành công! Bạn nhận được 500 💰');
+          }
+        }).catch((error) => {
+          // Xảy ra lỗi khi tải quảng cáo (thường do chạy môi trường test)
+          console.error("Lỗi Adsgram:", error);
+          tg?.showAlert('Không thể tải quảng cáo lúc này. Vui lòng thử lại sau!');
+          updateCheckinStatus();
+        });
+      } else {
+        // Trường hợp chạy test trên trình duyệt không có Adsgram
+        tg?.showAlert('Chưa hỗ trợ quảng cáo trên trình duyệt. Hãy chạy trên Telegram!');
+        updateCheckinStatus();
+      }
+    }
+
+    // Hàm cập nhật trạng thái nút điểm danh
+    function updateCheckinStatus() {
+      const today = new Date().toISOString().split('T')[0];
+      const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
+      
+      if (lastCheckin === today) {
+        checkinBtn.classList.add('claimed');
+        checkinText.innerText = "Đã nhận";
+      } else {
+        checkinBtn.classList.remove('claimed');
+        checkinText.innerText = "Điểm danh";
+      }
+    }
+
+    // XỬ LÝ BÁN TRỨNG
+    function sellAllEggs() {
+      if (currentEggs <= 0) {
+        tg?.showAlert('Bạn không có trứng nào để bán!');
+        return;
+      }
+      const moneyEarned = currentEggs * EGG_SELL_PRICE;
+      currentCoins += moneyEarned;
+      const soldEggs = currentEggs;
+      currentEggs = 0;
+      
+      localStorage.setItem('duckfarm_coins', currentCoins);
+      localStorage.setItem('duckfarm_eggs', currentEggs);
+      
+      updateUI();
+      tg?.showAlert(`Đã bán ${soldEggs} trứng và nhận được ${moneyEarned.toLocaleString('vi-VN')} Xu!`);
+    }
+
+    // CÁC HÀM XỬ LÝ KHÁC
     function calculatePendingEggs() {
       if (currentDucks <= 0) return 0;
       const now = Date.now();
@@ -457,7 +527,6 @@
       else collectBtn.innerHTML = `Đang đẻ trứng...`;
     }, 1000);
 
-    // SỰ KIỆN CLICK CÁC NÚT
     document.getElementById('buy-btn').addEventListener('click', () => {
       if (currentDucks >= 10) return tg?.showAlert('Max 10 vịt!');
       const price = DUCK_PRICES[currentDucks];
@@ -517,9 +586,10 @@
       }
     });
 
-    // KHỞI TẠO
+    // KHỞI TẠO KHI TẢI TRANG
     document.addEventListener("DOMContentLoaded", () => {
-      updateUI(); // Sẽ tự động vẽ vịt và cập nhật level 1
+      updateUI(); 
+      updateCheckinStatus(); // Kiểm tra xem hôm nay đã điểm danh chưa
     });
   </script>
 </body>
