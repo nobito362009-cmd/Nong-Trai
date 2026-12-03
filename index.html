@@ -23,7 +23,7 @@
       min-height: 100vh; min-height: 100dvh; height: 100%; width: 100vw; overflow: hidden; background: #87CEEB;
     }
 
-    /* LỚP NỀN (Đã sửa lỗi 1) */
+    /* LỚP NỀN */
     .bg-layer {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
       background: linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
@@ -120,6 +120,17 @@
       70% { transform: scale(1.05); box-shadow: 0 4px 0 #450a0a, 0 0 0 10px rgba(239, 68, 68, 0); }
       100% { transform: scale(1); box-shadow: 0 4px 0 #450a0a, 0 0 0 0 rgba(239, 68, 68, 0); }
     }
+    
+    /* CSS CHO NÚT CHIA SẺ */
+    .share-btn {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      border: 3px solid #1e3a8a; border-radius: 15px; padding: 6px 10px; margin-top: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,0.3); cursor: pointer; transition: all 0.1s;
+    }
+    .share-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #172554, 0 2px 5px rgba(0,0,0,0.3); }
+    .share-btn .icon { font-size: 22px; line-height: 1; margin-bottom: 2px; }
+    .share-btn .text { color: #fff; font-size: 10px; font-weight: 900; text-shadow: 1px 1px 0 rgba(0,0,0,0.4); }
   </style>
 </head>
 <body>
@@ -153,9 +164,18 @@
       </div>
     </div>
 
-    <div class="checkin-btn" id="checkin-btn">
-      <span class="icon" id="checkin-icon">🎁</span>
-      <span class="text" id="checkin-text">Điểm danh</span>
+    <!-- CỤM NÚT BÊN PHẢI -->
+    <div style="display: flex; flex-direction: column;">
+      <div class="checkin-btn" id="checkin-btn">
+        <span class="icon" id="checkin-icon">🎁</span>
+        <span class="text" id="checkin-text">Điểm danh</span>
+      </div>
+      
+      <!-- NÚT CHIA SẺ -->
+      <div class="share-btn" id="share-btn">
+        <span class="icon">🔗</span>
+        <span class="text">Chia sẻ</span>
+      </div>
     </div>
   </div>
 
@@ -173,11 +193,11 @@
     
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
 
-    // ĐIỀN ADSGRAM BLOCK ID VÀO ĐÂY
-    const ADSGRAM_BLOCK_ID = ""; 
+    // ĐÃ CẬP NHẬT BLOCK ID CỦA BẠN VÀO ĐÂY
+    const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = null;
-    if (window.Adsgram && ADSGRAM_BLOCK_ID.length > 5) {
-      try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) {}
+    if (window.Adsgram && ADSGRAM_BLOCK_ID.length > 3) {
+      try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) { console.error(e); }
     }
 
     coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
@@ -203,7 +223,6 @@
     }
 
     function checkState() {
-      // Sửa lỗi 3: Tính lại ngày mỗi lần check
       const today = new Date().toDateString();
       const lastDate = localStorage.getItem('duckfarm_last_date') || "";
       
@@ -221,7 +240,7 @@
     function giveReward() {
       currentCoins += 25;
       localStorage.setItem('duckfarm_coins', currentCoins);
-      localStorage.setItem('duckfarm_last_date', new Date().toDateString()); // Lưu ngày mới nhất
+      localStorage.setItem('duckfarm_last_date', new Date().toDateString());
 
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       checkinBtn.classList.add('claimed');
@@ -233,6 +252,7 @@
       if (tg?.showAlert) tg.showAlert(msg); else alert(msg);
     }
 
+    // XỬ LÝ CLICK ĐIỂM DANH
     checkinBtn.addEventListener('click', async () => {
       if (checkinBtn.classList.contains('claimed')) return;
 
@@ -248,19 +268,30 @@
             if (tg?.showAlert) tg.showAlert('Bạn cần xem hết quảng cáo để nhận thưởng!');
           }
         } catch (error) {
-          // Sửa lỗi 2: Lỗi quảng cáo KHÔNG cho nhận
           console.error("Lỗi Adsgram:", error);
           checkinText.innerText = 'Điểm danh';
           if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau!');
         }
       } else {
-        // Nếu chưa có ID Adsgram, chỉ cho phép test ngoài Telegram
         if (!tg?.initData) {
           setTimeout(() => giveReward(), 1000);
         } else {
           checkinText.innerText = 'Điểm danh';
           if (tg?.showAlert) tg.showAlert('Tính năng đang bảo trì, vui lòng thử lại sau!');
         }
+      }
+    });
+
+    // XỬ LÝ CLICK NÚT CHIA SẺ
+    document.getElementById('share-btn').addEventListener('click', () => {
+      const botLink = 'https://t.me/nongtravit_game_bot/Play';
+      const textShare = 'Tham gia Nông Trại Vịt cùng mình nhé! Cày xu cực vui 🦆';
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(botLink)}&text=${encodeURIComponent(textShare)}`;
+      
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(shareUrl);
+      } else {
+        window.open(shareUrl, '_blank');
       }
     });
 
