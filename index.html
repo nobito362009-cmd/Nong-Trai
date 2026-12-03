@@ -113,12 +113,11 @@
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* VỊ TRÍ NÚT TRANG TRẠI */
+    /* VỊ TRÍ NÚT TRANG TRẠI (ĐÃ CĂN GIỮA CHO 1 NÚT) */
     #view-farm { 
       justify-content: flex-end; 
-      align-items: flex-end; 
-      padding-right: 15px; 
-      padding-bottom: 10px;
+      align-items: center; 
+      padding-bottom: 20px;
     }
     
     .stats-bar {
@@ -129,8 +128,8 @@
     .stats-bar .divider { color: #d97706; font-weight: 900; }
     
     .action-btn-main {
-      border-radius: 40px; padding: 8px 15px; border: 2px solid;
-      color: white; font-weight: 900; font-size: 14px; width: fit-content; min-width: 160px;
+      border-radius: 40px; padding: 10px 20px; border: 2px solid;
+      color: white; font-weight: 900; font-size: 16px; width: fit-content; min-width: 200px;
       cursor: pointer; transition: all 0.1s; text-align: center; text-transform: uppercase;
       display: flex; justify-content: center; align-items: center; gap: 6px;
     }
@@ -140,14 +139,6 @@
       background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
       border-color: var(--primary-shadow);
       box-shadow: 0 4px 0 var(--primary-shadow), 0 6px 10px rgba(0,0,0,0.4);
-      margin-bottom: 8px;
-    }
-    
-    .feed-btn {
-      background: linear-gradient(180deg, var(--secondary) 0%, var(--secondary-dark) 100%);
-      border-color: var(--secondary-shadow);
-      box-shadow: 0 4px 0 var(--secondary-shadow), 0 6px 10px rgba(0,0,0,0.4);
-      font-size: 13px;
     }
 
     .floating-text {
@@ -163,7 +154,7 @@
     /* CÁC TAB */
     .tab-content { overflow-y: auto; padding: 20px 20px 80px 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
     
-    /* STYLE CHO THẺ NÂNG CẤP MỚI */
+    /* STYLE CHO THẺ NÂNG CẤP */
     .mission-card {
       background: var(--bg-card); border-radius: 15px; padding: 12px 12px;
       width: 100%; max-width: 350px; display: flex; justify-content: space-between; align-items: center;
@@ -301,7 +292,7 @@
   <!-- VÙNG CHỨA CÁC MÀN HÌNH -->
   <div class="views-container">
     
-    <!-- TAB 1: TRANG TRẠI -->
+    <!-- TAB 1: TRANG TRẠI (ĐÃ XÓA NÚT NHẬN THỨC ĂN) -->
     <div class="view active" id="view-farm">
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 1</span>
@@ -311,10 +302,6 @@
       
       <div class="action-btn-main collect-btn" id="collect-btn" onclick="handleCollect()">
         THU HOẠCH
-      </div>
-      
-      <div class="action-btn-main feed-btn" id="feed-btn" onclick="handleFeedClick()">
-        Nhận Thức Ăn
       </div>
     </div>
 
@@ -330,7 +317,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: NÂNG CẤP (HIỂN THỊ CHI TIẾT CHỈ SỐ) -->
+    <!-- TAB 3: NÂNG CẤP -->
     <div class="view" id="view-upgrade">
       <div class="tab-content">
         
@@ -486,7 +473,6 @@
     const coinsDisplay = document.getElementById('coins');
     const bankCoinsDisplay = document.getElementById('bank-coins');
     const collectBtn = document.getElementById('collect-btn');
-    const feedBtn = document.getElementById('feed-btn');
     const pondCenter = document.getElementById('pond-center');
     
     function getStoredData(key, defaultValue) {
@@ -656,13 +642,6 @@
 
       // ========================================================
 
-      // Update Nút Cho ăn
-      if (currentFeeds > 0) {
-        feedBtn.innerHTML = `🌾 Cho Ăn (Có ${currentFeeds})`;
-      } else {
-        feedBtn.innerHTML = `Nhận Thức Ăn`; 
-      }
-
       renderDucks(); 
     }
 
@@ -684,59 +663,6 @@
         showFloatingText(`+${pending} 🥚`, collectBtn);
       } else {
         tg?.showAlert('Chưa có trứng để thu hoạch!');
-      }
-    }
-
-    function handleFeedClick() {
-      const maxFeeds = BASE_FEED_CAPACITY + (feedStorageLevel - 1) * FEED_CAPACITY_PER_LEVEL;
-      
-      if (currentFeeds > 0) {
-        currentFeeds--;
-        currentEggs += 50;
-        localStorage.setItem('duckfarm_feeds', currentFeeds);
-        localStorage.setItem('duckfarm_eggs', currentEggs);
-        updateUI();
-        showFloatingText(`+50 🥚`, feedBtn);
-      } else {
-        if (currentFeeds >= maxFeeds) {
-            tg?.showAlert('Kho lúa đã đầy! Hãy cho vịt ăn bớt hoặc nâng cấp kho.');
-            return;
-        }
-        showAdThenGiveFeed();
-      }
-    }
-
-    function showAdThenGiveFeed() {
-      if (adsDisabledDueToError) {
-        giveFeedReward();
-        return;
-      }
-
-      if (AdController) {
-        AdController.show().then((result) => {
-          if (result.done) giveFeedReward();
-        }).catch((error) => {
-          adsDisabledDueToError = true; 
-          giveFeedReward(); 
-        });
-      } else {
-        adsDisabledDueToError = true;
-        giveFeedReward(); 
-      }
-    }
-
-    function giveFeedReward() {
-      const maxFeeds = BASE_FEED_CAPACITY + (feedStorageLevel - 1) * FEED_CAPACITY_PER_LEVEL;
-      
-      if (currentFeeds < maxFeeds) {
-        currentFeeds += 1; 
-        localStorage.setItem('duckfarm_feeds', currentFeeds);
-        updateUI();
-        showFloatingText(`+1 🌾`, feedBtn);
-        if(!adsDisabledDueToError) tg?.showAlert('Nhận thành công 1 🌾 Thức Ăn!');
-        else tg?.showAlert('Đã nhận 1 🌾 Thức Ăn (Bỏ qua quảng cáo do lỗi)!');
-      } else {
-        tg?.showAlert('Kho lúa đã đầy!');
       }
     }
 
