@@ -118,52 +118,46 @@
       100% { transform: scale(1); box-shadow: 0 4px 0 #450a0a, 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
+    /* THANH TÀI NGUYÊN GỌN GÀNG (NẰM DƯỚI HEADER) */
+    .resource-bar {
+      display: flex; gap: 8px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px;
+    }
+    .res-pill {
+      background: rgba(0,0,0,0.5); color: white; padding: 6px 15px;
+      border-radius: 20px; font-weight: 900; font-size: 14px;
+      display: flex; align-items: center; gap: 5px; border: 2px solid rgba(255,255,255,0.3);
+      backdrop-filter: blur(5px);
+    }
+
     /* VÙNG CHỨA CÁC MÀN HÌNH (TABS) */
     .views-container { flex-grow: 1; position: relative; z-index: 2; overflow: hidden; }
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; align-items: center; }
 
     /* MÀN HÌNH TRANG TRẠI (FARM VIEW) */
-    #view-farm { justify-content: flex-end; padding-bottom: 30px; }
+    #view-farm { justify-content: flex-end; padding-bottom: 20px; }
     
-    /* KHU VỰC 3 XÔ TÀI NGUYÊN (XU - TRỨNG - CÁM) */
-    .buckets-area {
-      display: flex; gap: 8px; justify-content: center; width: 95%; max-width: 350px; margin-bottom: 15px;
-    }
-    .bucket {
-      background: rgba(255,255,255,0.9); border-radius: 12px; padding: 8px 5px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      flex: 1; border: 3px solid #78350f; box-shadow: 0 4px 0 #451a03, inset 0 0 10px rgba(0,0,0,0.1);
-      position: relative;
-    }
-    /* Trang trí miệng xô */
-    .bucket::before {
-      content: ''; position: absolute; top: -5px; left: 10%; width: 80%; height: 6px;
-      background: #d97706; border-radius: 5px; border: 2px solid #78350f;
-    }
-    .bucket-icon { font-size: 24px; margin-bottom: 2px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2)); }
-    .bucket-value { font-size: 15px; font-weight: 900; color: #451a03; }
-    .bucket-label { font-size: 9px; font-weight: 700; color: #78350f; margin-top: 2px; text-transform: uppercase; }
-
+    /* Thanh Thông Số (Vịt & Tốc độ) */
     .stats-bar {
-      background: rgba(0,0,0,0.6); color: white; padding: 8px 15px;
-      border-radius: 15px; font-weight: 700; font-size: 12px; margin-bottom: 15px;
-      border: 2px solid white; backdrop-filter: blur(5px);
+      background: rgba(255,255,255,0.9); color: #451a03; padding: 6px 15px;
+      border-radius: 20px; font-weight: 800; font-size: 12px; margin-bottom: 12px;
+      border: 2px solid #78350f; box-shadow: 0 4px 0 #451a03;
       display: flex; gap: 10px; align-items: center;
     }
-    .stats-bar .divider { opacity: 0.5; }
+    .stats-bar .divider { color: #d97706; font-weight: 900; }
     
+    /* Nút Thu Hoạch Gọn Gàng */
     .collect-btn {
       background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-      border: 3px solid #78350f; border-radius: 15px; padding: 12px 20px;
-      color: white; font-weight: 900; font-size: 16px; width: 80%; max-width: 250px;
+      border: 3px solid #78350f; border-radius: 50px; padding: 12px 30px;
+      color: white; font-weight: 900; font-size: 16px; width: fit-content; min-width: 200px;
       box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,0.3); cursor: pointer; transition: all 0.1s;
       text-align: center;
     }
     .collect-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #451a03; }
     
     /* MÀN HÌNH CỬA HÀNG & NHÀ KHO */
-    .tab-content { overflow-y: auto; padding: 90px 20px 20px 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
+    .tab-content { overflow-y: auto; padding: 20px 20px 20px 20px; justify-content: flex-start; gap: 15px; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;}
     
     .shop-card {
       background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 15px;
@@ -244,6 +238,16 @@
     </div>
   </div>
 
+  <!-- THANH TÀI NGUYÊN GỌN GÀNG (DƯỚI HEADER) -->
+  <div class="resource-bar" id="resource-bar">
+    <div class="res-pill">
+      🥚 Trứng: <span id="top-eggs-val">0</span>
+    </div>
+    <div class="res-pill">
+      🌾 Thức Ăn: <span id="top-feeds-val">0</span>
+    </div>
+  </div>
+
   <!-- CON VỊT VÀ CÁI AO -->
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
@@ -255,32 +259,10 @@
     <!-- TAB 1: TRANG TRẠI -->
     <div class="view active" id="view-farm">
       
-      <!-- KHU VỰC 3 XÔ TÀI NGUYÊN (XU - TRỨNG - CÁM) -->
-      <div class="buckets-area">
-        <!-- Xô Xu -->
-        <div class="bucket">
-          <span class="bucket-icon">💰</span>
-          <span class="bucket-value" id="bucket-coins-val">0</span>
-          <span class="bucket-label">Xu</span>
-        </div>
-        <!-- Xô Trứng -->
-        <div class="bucket">
-          <span class="bucket-icon">🧺</span>
-          <span class="bucket-value" id="bucket-eggs-val">0</span>
-          <span class="bucket-label">Trứng</span>
-        </div>
-        <!-- Xô Cám -->
-        <div class="bucket">
-          <span class="bucket-icon">🌾</span>
-          <span class="bucket-value" id="bucket-feeds-val">0</span>
-          <span class="bucket-label">Thức Ăn</span>
-        </div>
-      </div>
-
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 0</span>
         <span class="divider">|</span>
-        <span id="egg-rate-text">Tốc độ: 0 trứng / giờ</span>
+        <span id="egg-rate-text">Tốc độ: 0 / giờ</span>
       </div>
       
       <div class="collect-btn" id="collect-btn">Thu Hoạch</div>
@@ -290,7 +272,7 @@
     <div class="view" id="view-inventory">
       <div class="tab-content">
         <div class="shop-card">
-          <div class="shop-title">📦 Nhà Kho Của Bạn</div>
+          <div class="shop-title">📦 Nhà Kho</div>
           
           <div class="inventory-row">
             <span><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png"> Trứng</span>
@@ -303,7 +285,7 @@
           </div>
 
           <div class="inventory-row">
-            <span><span style="font-size:20px;">🌾</span> Bao Cám</span>
+            <span><span style="font-size:20px;">🌾</span> Thức Ăn</span>
             <span id="inventory-feeds">0</span>
           </div>
 
@@ -362,10 +344,9 @@
     const shopPriceText = document.getElementById('shop-price');
     const duckCountText = document.getElementById('duck-count-text');
     
-    // Elements 3 Xô Tài Nguyên Mới
-    const bucketCoinsVal = document.getElementById('bucket-coins-val');
-    const bucketEggsVal = document.getElementById('bucket-eggs-val');
-    const bucketFeedsVal = document.getElementById('bucket-feeds-val');
+    // Elements Thanh Tài Nguyên (Mới)
+    const topEggsVal = document.getElementById('top-eggs-val');
+    const topFeedsVal = document.getElementById('top-feeds-val');
     
     // Elements Nhà Kho
     const invEggs = document.getElementById('inventory-eggs');
@@ -381,7 +362,7 @@
     let currentFeeds = parseInt(localStorage.getItem('duckfarm_feeds')) || 0;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
 
-    // QUÀ TÂN THỦ 112.000 XU
+    // QUÀ TÂN THỦ
     if (!localStorage.getItem('duckfarm_gift_112k')) {
       currentCoins += 112000;
       localStorage.setItem('duckfarm_coins', currentCoins);
@@ -420,9 +401,11 @@
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
         pondCenter.style.zIndex = '1';
+        document.getElementById('resource-bar').style.display = 'flex'; // Hiện thanh tài nguyên
       } else {
         pondCenter.style.opacity = '0';
         pondCenter.style.zIndex = '-1';
+        document.getElementById('resource-bar').style.display = 'none'; // Ẩn thanh tài nguyên khi sang tab khác
       }
     }
 
@@ -447,13 +430,11 @@
     }
 
     function updateUI() {
-      // Cập nhật Header
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       
-      // Cập nhật 3 Xô Tài Nguyên (Trang Trại)
-      bucketCoinsVal.innerText = currentCoins.toLocaleString('vi-VN');
-      bucketEggsVal.innerText = currentEggs.toLocaleString('vi-VN');
-      bucketFeedsVal.innerText = currentFeeds.toLocaleString('vi-VN');
+      // Cập nhật thanh tài nguyên
+      topEggsVal.innerText = currentEggs.toLocaleString('vi-VN');
+      topFeedsVal.innerText = currentFeeds.toLocaleString('vi-VN');
 
       // Cập nhật Nhà Kho
       invEggs.innerText = currentEggs.toLocaleString('vi-VN');
@@ -463,7 +444,7 @@
       // Trang trại
       duckCountText.innerText = `🦆 Vịt: ${currentDucks}`;
       const rate = currentDucks * BASE_EGGS_PER_HOUR;
-      eggRateText.innerText = `Tốc độ: ${rate} trứng / giờ`;
+      eggRateText.innerText = `Tốc độ: ${rate} / giờ`;
 
       if (currentDucks >= 10) {
         shopPriceText.innerText = `Đã đạt giới hạn`;
