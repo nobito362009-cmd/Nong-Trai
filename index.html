@@ -113,7 +113,7 @@
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* VỊ TRÍ NÚT TRANG TRẠI (ĐÃ CĂN GIỮA CHO 1 NÚT) */
+    /* VỊ TRÍ NÚT TRANG TRẠI */
     #view-farm { 
       justify-content: flex-end; 
       align-items: center; 
@@ -129,7 +129,7 @@
     
     .action-btn-main {
       border-radius: 40px; padding: 10px 20px; border: 2px solid;
-      color: white; font-weight: 900; font-size: 16px; width: fit-content; min-width: 200px;
+      color: white; font-weight: 900; font-size: 15px; width: fit-content; min-width: 220px;
       cursor: pointer; transition: all 0.1s; text-align: center; text-transform: uppercase;
       display: flex; justify-content: center; align-items: center; gap: 6px;
     }
@@ -139,6 +139,19 @@
       background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
       border-color: var(--primary-shadow);
       box-shadow: 0 4px 0 var(--primary-shadow), 0 6px 10px rgba(0,0,0,0.4);
+    }
+    
+    /* Style khi nút đang trong thời gian chờ */
+    .collect-btn.cooldown {
+      background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
+      border-color: #374151;
+      box-shadow: 0 4px 0 #1f2937, 0 6px 10px rgba(0,0,0,0.2);
+      cursor: not-allowed;
+      font-size: 14px;
+    }
+    .collect-btn.cooldown:active {
+      transform: none;
+      box-shadow: 0 4px 0 #1f2937, 0 6px 10px rgba(0,0,0,0.2) !important;
     }
 
     .floating-text {
@@ -165,9 +178,8 @@
     .mission-info { display: flex; flex-direction: column; text-align: left; }
     .mission-title { font-size: 13px; font-weight: 900; color: #451a03; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     
-    /* Dòng hiển thị thông số nâng cấp */
     .mission-stat { font-size: 11px; font-weight: 700; color: #4b5563; margin-top: 2px; }
-    .stat-up { color: #16a34a; font-weight: 900; } /* Màu xanh lá cho chỉ số mới */
+    .stat-up { color: #16a34a; font-weight: 900; }
 
     .mission-reward { font-size: 11px; font-weight: 800; color: #b91c1c; margin-top: 2px; }
     
@@ -179,7 +191,6 @@
     }
     .mission-btn:active { transform: translateY(2px); box-shadow: none !important; }
 
-    /* CSS riêng cho Cửa hàng (Bán trứng) */
     .shop-card {
       background: var(--bg-card); border-radius: 20px; padding: 15px;
       width: 100%; max-width: 300px; text-align: center; border: 3px solid #78350f;
@@ -243,7 +254,6 @@
     .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.1); }
     .nav-item.active .nav-text { color: #d97706; font-weight: 900; }
     
-    /* Nút ở Giữa (Trang Trại) */
     .nav-item.center-btn { 
       position: relative; top: -10px; 
       justify-content: flex-end;
@@ -265,7 +275,6 @@
   <div class="bg-layer"></div>
   <div class="bg-overlay"></div>
 
-  <!-- HEADER -->
   <div class="ui-layer">
     <div class="profile-container">
       <div class="avatar-box">
@@ -283,16 +292,13 @@
     </div>
   </div>
 
-  <!-- CON VỊT VÀ CÁI AO -->
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
     <div class="water-ripple"></div>
   </div>
 
-  <!-- VÙNG CHỨA CÁC MÀN HÌNH -->
   <div class="views-container">
     
-    <!-- TAB 1: TRANG TRẠI (ĐÃ XÓA NÚT NHẬN THỨC ĂN) -->
     <div class="view active" id="view-farm">
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 1</span>
@@ -300,12 +306,12 @@
         <span id="egg-rate-text">Tốc độ: 25 /h</span>
       </div>
       
-      <div class="action-btn-main collect-btn" id="collect-btn" onclick="handleCollect()">
-        THU HOẠCH
+      <!-- NÚT THU HOẠCH CÓ ĐỒNG HỒ -->
+      <div class="action-btn-main collect-btn cooldown" id="collect-btn" onclick="handleCollect()">
+        Đang tải...
       </div>
     </div>
 
-    <!-- TAB 2: CỬA HÀNG -->
     <div class="view" id="view-shop">
       <div class="tab-content">
         <div class="shop-card">
@@ -317,11 +323,9 @@
       </div>
     </div>
 
-    <!-- TAB 3: NÂNG CẤP -->
     <div class="view" id="view-upgrade">
       <div class="tab-content">
         
-        <!-- Mua Vịt Giống -->
         <div class="mission-card">
           <div class="mission-info-wrapper">
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
@@ -334,7 +338,6 @@
           <div class="mission-btn buy-btn" id="buy-btn">Mua</div>
         </div>
 
-        <!-- Nâng cấp Kho Trứng -->
         <div class="mission-card">
           <div class="mission-info-wrapper">
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
@@ -347,7 +350,6 @@
           <div class="mission-btn buy-btn" onclick="doUpgradeEggStorage()">Nâng</div>
         </div>
 
-        <!-- Nâng cấp Kho Lúa -->
         <div class="mission-card">
           <div class="mission-info-wrapper">
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Sheaf%20of%20rice/3D/sheaf_of_rice_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
@@ -360,7 +362,6 @@
           <div class="mission-btn buy-btn" onclick="doUpgradeFeedStorage()">Nâng</div>
         </div>
 
-        <!-- Nâng cấp Ruộng Lúa -->
         <div class="mission-card">
           <div class="mission-info-wrapper">
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Seedling/3D/seedling_3d.png" style="width: 45px; height: 45px; object-fit: contain;">
@@ -376,7 +377,6 @@
       </div>
     </div>
 
-    <!-- TAB 4: NHIỆM VỤ -->
     <div class="view" id="view-mission">
       <div class="tab-content">
         <div class="mission-card">
@@ -401,7 +401,6 @@
       </div>
     </div>
 
-    <!-- TAB 5: NGÂN HÀNG -->
     <div class="view" id="view-bank">
       <div class="tab-content">
         <div class="shop-card">
@@ -419,7 +418,6 @@
 
   </div>
 
-  <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
     <div class="nav-item" onclick="switchTab('upgrade', this)">
       <div class="nav-img-wrapper">
@@ -484,7 +482,9 @@
     let currentEggs = getStoredData('duckfarm_eggs', 0);
     let currentDucks = getStoredData('duckfarm_ducks', 1);
     let currentFeeds = getStoredData('duckfarm_feeds', 0); 
-    let lastEggTime = getStoredData('duckfarm_last_egg_time', Date.now());
+    
+    // LƯU THỜI GIAN LẦN CUỐI THU HOẠCH
+    let lastCollectTime = getStoredData('duckfarm_last_collect_time', Date.now() - 3600000); // Mặc định ban đầu là đã đủ 1 tiếng để thu hoạch luôn
     
     let eggStorageLevel = getStoredData('duckfarm_egg_storage', 1);
     let feedStorageLevel = getStoredData('duckfarm_feed_storage', 1);
@@ -495,6 +495,9 @@
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 100;
+
+    // THỜI GIAN CHỜ THU HOẠCH (1 TIẾNG = 3600000 ms)
+    const COLLECT_COOLDOWN = 3600000; 
 
     // CẤU HÌNH KHO
     const BASE_EGG_CAPACITY = 100; 
@@ -581,14 +584,12 @@
     }
 
     function updateUI() {
-      // Tính toán sức chứa hiện tại
       const maxEggs = BASE_EGG_CAPACITY + (eggStorageLevel - 1) * EGG_CAPACITY_PER_LEVEL;
       const maxFeeds = BASE_FEED_CAPACITY + (feedStorageLevel - 1) * FEED_CAPACITY_PER_LEVEL;
 
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       if (bankCoinsDisplay) bankCoinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       
-      // Update Header
       document.getElementById('top-eggs-val').innerText = currentEggs;
       document.getElementById('max-eggs-val').innerText = maxEggs;
       document.getElementById('top-feeds-val').innerText = currentFeeds;
@@ -597,8 +598,6 @@
       document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${currentDucks}`;
       document.getElementById('egg-rate-text').innerText = `Tốc độ: ${currentDucks * BASE_EGGS_PER_HOUR} /h`;
       
-      // ================= UPDATE CHI TIẾT NÂNG CẤP =================
-
       // 1. Mua Vịt
       document.getElementById('duck-owned-text').innerText = `${currentDucks}/10`;
       document.getElementById('duck-rate-current').innerText = currentDucks * BASE_EGGS_PER_HOUR;
@@ -640,31 +639,68 @@
       document.getElementById('rice-rate-next').innerText = BASE_FEED_RATE + riceFieldLevel * FEED_RATE_PER_LEVEL;
       document.getElementById('rice-field-cost').innerText = `Phí: ${(10000 * riceFieldLevel).toLocaleString('vi-VN')} 💰`;
 
-      // ========================================================
-
       renderDucks(); 
     }
 
-    function handleCollect() {
-      const pending = calculatePendingEggs();
-      if (pending > 0) {
-        const maxEggs = BASE_EGG_CAPACITY + (eggStorageLevel - 1) * EGG_CAPACITY_PER_LEVEL;
-        currentEggs += pending;
+    // ================= CẬP NHẬT ĐỒNG HỒ ĐẾM NGƯỢC =================
+    function updateCollectTimer() {
+      const now = Date.now();
+      const timePassed = now - lastCollectTime;
+      
+      if (timePassed < COLLECT_COOLDOWN) {
+        // Đang trong thời gian chờ
+        const timeLeft = COLLECT_COOLDOWN - timePassed;
         
-        if (currentEggs > maxEggs) {
-            currentEggs = maxEggs;
-            tg?.showAlert('Kho trứng đã đầy! Hãy bán bớt hoặc nâng cấp kho.');
-        }
-
-        lastEggTime = Date.now();
-        localStorage.setItem('duckfarm_eggs', currentEggs);
-        localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
-        updateUI();
-        showFloatingText(`+${pending} 🥚`, collectBtn);
+        // Format giờ:phút:giây
+        const hours = Math.floor(timeLeft / 3600000);
+        const minutes = Math.floor((timeLeft % 3600000) / 60000);
+        const seconds = Math.floor((timeLeft % 60000) / 1000);
+        
+        const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        collectBtn.innerHTML = `⏳ ${timeString}`;
+        collectBtn.classList.add('cooldown');
       } else {
-        tg?.showAlert('Chưa có trứng để thu hoạch!');
+        // Đã đủ 1 tiếng, cho phép thu hoạch
+        const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
+        collectBtn.innerHTML = `THU HOẠCH (${eggsToCollect} 🥚)`;
+        collectBtn.classList.remove('cooldown');
       }
     }
+
+    function handleCollect() {
+      const now = Date.now();
+      const timePassed = now - lastCollectTime;
+
+      if (timePassed < COLLECT_COOLDOWN) {
+        tg?.showAlert('Chưa đến giờ thu hoạch! Vui lòng đợi đồng hồ chạy về 00:00:00.');
+        return;
+      }
+
+      // Tính toán số trứng nhận được trong 1 tiếng
+      const eggsToCollect = currentDucks * BASE_EGGS_PER_HOUR;
+      const maxEggs = BASE_EGG_CAPACITY + (eggStorageLevel - 1) * EGG_CAPACITY_PER_LEVEL;
+      
+      let addedEggs = eggsToCollect;
+      if (currentEggs + addedEggs > maxEggs) {
+          addedEggs = maxEggs - currentEggs;
+          if (addedEggs < 0) addedEggs = 0;
+          tg?.showAlert('Kho trứng đã đầy! Hãy bán bớt hoặc nâng cấp kho.');
+      }
+
+      if (addedEggs > 0) {
+          currentEggs += addedEggs;
+          showFloatingText(`+${addedEggs} 🥚`, collectBtn);
+      }
+
+      lastCollectTime = Date.now();
+      localStorage.setItem('duckfarm_eggs', currentEggs);
+      localStorage.setItem('duckfarm_last_collect_time', lastCollectTime);
+      
+      updateUI();
+      updateCollectTimer();
+    }
+    // ==============================================================
 
     // ================= XỬ LÝ NÂNG CẤP =================
     function doUpgradeEggStorage() {
@@ -792,15 +828,6 @@
       tg?.showAlert(`Đã bán ${soldEggs} trứng và nhận được ${moneyEarned.toLocaleString('vi-VN')} Xu!`);
     }
 
-    function calculatePendingEggs() {
-      if (currentDucks <= 0) return 0;
-      const now = Date.now();
-      let timeDiff = now - lastEggTime;
-      const ratePerHour = currentDucks * BASE_EGGS_PER_HOUR;
-      const msPerEgg = 3600000 / ratePerHour; 
-      return Math.floor(timeDiff / msPerEgg);
-    }
-
     // ================= TỰ ĐỘNG SẢN XUẤT LÚA =================
     function updateFeedProduction() {
       const maxFeeds = BASE_FEED_CAPACITY + (feedStorageLevel - 1) * FEED_CAPACITY_PER_LEVEL;
@@ -834,10 +861,7 @@
     // ========================================================
 
     setInterval(() => {
-      const pending = calculatePendingEggs();
-      if (pending > 0) collectBtn.innerHTML = `Thu Hoạch (${pending} 🥚)`;
-      else collectBtn.innerHTML = `Đang đẻ trứng...`;
-      
+      updateCollectTimer(); // Chạy đồng hồ đếm ngược mỗi giây
       updateFeedProduction();
     }, 1000);
 
@@ -877,6 +901,7 @@
       updateUI(); 
       updateCheckinStatus(); 
       updateFeedProduction(); 
+      updateCollectTimer(); // Kích hoạt đồng hồ khi mới vào game
     });
   </script>
 </body>
