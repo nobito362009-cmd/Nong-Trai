@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -119,7 +120,7 @@
     }
 
     /* VÙNG CHỨA CÁC MÀN HÌNH (TABS) */
-    .views-container { flex-grow: 1; position: relative; z-index: 2; }
+    .views-container { flex-grow: 1; position: relative; z-index: 2; overflow-y: auto; }
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; padding: 20px; }
     .view.active { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 20px; }
 
@@ -140,37 +141,48 @@
     .collect-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #451a03; }
     
     /* MÀN HÌNH CỬA HÀNG (SHOP VIEW) */
-    .shop-card {
-      background: rgba(255, 255, 255, 0.9); border-radius: 20px; padding: 20px;
-      width: 90%; max-width: 300px; text-align: center; border: 4px solid #78350f;
-      box-shadow: 0 8px 0 #451a03; margin-bottom: 20px;
+    .shop-view-content {
+      width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; overflow-y: auto; padding-top: 20px; padding-bottom: 20px;
     }
-    .shop-title { font-size: 20px; font-weight: 900; color: #451a03; margin-bottom: 10px; }
-    .shop-duck-img { width: 100px; margin-bottom: 10px; }
-    .shop-price { font-size: 18px; font-weight: 900; color: #b91c1c; margin-bottom: 15px; }
     
-    .buy-btn {
-      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-      border: 3px solid #064e3b; border-radius: 15px; padding: 12px 20px;
-      color: white; font-weight: 900; font-size: 16px; width: 100%;
-      box-shadow: 0 4px 0 #022c22; cursor: pointer; transition: all 0.1s;
+    .shop-card {
+      background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 15px;
+      width: 90%; max-width: 300px; text-align: center; border: 4px solid #78350f;
+      box-shadow: 0 8px 0 #451a03;
     }
-    .buy-btn:active { transform: translateY(4px); box-shadow: none; }
+    .shop-title { font-size: 18px; font-weight: 900; color: #451a03; margin-bottom: 10px; }
+    .shop-duck-img { width: 80px; margin-bottom: 10px; }
+    .shop-price { font-size: 16px; font-weight: 900; color: #b91c1c; margin-bottom: 10px; }
+    
+    .action-btn {
+      border: 3px solid; border-radius: 15px; padding: 10px 15px;
+      color: white; font-weight: 900; font-size: 14px; width: 100%;
+      cursor: pointer; transition: all 0.1s;
+    }
+    .action-btn:active { transform: translateY(4px); box-shadow: none; }
+    
+    .buy-btn { background: linear-gradient(180deg, #10b981 0%, #059669 100%); border-color: #064e3b; box-shadow: 0 4px 0 #022c22; }
     .buy-btn.maxed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 4px 0 #1f2937; cursor: default; }
-    .buy-btn.maxed:active { transform: none; box-shadow: 0 4px 0 #1f2937; }
+    
+    .sell-btn { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); border-color: #78350f; box-shadow: 0 4px 0 #451a03; }
 
     /* THANH ĐIỀU HƯỚNG DƯỚI CÙNG (BOTTOM NAV) */
     .bottom-nav {
-      background: #ffffff; display: flex; justify-content: space-around;
+      background: #ffffff; display: flex; justify-content: space-around; align-items: center;
       padding: 10px 0; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-      border-top: 3px solid #e5e7eb; z-index: 10;
+      border-top: 3px solid #e5e7eb; z-index: 10; height: 80px;
     }
     .nav-item {
       display: flex; flex-direction: column; align-items: center; cursor: pointer;
-      color: #9ca3af; transition: all 0.2s;
+      color: #9ca3af; transition: all 0.2s; opacity: 0.5;
     }
-    .nav-item.active { color: #2563eb; transform: scale(1.1); }
-    .nav-icon { font-size: 24px; margin-bottom: 4px; }
+    .nav-item.active { color: #2563eb; transform: translateY(-5px); opacity: 1; }
+    
+    /* CSS CHO ẢNH NÚT NÔNG TRẠI */
+    .nav-img { width: 55px; height: 55px; object-fit: contain; margin-bottom: 5px; filter: grayscale(100%); transition: 0.2s; }
+    .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.1); }
+    
+    .nav-icon { font-size: 28px; margin-bottom: 4px; }
     .nav-text { font-size: 11px; font-weight: 700; }
   </style>
 </head>
@@ -206,7 +218,7 @@
     </div>
   </div>
 
-  <!-- CON VỊT VÀ CÁI AO (HIỂN THỊ Ở TAB TRANG TRẠI) -->
+  <!-- CON VỊT VÀ CÁI AO -->
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
     <div class="water-ripple"></div>
@@ -222,22 +234,35 @@
 
     <!-- TAB 2: CỬA HÀNG -->
     <div class="view" id="view-shop">
-      <div class="shop-card">
-        <div class="shop-title">Mua Vịt Giống</div>
-        <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="shop-duck-img">
-        <div class="shop-price" id="shop-price">Giá: 3.000 💰</div>
-        <div class="buy-btn" id="buy-btn">Mua Ngay</div>
+      <div class="shop-view-content">
+        <!-- Thẻ mua vịt -->
+        <div class="shop-card">
+          <div class="shop-title">Mua Vịt Giống</div>
+          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="shop-duck-img">
+          <div class="shop-price" id="shop-price">Giá: 3.000 💰</div>
+          <div class="action-btn buy-btn" id="buy-btn">Mua Ngay</div>
+        </div>
+
+        <!-- Thẻ bán trứng (MỚI) -->
+        <div class="shop-card">
+          <div class="shop-title">Thu Mua Trứng</div>
+          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img" style="width: 70px;">
+          <div class="shop-price">Tỷ giá: 1 🥚 = 50 💰</div>
+          <div class="action-btn sell-btn" id="sell-btn">Bán Toàn Bộ Trứng</div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
-    <div class="nav-item active" onclick="switchTab('farm')">
-      <span class="nav-icon">🏡</span>
-      <span class="nav-text">Trang Trại</span>
+    <!-- NÚT NÔNG TRẠI DÙNG ẢNH BẠN VỪA GỬI -->
+    <div class="nav-item active" onclick="switchTab('farm', this)">
+      <img src="nongtrai.png" class="nav-img" alt="Nông Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+      <span class="nav-icon" style="display:none;">🏡</span> <!-- Dự phòng nếu ảnh lỗi -->
     </div>
-    <div class="nav-item" onclick="switchTab('shop')">
+    
+    <div class="nav-item" onclick="switchTab('shop', this)">
       <span class="nav-icon">🛒</span>
       <span class="nav-text">Cửa Hàng</span>
     </div>
@@ -257,6 +282,7 @@
     const coinsDisplay = document.getElementById('coins');
     const eggsDisplay = document.getElementById('eggs');
     const buyBtn = document.getElementById('buy-btn');
+    const sellBtn = document.getElementById('sell-btn');
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
     const eggRateText = document.getElementById('egg-rate-text');
@@ -285,17 +311,17 @@
     }
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
-    const EGGS_PER_HOUR_PER_DUCK = 25; // Cấp 1 đẻ 25 trứng/giờ
+    const EGGS_PER_HOUR_PER_DUCK = 25; 
+    const EGG_SELL_PRICE = 50; // 1 trứng bán được 50 xu
 
     // HÀM CHUYỂN TAB
-    function switchTab(tabId) {
+    function switchTab(tabId, element) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       
       document.getElementById('view-' + tabId).classList.add('active');
-      event.currentTarget.classList.add('active');
+      element.classList.add('active');
 
-      // Ẩn/Hiện ao vịt tùy theo tab (chỉ hiện ở Trang Trại)
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
         pondCenter.style.zIndex = '1';
@@ -329,11 +355,9 @@
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       eggsDisplay.innerText = currentEggs.toLocaleString('vi-VN');
       
-      // Cập nhật tốc độ đẻ trứng
       const rate = currentDucks * EGGS_PER_HOUR_PER_DUCK;
       eggRateText.innerText = `Tốc độ: ${rate} trứng / giờ`;
 
-      // Cập nhật Cửa hàng
       if (currentDucks >= 10) {
         shopPriceText.innerText = `Đã đạt giới hạn`;
         buyBtn.innerHTML = `Max (10/10)`;
@@ -353,7 +377,6 @@
       const now = Date.now();
       let timeDiff = now - lastEggTime;
       
-      // Giới hạn 24 tiếng
       const maxOffline = 24 * 3600 * 1000; 
       if (timeDiff > maxOffline) timeDiff = maxOffline;
       
@@ -374,7 +397,6 @@
       updateUI();
     }
 
-    // Cập nhật nút Thu Hoạch liên tục
     setInterval(() => {
       const pending = calculatePendingEggs();
       if (pending > 0) {
@@ -481,7 +503,7 @@
 
       const price = DUCK_PRICES[currentDucks];
       if (currentCoins >= price) {
-        flushPendingEggs(); // Chốt sổ trứng trước khi mua
+        flushPendingEggs(); 
         currentCoins -= price;
         currentDucks += 1;
         
@@ -497,6 +519,30 @@
       }
     });
 
+    // XỬ LÝ BÁN TRỨNG
+    sellBtn.addEventListener('click', () => {
+      if (currentEggs > 0) {
+        const earnedCoins = currentEggs * EGG_SELL_PRICE;
+        currentCoins += earnedCoins;
+        
+        // Hiển thị thông báo trước khi xóa trứng
+        if (tg?.showAlert) {
+            tg.showAlert(`Bán thành công ${currentEggs} trứng!\nBạn nhận được ${earnedCoins.toLocaleString('vi-VN')} Xu 💰`);
+        }
+
+        currentEggs = 0; // Xóa sạch trứng sau khi bán
+        
+        localStorage.setItem('duckfarm_coins', currentCoins);
+        localStorage.setItem('duckfarm_eggs', currentEggs);
+        
+        updateUI();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      } else {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        if (tg?.showAlert) tg.showAlert('Bạn không có trứng nào để bán!');
+      }
+    });
+
     document.getElementById('share-btn').addEventListener('click', () => {
       const botLink = 'https://t.me/nongtravit_game_bot/Play';
       const textShare = 'Tham gia Nông Trại Vịt cùng mình nhé! Cày xu mua vịt cực vui 🦆';
@@ -506,7 +552,6 @@
       else window.open(shareUrl, '_blank');
     });
 
-    // KHỞI CHẠY
     document.addEventListener("DOMContentLoaded", () => {
       loadUserInfo();
       checkState(); 
