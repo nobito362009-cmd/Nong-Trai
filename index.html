@@ -34,29 +34,34 @@
       z-index: -2; 
     }
 
-    .pond-center { position: absolute; top: 51%; left: 48%; z-index: -1; }
-    .duck-wrapper {
-      position: absolute; top: -30px; left: -30px; width: 60px; height: 60px;
-      animation: swimAround 12s linear infinite;
+    /* KHU VỰC CÁI AO (CHỨA VỊT ĐỘNG) */
+    .pond-center { 
+      position: absolute; top: 51%; left: 48%; 
+      width: 200px; height: 150px; 
+      transform: translate(-50%, -50%);
+      z-index: -1; 
     }
-    .duck-img { width: 100%; height: auto; filter: drop-shadow(0px 10px 5px rgba(0,0,0,0.3)); }
+    
+    /* HIỆU ỨNG SÓNG NƯỚC */
     .water-ripple {
-      position: absolute; bottom: 0px; left: 10%; width: 80%; height: 20px;
+      position: absolute; bottom: 20px; left: 20%; width: 60%; height: 20px;
       border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.5);
-      box-shadow: 0 0 10px rgba(255,255,255,0.3); animation: ripple 1.5s linear infinite; z-index: -1;
+      box-shadow: 0 0 10px rgba(255,255,255,0.3); animation: ripple 1.5s linear infinite; 
     }
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
     @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-    @keyframes swimAround {
-      0%   { transform: translate(-60px, 0px) rotate(-3deg) scaleX(1); }
-      12.5% { transform: translate(-45px, -15px) rotate(-1deg) scaleX(1); }
-      25%  { transform: translate(0px, -20px) rotate(0deg) scaleX(1); }
-      37.5% { transform: translate(45px, -15px) rotate(1deg) scaleX(1); }
-      50%  { transform: translate(60px, 0px) rotate(3deg) scaleX(-1); }
-      62.5% { transform: translate(45px, 15px) rotate(1deg) scaleX(-1); }
-      75%  { transform: translate(0px, 20px) rotate(0deg) scaleX(-1); }
-      87.5% { transform: translate(-45px, 15px) rotate(-1deg) scaleX(-1); }
-      100% { transform: translate(-60px, 0px) rotate(-3deg) scaleX(1); }
+
+    /* CSS CHO TỪNG CON VỊT ĐƯỢC SINH RA */
+    .duck-item {
+      position: absolute;
+      width: 50px; height: auto;
+      filter: drop-shadow(0px 8px 4px rgba(0,0,0,0.3));
+      animation: floatDuck 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatDuck {
+      0% { transform: translateY(0) rotate(-3deg); }
+      100% { transform: translateY(-10px) rotate(3deg); }
     }
 
     .ui-layer {
@@ -121,7 +126,6 @@
       100% { transform: scale(1); box-shadow: 0 4px 0 #450a0a, 0 0 0 0 rgba(239, 68, 68, 0); }
     }
     
-    /* CSS CHO NÚT CHIA SẺ */
     .share-btn {
       background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
       border: 3px solid #1e3a8a; border-radius: 15px; padding: 6px 10px; margin-top: 10px;
@@ -132,7 +136,6 @@
     .share-btn .icon { font-size: 22px; line-height: 1; margin-bottom: 2px; }
     .share-btn .text { color: #fff; font-size: 10px; font-weight: 900; text-shadow: 1px 1px 0 rgba(0,0,0,0.4); }
 
-    /* CSS CHO THANH CỬA HÀNG (MUA VỊT) */
     .shop-layer {
       position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
       display: flex; gap: 10px; align-items: center; z-index: 10; width: 95%; justify-content: center;
@@ -154,7 +157,6 @@
     }
     .buy-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #022c22, 0 2px 5px rgba(0,0,0,0.3); }
     
-    /* Trạng thái nút Mua khi đã đạt Max */
     .buy-btn.maxed {
       background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%);
       border-color: #374151; box-shadow: 0 4px 0 #1f2937; cursor: default;
@@ -166,12 +168,10 @@
 
   <div class="bg-layer"></div>
 
-  <div class="pond-center">
-    <div class="duck-wrapper">
-      <div class="water-ripple"></div>
-      <div class="water-ripple"></div>
-      <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png" class="duck-img" alt="Swimming Duck">
-    </div>
+  <!-- VÙNG CHỨA VỊT ĐỘNG (Tự động thêm vịt khi mua) -->
+  <div class="pond-center" id="pond-center">
+    <div class="water-ripple"></div>
+    <div class="water-ripple"></div>
   </div>
 
   <div class="ui-layer">
@@ -251,6 +251,34 @@
       120000   // Cấp 10 (Max)
     ];
 
+    // HÀM VẼ VỊT LÊN AO
+    function renderDucks() {
+      const pond = document.getElementById('pond-center');
+      // Xoá các con vịt cũ
+      pond.querySelectorAll('.duck-item').forEach(e => e.remove());
+
+      // Tạo số lượng vịt tương ứng với currentDucks
+      for (let i = 0; i < currentDucks; i++) {
+        const img = document.createElement('img');
+        img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
+        img.className = 'duck-item';
+        
+        // Tạo vị trí ngẫu nhiên trong ao để chúng không đè lên nhau
+        const x = Math.random() * 80 - 40;
+        const y = Math.random() * 60 - 30;
+        img.style.left = `calc(50% + ${x}px)`;
+        img.style.top = `calc(50% + ${y}px)`;
+        img.style.animationDelay = `${Math.random() * 2}s`;
+        
+        // Random hướng quay mặt
+        if (Math.random() > 0.5) {
+          img.style.transform = 'scaleX(-1)';
+        }
+        
+        pond.appendChild(img);
+      }
+    }
+
     function updateUI() {
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       duckCountDisplay.innerText = `🦆 Vịt: ${currentDucks}`;
@@ -263,6 +291,9 @@
         const price = DUCK_PRICES[currentDucks];
         buyBtn.innerHTML = `Mua Cấp ${currentDucks + 1} (${price.toLocaleString('vi-VN')} 💰)`;
       }
+
+      // Vẽ lại đàn vịt mỗi khi giao diện cập nhật
+      renderDucks();
     }
 
     function loadUserInfo() {
@@ -331,8 +362,7 @@
         } catch (error) {
           console.error("Lỗi Adsgram:", error);
           checkinText.innerText = 'Điểm danh';
-          // LỰA CHỌN 2: KHÔNG CỘNG XU KHI QUẢNG CÁO LỖI HOẶC CHƯA DUYỆT
-          if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau! (Lưu ý: App có thể đang chờ Adsgram duyệt)');
+          if (tg?.showAlert) tg.showAlert('Không tải được quảng cáo. Vui lòng thử lại sau! (App có thể đang chờ duyệt)');
         }
       } else {
         if (!tg?.initData) {
@@ -385,7 +415,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       loadUserInfo();
       checkState(); 
-      updateUI(); 
+      updateUI(); // Hàm này sẽ gọi renderDucks() để vẽ đàn vịt
     });
   </script>
 </body>
