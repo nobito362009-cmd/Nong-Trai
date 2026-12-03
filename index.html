@@ -40,7 +40,7 @@
       position: absolute; top: 48%; left: 50%; 
       width: 250px; height: 180px; 
       transform: translate(-50%, -50%);
-      z-index: 1; 
+      z-index: 2; 
       transition: opacity 0.3s;
     }
     
@@ -64,20 +64,20 @@
       100% { transform: translateY(-10px) rotate(3deg); }
     }
 
-    /* BÁC NÔNG DÂN */
+    /* BÁC NÔNG DÂN (Đã sửa lại ảnh và vị trí) */
     .farmer-container {
       position: absolute; 
-      top: 62%; /* Hạ xuống thấp hơn chút để đứng trên bờ cỏ */
-      left: 15%; /* Dời sang trái để không đè lên vịt */
-      width: 85px; 
-      z-index: 2;
+      bottom: 22%; /* Đứng ở bờ cỏ, ngang tầm cái ao */
+      left: 12%; /* Bên trái cái ao */
+      width: 90px; 
+      z-index: 3; /* Nằm trên cái ao nhưng dưới thanh thông tin */
       transition: opacity 0.3s;
       animation: feedDucks 1.5s ease-in-out infinite alternate;
-      pointer-events: none; /* Không cản trở việc bấm nút */
+      pointer-events: none; 
     }
     .farmer-img {
       width: 100%; height: auto;
-      filter: drop-shadow(0px 10px 8px rgba(0,0,0,0.4));
+      filter: drop-shadow(0px 10px 8px rgba(0,0,0,0.5));
     }
     @keyframes feedDucks {
       0% { transform: translateY(0) rotate(0deg); }
@@ -92,7 +92,7 @@
       padding-top: calc(15px + env(safe-area-inset-top, 0px));
       padding-left: calc(15px + env(safe-area-inset-left, 0px));
       padding-right: calc(15px + env(safe-area-inset-right, 0px));
-      z-index: 5;
+      z-index: 10;
     }
 
     .profile-container {
@@ -139,7 +139,7 @@
     }
 
     /* VÙNG CHỨA CÁC MÀN HÌNH (TABS) */
-    .views-container { flex-grow: 1; position: relative; z-index: 2; overflow: hidden; }
+    .views-container { flex-grow: 1; position: relative; z-index: 5; overflow: hidden; }
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; align-items: center; }
 
@@ -246,10 +246,10 @@
     </div>
   </div>
 
-  <!-- BÁC NÔNG DÂN (Đã sửa link ảnh) -->
+  <!-- BÁC NÔNG DÂN (Đã sửa lại ảnh chuẩn) -->
   <div class="farmer-container" id="farmer">
-    <!-- Link ảnh 3D Farmer chuẩn từ Icons8 -->
-    <img src="https://img.icons8.com/3d-fluency/512/farmer.png" class="farmer-img" alt="Nông dân">
+    <!-- Link ảnh Nông dân 3D toàn thân -->
+    <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Man%20farmer/3D/man_farmer_3d.png" class="farmer-img" alt="Nông dân">
   </div>
 
   <!-- CON VỊT VÀ CÁI AO -->
@@ -393,9 +393,9 @@
 
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
-        pondCenter.style.zIndex = '1';
+        pondCenter.style.zIndex = '2';
         farmer.style.opacity = '1';
-        farmer.style.zIndex = '2';
+        farmer.style.zIndex = '3';
       } else {
         pondCenter.style.opacity = '0';
         pondCenter.style.zIndex = '-1';
