@@ -81,15 +81,27 @@
       100% { transform: translateX(-50%) scale(1.4); opacity: 0; } 
     }
     
-    /* HIỆU ỨNG CON VỊT */
-    .duck-item {
-      position: absolute; width: 45px; height: auto;
-      filter: drop-shadow(0px 5px 3px rgba(0,0,0,0.3));
-      animation: floatDuck 2s ease-in-out infinite alternate;
+    /* KHUNG CHỨA VÀ HIỆU ỨNG CON VỊT */
+    .duck-wrapper {
+      position: absolute; 
+      width: 45px; 
+      height: 45px;
+      transform: translate(-50%, -50%); /* Căn giữa tâm vịt theo tọa độ */
+      transition: left 4s ease-in-out, top 4s ease-in-out; /* Bơi mượt mà */
+      z-index: 2;
     }
+    
+    .duck-item {
+      width: 100%; height: 100%; object-fit: contain;
+      filter: drop-shadow(0px 5px 3px rgba(0,0,0,0.3));
+      transition: transform 0.3s ease; /* Lật hình khi đổi hướng */
+      /* Dùng margin-top để nhấp nhô thay vì transform (tránh xung đột với scaleX) */
+      animation: floatDuck 1.5s ease-in-out infinite alternate;
+    }
+    
     @keyframes floatDuck { 
-      0% { transform: translateY(0); } 
-      100% { transform: translateY(-6px); } 
+      0% { margin-top: 0px; } 
+      100% { margin-top: -6px; } 
     }
 
     /* HEADER */
@@ -152,7 +164,7 @@
       border-radius: 40px; padding: 10px 20px; border: 2px solid;
       color: white; font-weight: 900; font-size: 15px; width: fit-content; min-width: 240px;
       cursor: pointer; transition: all 0.1s; text-align: center; text-transform: uppercase;
-      display: flex; justify-content: center; align-items: center; gap: 6px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px;
     }
     .main-action-btn:active { transform: translateY(4px); box-shadow: none !important; }
 
@@ -546,6 +558,9 @@
     let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
     let adsDisabledDueToError = false; 
 
+    // Mảng lưu trữ các bộ đếm thời gian bơi của vịt
+    let duckTimers = [];
+
     function showFloatingText(text, element) {
       const rect = element.getBoundingClientRect();
       const el = document.createElement('div');
@@ -595,31 +610,63 @@
       }
     }
 
+    // HÀM ĐIỀU KHIỂN VỊT BƠI
+    function moveDuck(wrapper, img) {
+      // Giới hạn vùng bơi an toàn để vịt không lên bờ (từ 25% đến 75% trục X, 45% đến 70% trục Y)
+      const minX = 25;
+      const maxX = 75;
+      const minY = 45;
+      const maxY = 70;
+
+      const newX = Math.random() * (maxX - minX) + minX;
+      const newY = Math.random() * (maxY - minY) + minY;
+
+      const currentX = parseFloat(wrapper.style.left) || 50;
+
+      // Lật hình con vịt dựa vào hướng bơi (Mặc định hình gốc hướng sang trái)
+      if (newX < currentX) {
+          img.style.transform = 'scaleX(1)'; // Bơi sang trái
+      } else {
+          img.style.transform = 'scaleX(-1)'; // Bơi sang phải
+      }
+
+      // Di chuyển vịt tới tọa độ mới (CSS transition sẽ làm nó bơi từ từ)
+      wrapper.style.left = `${newX}%`;
+      wrapper.style.top = `${newY}%`;
+    }
+
     function renderDucks() {
+      // Xóa các bộ đếm thời gian cũ để tránh lag
+      duckTimers.forEach(t => clearInterval(t));
+      duckTimers = [];
+
       const pond = document.getElementById('pond-center');
-      const oldDucks = pond.querySelectorAll('.duck-item');
-      oldDucks.forEach(duck => duck.remove());
+      // Xóa các con vịt cũ
+      pond.querySelectorAll('.duck-wrapper').forEach(duck => duck.remove());
 
       for (let i = 0; i < currentDucks; i++) {
-        const duckImg = document.createElement('img');
-        duckImg.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
-        duckImg.className = 'duck-item';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'duck-wrapper';
         
-        // Đã hạ tọa độ Y xuống để vịt nằm gọn trong nước
-        let randomX = 48; 
-        let randomY = 65; 
+        // Vị trí xuất phát ban đầu ngẫu nhiên trong ao
+        const startX = Math.random() * 40 + 30; // 30% - 70%
+        const startY = Math.random() * 20 + 45; // 45% - 65%
+        wrapper.style.left = `${startX}%`;
+        wrapper.style.top = `${startY}%`;
+
+        const img = document.createElement('img');
+        img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
+        img.className = 'duck-item';
         
-        if (i > 0) {
-            randomX = Math.random() * 30 + 35; 
-            randomY = Math.random() * 15 + 55; 
-        }
+        wrapper.appendChild(img);
+        pond.appendChild(wrapper);
+
+        // Bắt đầu tự động bơi sau mỗi 3-5 giây
+        const timer = setInterval(() => {
+          moveDuck(wrapper, img);
+        }, 3000 + Math.random() * 2000); 
         
-        duckImg.style.left = `${randomX}%`;
-        duckImg.style.top = `${randomY}%`;
-        duckImg.style.transform = 'translate(-50%, -50%)'; 
-        duckImg.style.animationDelay = `${Math.random() * 2}s`;
-        
-        pond.appendChild(duckImg);
+        duckTimers.push(timer);
       }
     }
 
@@ -686,16 +733,15 @@
         mainActionBtn.innerHTML = `🌾 CHO ĂN`;
       } 
       else if (now - eatStartTime < COLLECT_COOLDOWN) {
-        // TÍNH TOÁN THỜI GIAN ĐẾM NGƯỢC
         const timeLeft = COLLECT_COOLDOWN - (now - eatStartTime);
         const hours = Math.floor(timeLeft / 3600000);
         const minutes = Math.floor((timeLeft % 3600000) / 60000);
         const seconds = Math.floor((timeLeft % 60000) / 1000);
         
-        // Định dạng H:MM:SS (VD: 0:59:50)
         const timeString = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
         mainActionBtn.className = 'main-action-btn state-countdown';
+        // Chèn thêm thẻ br và span để hiển thị thời gian ở dòng dưới to rõ hơn
         mainActionBtn.innerHTML = `ĐANG ĐẺ TRỨNG... <br><span style="font-size: 18px; color: #fff; letter-spacing: 1px;">${timeString}</span>`;
       } 
       else {
