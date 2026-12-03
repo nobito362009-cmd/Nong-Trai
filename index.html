@@ -28,6 +28,7 @@
     .bg-layer {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
       background: linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
+      /* Bạn nhớ để file bg.jpg cùng thư mục nhé */
       background-image: url('bg.jpg'), linear-gradient(180deg, #87CEEB 0%, #4A90D9 100%);
       background-size: cover, cover; background-position: center, center; background-repeat: no-repeat, no-repeat;
       z-index: -2; 
@@ -45,6 +46,8 @@
     }
     .water-ripple:nth-child(2) { animation-delay: 0.75s; }
     @keyframes ripple { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+    
+    /* CSS CHO CON VỊT ĐƯỢC TẠO TỰ ĐỘNG */
     .duck-item {
       position: absolute; width: 50px; height: auto;
       filter: drop-shadow(0px 8px 4px rgba(0,0,0,0.3));
@@ -230,6 +233,7 @@
   <div class="pond-center" id="pond-center">
     <div class="water-ripple"></div>
     <div class="water-ripple"></div>
+    <!-- Hình ảnh vịt sẽ được tự động chèn vào đây bằng Javascript -->
   </div>
 
   <!-- VÙNG CHỨA CÁC MÀN HÌNH -->
@@ -262,7 +266,7 @@
       <div class="tab-content">
         <div class="shop-card">
           <div class="shop-title">Nâng Cấp Chuồng</div>
-          <img src="nangcap.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;">
+          <img src="nangcap.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2933/2933245.png'">
           <div class="shop-price" style="color: #059669;">Cấp hiện tại: <span id="upgrade-level">1</span></div>
           <p style="font-size: 12px; margin-bottom: 10px; color: #666;">Tăng sức chứa và tốc độ đẻ trứng.</p>
           <div class="action-btn buy-btn" id="upgrade-btn" onclick="doUpgrade()">Nâng Cấp (10.000 💰)</div>
@@ -275,7 +279,7 @@
       <div class="tab-content">
         <div class="shop-card">
           <div class="shop-title">Ngân Hàng</div>
-          <img src="nganhang.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;">
+          <img src="nganhang.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2830/2830284.png'">
           <div class="inventory-row" style="background: #fff; border-color: #ccc;">
             <span>Số dư hiện tại:</span>
             <span style="color: #d97706;"><span id="bank-coins">0</span> 💰</span>
@@ -291,15 +295,13 @@
       <div class="tab-content">
         <div class="shop-card">
           <div class="shop-title">Mời Bạn Bè</div>
-          <img src="moiban.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;">
+          <img src="moiban.png" style="width: 100px; margin-bottom: 10px; border-radius: 20px;" onerror="this.src='https://cdn-icons-png.flaticon.com/512/456/456115.png'">
           <p style="font-size: 13px; font-weight: bold; color: #333; margin-bottom: 15px;">Mời 1 người bạn, nhận ngay <span style="color: #ef4444;">5.000 Xu</span>!</p>
           <div class="action-btn invite-btn" onclick="shareLink()">Chia Sẻ Link Mời</div>
         </div>
       </div>
     </div>
 
-    <!-- TAB NHÀ KHO (Ẩn đi, gộp chung hoặc có thể thay bằng tab khác nếu cần) -->
-    <!-- Bạn có thể bỏ qua tab này vì đã có 5 tab chính ở dưới -->
   </div>
 
   <!-- BOTTOM NAVIGATION (5 TABS) -->
@@ -310,7 +312,7 @@
       <span class="nav-icon" style="display:none;">🏡</span>
     </div>
     
-    <!-- Tab Cửa Hàng (Giữ icon cũ hoặc thay ảnh) -->
+    <!-- Tab Cửa Hàng -->
     <div class="nav-item" onclick="switchTab('shop', this)">
       <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
       <span class="nav-icon" style="display:none;">🛒</span>
@@ -349,12 +351,14 @@
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
     
-    // DỮ LIỆU
+    // DỮ LIỆU (Mình đã đặt mặc định Level là 1)
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentEggs = parseInt(localStorage.getItem('duckfarm_eggs')) || 0;
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 1;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
-    let upgradeLevel = parseInt(localStorage.getItem('duckfarm_upgrade_level')) || 1;
+    
+    // Sửa lại thành mặc định luôn là 1 nếu chưa có dữ liệu
+    let upgradeLevel = parseInt(localStorage.getItem('duckfarm_upgrade_level')) || 1; 
 
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
@@ -382,6 +386,35 @@
       }
     }
 
+    // HÀM VẼ VỊT LÊN AO
+    function renderDucks() {
+      const pond = document.getElementById('pond-center');
+      
+      // Xóa những con vịt cũ đi để tránh bị trùng lặp
+      const oldDucks = pond.querySelectorAll('.duck-item');
+      oldDucks.forEach(duck => duck.remove());
+
+      // Vẽ số lượng vịt mới dựa vào biến currentDucks
+      for (let i = 0; i < currentDucks; i++) {
+        const duckImg = document.createElement('img');
+        // Link ảnh vịt 3D giống trong cửa hàng
+        duckImg.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
+        duckImg.className = 'duck-item';
+        
+        // Tạo vị trí ngẫu nhiên bằng % để vịt phân bố đều trên mặt nước
+        const randomX = Math.random() * 70 + 15; // Từ 15% đến 85%
+        const randomY = Math.random() * 50 + 30; // Từ 30% đến 80%
+        
+        duckImg.style.left = `${randomX}%`;
+        duckImg.style.top = `${randomY}%`;
+        
+        // Thêm độ trễ animation ngẫu nhiên để vịt nhấp nhô không đều nhau
+        duckImg.style.animationDelay = `${Math.random() * 2}s`;
+        
+        pond.appendChild(duckImg);
+      }
+    }
+
     // HÀM CẬP NHẬT GIAO DIỆN
     function updateUI() {
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
@@ -403,9 +436,12 @@
         document.getElementById('shop-price').innerText = `Giá: ${price.toLocaleString('vi-VN')} 💰`;
         buyBtn.innerHTML = `Mua Vịt (${currentDucks + 1})`;
       }
+
+      // GỌI HÀM VẼ VỊT Ở ĐÂY ĐỂ HIỂN THỊ
+      renderDucks(); 
     }
 
-    // CÁC HÀM XỬ LÝ (GIỮ NGUYÊN LOGIC CŨ)
+    // CÁC HÀM XỬ LÝ
     function calculatePendingEggs() {
       if (currentDucks <= 0) return 0;
       const now = Date.now();
@@ -483,7 +519,7 @@
 
     // KHỞI TẠO
     document.addEventListener("DOMContentLoaded", () => {
-      updateUI();
+      updateUI(); // Sẽ tự động vẽ vịt và cập nhật level 1
     });
   </script>
 </body>
