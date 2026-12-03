@@ -7,7 +7,6 @@
   
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  <!-- Thêm Font chữ đẹp -->
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   
   <title>Nông Trại Vịt</title>
@@ -40,7 +39,6 @@
       display: flex; flex-direction: column;
     }
 
-    /* LỚP NỀN */
     .bg-layer {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
       background-image: url('bg.jpg');
@@ -55,7 +53,6 @@
       pointer-events: none;
     }
 
-    /* KHU VỰC CÁI AO VÀ VỊT */
     .pond-center { 
       position: absolute; top: 45%; left: 50%; width: 250px; height: 180px; 
       transform: translate(-50%, -50%); z-index: 1; transition: opacity 0.3s;
@@ -105,7 +102,6 @@
       box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
     }
 
-    /* NÚT ĐIỂM DANH VÀ CHIA SẺ */
     .top-buttons { display: flex; flex-direction: column; gap: 10px; }
     .checkin-btn, .share-btn {
       border: 3px solid; border-radius: 14px; padding: 8px 12px;
@@ -126,7 +122,6 @@
       100% { transform: scale(1); }
     }
 
-    /* THANH TÀI NGUYÊN */
     .resource-bar { display: flex; gap: 10px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px; }
     .res-pill {
       background: rgba(0,0,0,0.6); color: white; padding: 8px 18px;
@@ -136,7 +131,6 @@
     }
     .res-pill span { color: #fcd34d; }
 
-    /* VÙNG CHỨA CÁC MÀN HÌNH */
     .views-container { flex-grow: 1; position: relative; z-index: 2; overflow: hidden; }
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; align-items: center; }
@@ -172,7 +166,6 @@
       font-size: 15px;
     }
 
-    /* HIỆU ỨNG BAY CHỮ */
     .floating-text {
       position: absolute; color: #fcd34d; font-weight: 900; font-size: 24px;
       text-shadow: 2px 2px 0 #78350f, -1px -1px 0 #78350f, 1px -1px 0 #78350f, -1px 1px 0 #78350f, 1px 1px 0 #78350f;
@@ -214,17 +207,17 @@
       box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
 
-    /* THANH ĐIỀU HƯỚNG 5 TAB (ĐÃ CHỈNH SỬA) */
+    /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
       background: #ffffff; display: flex; justify-content: space-around; align-items: center;
-      padding: 10px 0 5px 0; /* Thêm padding-top để chứa nút giữa */
-      padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));
-      border-top: 4px solid #e5e7eb; z-index: 10; height: 95px; position: relative;
+      padding: 8px 0 4px 0; /* Căn chỉnh lại padding */
+      padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+      border-top: 4px solid #e5e7eb; z-index: 10; height: 85px; position: relative;
       box-shadow: 0 -5px 15px rgba(0,0,0,0.1);
     }
     
     .nav-item {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; cursor: pointer;
       transition: all 0.2s; opacity: 0.7; width: 20%; height: 100%;
     }
     .nav-item.active { opacity: 1; }
@@ -250,21 +243,22 @@
     .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.1); }
     .nav-item.active .nav-text { color: #d97706; font-weight: 900; }
     
-    /* Nút Nâng Cấp Ở Giữa (Đã thu nhỏ lại cho vừa vặn) */
+    /* Nút Nâng Cấp Ở Giữa (Tinh chỉnh khoảng cách) */
     .nav-item.center-btn { 
-      position: relative; top: -15px; /* Nổi lên trên */
+      position: relative; top: -12px; /* Nổi lên trên vừa phải */
+      justify-content: flex-end;
+      padding-bottom: 4px;
     }
     .nav-item.center-btn .nav-img-wrapper {
-      width: 60px; height: 60px; border-radius: 50%; 
+      width: 58px; height: 58px; border-radius: 50%; 
       background: linear-gradient(180deg, #fff 0%, #fef3c7 100%);
       border: 3px solid #d97706; 
       box-shadow: 0 4px 0 #78350f, 0 6px 10px rgba(0,0,0,0.3);
-      margin-bottom: 6px;
+      margin-bottom: 8px; /* Tăng khoảng cách với chữ */
     }
-    .nav-item.center-btn .nav-img { width: 40px; height: 40px; filter: grayscale(0%); }
+    .nav-item.center-btn .nav-img { width: 38px; height: 38px; filter: grayscale(0%); }
     
     .nav-item.center-btn.active .nav-img-wrapper { transform: scale(1.05); }
-    .nav-item.center-btn.active .nav-text { margin-top: 2px; }
     
     .nav-icon { font-size: 24px; margin-bottom: 2px; filter: grayscale(100%); transition: 0.2s; }
     .nav-item.active .nav-icon { filter: grayscale(0%); transform: scale(1.1); }
@@ -397,7 +391,6 @@
 
   <!-- BOTTOM NAVIGATION (5 TABS) -->
   <div class="bottom-nav">
-    <!-- Tab 1 -->
     <div class="nav-item active" onclick="switchTab('farm', this)">
       <div class="nav-img-wrapper">
         <img src="nongtrai.png" class="nav-img" alt="Trang Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -406,7 +399,6 @@
       <span class="nav-text">Trang Trại</span>
     </div>
     
-    <!-- Tab 2 -->
     <div class="nav-item" onclick="switchTab('shop', this)">
       <div class="nav-img-wrapper">
         <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -415,7 +407,6 @@
       <span class="nav-text">Cửa Hàng</span>
     </div>
 
-    <!-- Tab 3 (Center) -->
     <div class="nav-item center-btn" onclick="switchTab('upgrade', this)">
       <div class="nav-img-wrapper">
         <img src="nangcap.png" class="nav-img" alt="Nâng Cấp" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -424,7 +415,6 @@
       <span class="nav-text">Nâng Cấp</span>
     </div>
 
-    <!-- Tab 4 -->
     <div class="nav-item" onclick="switchTab('bank', this)">
       <div class="nav-img-wrapper">
         <img src="nganhang.png" class="nav-img" alt="Ngân Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -433,7 +423,6 @@
       <span class="nav-text">Ngân Hàng</span>
     </div>
 
-    <!-- Tab 5 -->
     <div class="nav-item" onclick="switchTab('invite', this)">
       <div class="nav-img-wrapper">
         <img src="moiban.png" class="nav-img" alt="Mời Bạn" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
