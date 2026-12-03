@@ -53,7 +53,7 @@
       pointer-events: none;
     }
 
-    /* KHU VỰC CÁI AO VÀ VỊT (Giữ nguyên ở giữa) */
+    /* KHU VỰC CÁI AO VÀ VỊT */
     .pond-center { 
       position: absolute; top: 45%; left: 50%; width: 250px; height: 180px; 
       transform: translate(-50%, -50%); z-index: 1; transition: opacity 0.3s;
@@ -96,11 +96,13 @@
     #user-avatar-fallback { font-size: 20px; color: #78350f; font-weight: 900; display: block; }
     .info { display: flex; flex-direction: column; overflow: hidden; }
     .name { color: #451a03; font-size: 14px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px; text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
+    
     .currencies { display: flex; gap: 4px; flex-wrap: wrap; }
+    /* ĐÃ LÀM RÕ XU */
     .money-pill {
-      background: #451a03; color: #fcd34d; border-radius: 20px; padding: 2px 8px;
-      font-size: 11px; font-weight: 900; display: flex; align-items: center; gap: 4px;
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+      background: #451a03; color: #fcd34d; border-radius: 20px; padding: 4px 12px;
+      font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); border: 1px solid #f59e0b;
     }
 
     .top-buttons { display: flex; flex-direction: column; gap: 10px; }
@@ -123,25 +125,27 @@
       100% { transform: scale(1); }
     }
 
-    .resource-bar { display: flex; gap: 10px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px; }
+    /* ĐÃ LÀM RÕ TRỨNG VÀ LÚA */
+    .resource-bar { display: flex; gap: 15px; justify-content: center; width: 100%; z-index: 5; margin-top: -5px; }
     .res-pill {
-      background: rgba(0,0,0,0.6); color: white; padding: 8px 18px;
-      border-radius: 25px; font-weight: 900; font-size: 15px;
-      display: flex; align-items: center; gap: 6px; border: 2px solid rgba(255,255,255,0.4); backdrop-filter: blur(8px);
-      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+      background: rgba(0,0,0,0.8); color: white; padding: 8px 20px;
+      border-radius: 25px; font-weight: 900; font-size: 16px;
+      display: flex; align-items: center; gap: 8px; border: 2px solid #fcd34d; backdrop-filter: blur(8px);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.4);
     }
-    .res-pill span { color: #fcd34d; }
+    .res-pill span { color: #fcd34d; font-size: 18px; text-shadow: 1px 1px 2px #000; }
+    .res-pill img { width: 24px; height: 24px; }
 
     .views-container { flex-grow: 1; position: relative; z-index: 2; overflow: hidden; }
     .view { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* ĐÃ CHỈNH SỬA: Đẩy nội dung Tab Trang Trại sang bên phải */
+    /* ĐÃ ĐẨY CỤM NÚT LÊN CAO HƠN */
     #view-farm { 
       justify-content: flex-end; 
-      align-items: flex-end; /* Căn phải */
-      padding-right: 15px; /* Cách lề phải 1 khoảng */
-      padding-bottom: 25px; 
+      align-items: flex-end; 
+      padding-right: 20px; 
+      padding-bottom: 50px; /* Tăng khoảng cách với Bottom Nav để đẩy nút lên */
     }
     
     .stats-bar {
@@ -151,9 +155,10 @@
     }
     .stats-bar .divider { color: #d97706; font-weight: 900; }
     
+    /* ĐÃ THU NHỎ NÚT THU HOẠCH VÀ CHO ĂN */
     .action-btn-main {
-      border-radius: 50px; padding: 14px 30px; border: 3px solid;
-      color: white; font-weight: 900; font-size: 18px; width: fit-content; min-width: 220px;
+      border-radius: 50px; padding: 10px 20px; border: 3px solid;
+      color: white; font-weight: 900; font-size: 16px; width: fit-content; min-width: 180px;
       cursor: pointer; transition: all 0.1s; text-align: center; text-transform: uppercase;
       display: flex; justify-content: center; align-items: center; gap: 8px;
     }
@@ -163,14 +168,14 @@
       background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
       border-color: var(--primary-shadow);
       box-shadow: 0 5px 0 var(--primary-shadow), 0 8px 15px rgba(0,0,0,0.4);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     
     .feed-btn {
       background: linear-gradient(180deg, var(--secondary) 0%, var(--secondary-dark) 100%);
       border-color: var(--secondary-shadow);
       box-shadow: 0 5px 0 var(--secondary-shadow), 0 8px 15px rgba(0,0,0,0.4);
-      font-size: 15px;
+      font-size: 14px;
     }
 
     .floating-text {
@@ -214,7 +219,7 @@
       box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
 
-    /* THANH ĐIỀU HƯỚNG 5 TAB (ĐÃ ĐỔI VỊ TRÍ) */
+    /* THANH ĐIỀU HƯỚNG 5 TAB */
     .bottom-nav {
       background: #ffffff; display: flex; justify-content: space-around; align-items: center;
       padding: 8px 0 4px 0;
@@ -248,7 +253,7 @@
     .nav-item.active .nav-img { filter: grayscale(0%); transform: scale(1.1); }
     .nav-item.active .nav-text { color: #d97706; font-weight: 900; }
     
-    /* Nút ở Giữa (Bây giờ là Nông Trại) */
+    /* Nút ở Giữa (Trang Trại) */
     .nav-item.center-btn { 
       position: relative; top: -12px; 
       justify-content: flex-end;
@@ -301,7 +306,7 @@
     </div>
   </div>
 
-  <!-- THANH TÀI NGUYÊN -->
+  <!-- THANH TÀI NGUYÊN (ĐÃ LÀM RÕ) -->
   <div class="resource-bar" id="resource-bar">
     <div class="res-pill">🥚 <span id="top-eggs-val">0</span></div>
     <div class="res-pill">🌾 <span id="top-feeds-val">0</span></div>
@@ -316,7 +321,7 @@
   <!-- VÙNG CHỨA CÁC MÀN HÌNH -->
   <div class="views-container">
     
-    <!-- TAB 1: TRANG TRẠI (Đã đẩy sang phải) -->
+    <!-- TAB 1: TRANG TRẠI -->
     <div class="view active" id="view-farm">
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 0</span>
@@ -328,8 +333,9 @@
         Thu Hoạch
       </div>
       
+      <!-- ĐÃ BỎ ICON XE/TV -->
       <div class="action-btn-main feed-btn" id="feed-btn" onclick="handleFeedClick()">
-        📺 Nhận Thức Ăn
+        Nhận Thức Ăn
       </div>
     </div>
 
@@ -351,7 +357,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: NÂNG CẤP (Chuyển sang vị trí thứ 2 dưới đáy) -->
+    <!-- TAB 3: NÂNG CẤP -->
     <div class="view" id="view-upgrade">
       <div class="tab-content">
         <div class="shop-card">
@@ -394,9 +400,8 @@
 
   </div>
 
-  <!-- BOTTOM NAVIGATION (ĐÃ ĐỔI VỊ TRÍ: NÂNG CẤP - SHOP - TRANG TRẠI (GIỮA) - BANK - INVITE) -->
+  <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
-    <!-- Tab Nâng Cấp (Giờ ở ngoài cùng bên trái) -->
     <div class="nav-item" onclick="switchTab('upgrade', this)">
       <div class="nav-img-wrapper">
         <img src="nangcap.png" class="nav-img" alt="Nâng Cấp" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -405,7 +410,6 @@
       <span class="nav-text">Nâng Cấp</span>
     </div>
 
-    <!-- Tab Cửa Hàng -->
     <div class="nav-item" onclick="switchTab('shop', this)">
       <div class="nav-img-wrapper">
         <img src="cuahang.png" class="nav-img" alt="Cửa Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -414,7 +418,6 @@
       <span class="nav-text">Cửa Hàng</span>
     </div>
 
-    <!-- Tab Trang Trại (Nút ở giữa, Nổi bật) -->
     <div class="nav-item center-btn active" onclick="switchTab('farm', this)">
       <div class="nav-img-wrapper">
         <img src="nongtrai.png" class="nav-img" alt="Trang Trại" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -423,7 +426,6 @@
       <span class="nav-text">Trang Trại</span>
     </div>
 
-    <!-- Tab Ngân Hàng -->
     <div class="nav-item" onclick="switchTab('bank', this)">
       <div class="nav-img-wrapper">
         <img src="nganhang.png" class="nav-img" alt="Ngân Hàng" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -432,7 +434,6 @@
       <span class="nav-text">Ngân Hàng</span>
     </div>
 
-    <!-- Tab Mời Bạn -->
     <div class="nav-item" onclick="switchTab('invite', this)">
       <div class="nav-img-wrapper">
         <img src="moiban.png" class="nav-img" alt="Mời Bạn" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
@@ -449,7 +450,6 @@
       try { tg.setHeaderColor('#87CEEB'); tg.setBackgroundColor('#87CEEB'); } catch (e) {}
     }
 
-    // DOM Elements
     const checkinBtn = document.getElementById('checkin-btn');
     const checkinText = document.getElementById('checkin-text');
     const coinsDisplay = document.getElementById('coins');
@@ -458,7 +458,6 @@
     const feedBtn = document.getElementById('feed-btn');
     const pondCenter = document.getElementById('pond-center');
     
-    // DỮ LIỆU
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentEggs = parseInt(localStorage.getItem('duckfarm_eggs')) || 0;
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 1;
@@ -470,19 +469,16 @@
     const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 100;
 
-    // BIẾN QUẢNG CÁO
     const ADSGRAM_BLOCK_ID = "63274"; 
     let AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
     let adsDisabledDueToError = false; 
 
-    // HÀM TẠO HIỆU ỨNG BAY CHỮ
     function showFloatingText(text, element) {
       const rect = element.getBoundingClientRect();
       const el = document.createElement('div');
       el.className = 'floating-text';
       el.innerText = text;
       
-      // Vì nút nằm bên phải nên chữ bay lên sẽ canh giữa nút
       el.style.left = `${rect.left + rect.width / 2 - 30}px`;
       el.style.top = `${rect.top - 20}px`;
       
@@ -490,7 +486,6 @@
       setTimeout(() => el.remove(), 1000);
     }
 
-    // HÀM LẤY THÔNG TIN NGƯỜI DÙNG TELEGRAM
     function initUserInfo() {
       if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
         const user = tg.initDataUnsafe.user;
@@ -511,7 +506,6 @@
       }
     }
 
-    // HÀM CHUYỂN TAB
     function switchTab(tabId, element) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -530,7 +524,6 @@
       }
     }
 
-    // HÀM VẼ VỊT
     function renderDucks() {
       const pond = document.getElementById('pond-center');
       const oldDucks = pond.querySelectorAll('.duck-item');
@@ -552,7 +545,6 @@
       }
     }
 
-    // HÀM CẬP NHẬT GIAO DIỆN
     function updateUI() {
       coinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
       if (bankCoinsDisplay) bankCoinsDisplay.innerText = currentCoins.toLocaleString('vi-VN');
@@ -566,7 +558,7 @@
       if (currentFeeds > 0) {
         feedBtn.innerHTML = `🌾 Cho Ăn (Có ${currentFeeds})`;
       } else {
-        feedBtn.innerHTML = `📺 Nhận Thức Ăn`;
+        feedBtn.innerHTML = `Nhận Thức Ăn`; /* Đã bỏ icon */
       }
 
       const buyBtn = document.getElementById('buy-btn');
@@ -584,7 +576,6 @@
       renderDucks(); 
     }
 
-    // === XỬ LÝ NÚT THU HOẠCH ===
     function handleCollect() {
       const pending = calculatePendingEggs();
       if (pending > 0) {
@@ -599,7 +590,6 @@
       }
     }
 
-    // === XỬ LÝ NÚT CHO ĂN ===
     function handleFeedClick() {
       if (currentFeeds > 0) {
         currentFeeds--;
@@ -641,7 +631,6 @@
       else tg?.showAlert('Đã nhận 1 🌾 Thức Ăn (Bỏ qua quảng cáo do lỗi)!');
     }
 
-    // === XỬ LÝ ĐIỂM DANH ===
     function handleCheckin() {
       const today = new Date().toISOString().split('T')[0];
       const lastCheckin = localStorage.getItem('duckfarm_last_checkin');
@@ -699,7 +688,6 @@
       }
     }
 
-    // XỬ LÝ BÁN TRỨNG
     function sellAllEggs() {
       if (currentEggs <= 0) {
         tg?.showAlert('Bạn không có trứng nào để bán!');
@@ -717,7 +705,6 @@
       tg?.showAlert(`Đã bán ${soldEggs} trứng và nhận được ${moneyEarned.toLocaleString('vi-VN')} Xu!`);
     }
 
-    // CÁC HÀM XỬ LÝ KHÁC
     function calculatePendingEggs() {
       if (currentDucks <= 0) return 0;
       const now = Date.now();
@@ -778,7 +765,6 @@
       else window.open(shareUrl, '_blank');
     }
 
-    // KHỞI TẠO KHI TẢI TRANG
     document.addEventListener("DOMContentLoaded", () => {
       initUserInfo(); 
       updateUI(); 
