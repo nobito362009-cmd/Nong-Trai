@@ -67,12 +67,13 @@
     /* BÁC NÔNG DÂN */
     .farmer-container {
       position: absolute; 
-      top: 60%; /* Đứng ở bờ cỏ bên trái */
-      left: 28%; 
-      width: 80px; 
+      top: 62%; /* Hạ xuống thấp hơn chút để đứng trên bờ cỏ */
+      left: 15%; /* Dời sang trái để không đè lên vịt */
+      width: 85px; 
       z-index: 2;
       transition: opacity 0.3s;
       animation: feedDucks 1.5s ease-in-out infinite alternate;
+      pointer-events: none; /* Không cản trở việc bấm nút */
     }
     .farmer-img {
       width: 100%; height: auto;
@@ -245,10 +246,10 @@
     </div>
   </div>
 
-  <!-- BÁC NÔNG DÂN ĐỨNG TRÊN BỜ -->
+  <!-- BÁC NÔNG DÂN (Đã sửa link ảnh) -->
   <div class="farmer-container" id="farmer">
-    <!-- Sử dụng icon 3D của Microsoft -->
-    <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Man%20farmer/3D/man_farmer_3d.png" class="farmer-img" alt="Nông dân">
+    <!-- Link ảnh 3D Farmer chuẩn từ Icons8 -->
+    <img src="https://img.icons8.com/3d-fluency/512/farmer.png" class="farmer-img" alt="Nông dân">
   </div>
 
   <!-- CON VỊT VÀ CÁI AO -->
@@ -338,7 +339,7 @@
     const buyBtn = document.getElementById('buy-btn');
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
-    const farmer = document.getElementById('farmer'); // Lấy element Bác nông dân
+    const farmer = document.getElementById('farmer'); 
     const eggRateText = document.getElementById('egg-rate-text');
     const shopPriceText = document.getElementById('shop-price');
     const duckCountText = document.getElementById('duck-count-text');
@@ -390,7 +391,6 @@
       document.getElementById('view-' + tabId).classList.add('active');
       element.classList.add('active');
 
-      // Ẩn/hiện ao vịt và bác nông dân
       if (tabId === 'farm') {
         pondCenter.style.opacity = '1';
         pondCenter.style.zIndex = '1';
