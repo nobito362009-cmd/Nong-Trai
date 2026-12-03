@@ -130,9 +130,11 @@
       background: rgba(0,0,0,0.6); color: white; padding: 8px 15px;
       border-radius: 15px; font-weight: 700; font-size: 12px; margin-bottom: 15px;
       border: 2px solid white; backdrop-filter: blur(5px);
-      display: flex; gap: 10px; align-items: center;
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center;
     }
     .stats-bar .divider { opacity: 0.5; }
+    .boost-text { color: #fcd34d; font-weight: 900; animation: flash 1s infinite alternate; }
+    @keyframes flash { 0% { opacity: 0.7; } 100% { opacity: 1; } }
     
     .collect-btn {
       background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
@@ -158,13 +160,14 @@
     .action-btn {
       border: 3px solid; border-radius: 15px; padding: 10px 15px;
       color: white; font-weight: 900; font-size: 14px; width: 100%;
-      cursor: pointer; transition: all 0.1s;
+      cursor: pointer; transition: all 0.1s; margin-bottom: 8px;
     }
     .action-btn:active { transform: translateY(4px); box-shadow: none; }
     
     .buy-btn { background: linear-gradient(180deg, #10b981 0%, #059669 100%); border-color: #064e3b; box-shadow: 0 4px 0 #022c22; }
     .buy-btn.maxed { background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%); border-color: #374151; box-shadow: 0 4px 0 #1f2937; cursor: default; }
     .sell-btn { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); border-color: #78350f; box-shadow: 0 4px 0 #451a03; }
+    .produce-btn { background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%); border-color: #4c1d95; box-shadow: 0 4px 0 #2e1065; }
 
     /* CSS RIÊNG CHO NHÀ KHO */
     .inventory-row {
@@ -174,6 +177,10 @@
     }
     .inventory-row span:first-child { display: flex; align-items: center; gap: 8px; }
     .inventory-row img { width: 30px; height: 30px; object-fit: contain; }
+    
+    .feed-inventory-row {
+      background: #ecfdf5; border-color: #10b981; color: #065f46;
+    }
 
     /* THANH ĐIỀU HƯỚNG DƯỚI CÙNG (BOTTOM NAV) */
     .bottom-nav {
@@ -240,6 +247,7 @@
         <span id="duck-count-text">🦆 Vịt: 0</span>
         <span class="divider">|</span>
         <span id="egg-rate-text">Tốc độ: 0 trứng / giờ</span>
+        <span id="boost-timer" class="boost-text" style="display:none; width: 100%; text-align: center; margin-top: 5px;"></span>
       </div>
       
       <div class="collect-btn" id="collect-btn">Thu Hoạch</div>
@@ -248,6 +256,7 @@
     <!-- TAB 2: NHÀ KHO -->
     <div class="view" id="view-inventory">
       <div class="tab-content">
+        <!-- Nhà Kho Cơ Bản -->
         <div class="shop-card">
           <div class="shop-title">📦 Nhà Kho Của Bạn</div>
           
@@ -261,7 +270,22 @@
             <span id="inventory-ducks">0</span>
           </div>
 
-          <div class="action-btn sell-btn" id="sell-btn-inventory" style="margin-top: 15px;">Bán Toàn Bộ Trứng</div>
+          <div class="action-btn sell-btn" id="sell-btn-inventory" style="margin-top: 10px;">Bán Toàn Bộ Trứng</div>
+        </div>
+
+        <!-- Xưởng Sản Xuất Cám (MỚI) -->
+        <div class="shop-card">
+          <div class="shop-title">🏭 Xưởng Sản Xuất Cám</div>
+          
+          <div class="inventory-row feed-inventory-row">
+            <span>🌾 Bao Cám</span>
+            <span id="inventory-feeds">0</span>
+          </div>
+          
+          <div class="shop-price" style="font-size: 13px; color: #065f46; margin-bottom: 10px;">Cho ăn: Tăng x2 tốc độ đẻ trong 1 giờ</div>
+
+          <div class="action-btn produce-btn" id="produce-feed-btn">Sản Xuất (500 💰)</div>
+          <div class="action-btn buy-btn" id="use-feed-btn">Cho Vịt Ăn</div>
         </div>
       </div>
     </div>
@@ -314,18 +338,26 @@
     const collectBtn = document.getElementById('collect-btn');
     const pondCenter = document.getElementById('pond-center');
     const eggRateText = document.getElementById('egg-rate-text');
+    const boostTimer = document.getElementById('boost-timer');
     const shopPriceText = document.getElementById('shop-price');
     const duckCountText = document.getElementById('duck-count-text');
     
     const invEggs = document.getElementById('inventory-eggs');
     const invDucks = document.getElementById('inventory-ducks');
+    const invFeeds = document.getElementById('inventory-feeds');
     const sellBtnInv = document.getElementById('sell-btn-inventory');
+    const produceFeedBtn = document.getElementById('produce-feed-btn');
+    const useFeedBtn = document.getElementById('use-feed-btn');
 
     // DỮ LIỆU
     const isNewPlayer = localStorage.getItem('duckfarm_ducks') === null;
     let currentCoins = parseInt(localStorage.getItem('duckfarm_coins')) || 0;
     let currentEggs = parseInt(localStorage.getItem('duckfarm_eggs')) || 0;
     let currentDucks = parseInt(localStorage.getItem('duckfarm_ducks')) || 0;
+    let currentFeeds = parseInt(localStorage.getItem('duckfarm_feeds')) || 0;
+    
+    // Thời gian (timestamp) kết thúc buff cám
+    let feedBoostEndTime = parseInt(localStorage.getItem('duckfarm_feed_boost_end')) || 0;
     let lastEggTime = parseInt(localStorage.getItem('duckfarm_last_egg_time')) || Date.now();
 
     // QUÀ TÂN THỦ 112.000 XU
@@ -354,8 +386,9 @@
     }
 
     const DUCK_PRICES = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
-    const EGGS_PER_HOUR_PER_DUCK = 25; 
+    const BASE_EGGS_PER_HOUR = 25; 
     const EGG_SELL_PRICE = 50; 
+    const FEED_PRODUCE_COST = 500; 
 
     function switchTab(tabId, element) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -398,8 +431,16 @@
       eggsDisplay.innerText = currentEggs.toLocaleString('vi-VN');
       
       duckCountText.innerText = `🦆 Vịt: ${currentDucks}`;
-      const rate = currentDucks * EGGS_PER_HOUR_PER_DUCK;
-      eggRateText.innerText = `Tốc độ: ${rate} trứng / giờ`;
+      
+      // Cập nhật tốc độ đẻ trứng (có tính buff)
+      const isBoosted = Date.now() < feedBoostEndTime;
+      const currentRate = currentDucks * BASE_EGGS_PER_HOUR * (isBoosted ? 2 : 1);
+      
+      if (isBoosted) {
+        eggRateText.innerHTML = `Tốc độ: <span style="color:#fcd34d">${currentRate} trứng / giờ (x2)</span>`;
+      } else {
+        eggRateText.innerText = `Tốc độ: ${currentRate} trứng / giờ`;
+      }
 
       if (currentDucks >= 10) {
         shopPriceText.innerText = `Đã đạt giới hạn`;
@@ -414,10 +455,12 @@
 
       invEggs.innerText = currentEggs.toLocaleString('vi-VN');
       invDucks.innerText = currentDucks;
+      invFeeds.innerText = currentFeeds;
       
       renderDucks();
     }
 
+    // TÍNH TOÁN TRỨNG (CÓ TÍNH CẢ THỜI GIAN BUFF)
     function calculatePendingEggs() {
       if (currentDucks <= 0) return 0;
       const now = Date.now();
@@ -426,10 +469,28 @@
       const maxOffline = 24 * 3600 * 1000; 
       if (timeDiff > maxOffline) timeDiff = maxOffline;
       
-      const ratePerHour = currentDucks * EGGS_PER_HOUR_PER_DUCK;
-      const msPerEgg = 3600000 / ratePerHour; 
+      // 1. Tính thời gian được buff (nếu có)
+      let boostedTime = 0;
+      if (feedBoostEndTime > lastEggTime) {
+         // Thời gian buff thực tế nằm trong khoảng [lastEggTime, now]
+         boostedTime = Math.min(now, feedBoostEndTime) - lastEggTime;
+         if (boostedTime < 0) boostedTime = 0;
+      }
       
-      return Math.floor(timeDiff / msPerEgg);
+      // 2. Thời gian đẻ bình thường
+      let normalTime = timeDiff - boostedTime;
+      if (normalTime < 0) normalTime = 0;
+
+      const normalRate = currentDucks * BASE_EGGS_PER_HOUR;
+      const boostedRate = normalRate * 2;
+      
+      const msPerEggNormal = 3600000 / normalRate;
+      const msPerEggBoosted = 3600000 / boostedRate;
+      
+      const eggsFromNormal = Math.floor(normalTime / msPerEggNormal);
+      const eggsFromBoosted = Math.floor(boostedTime / msPerEggBoosted);
+      
+      return eggsFromNormal + eggsFromBoosted;
     }
 
     function flushPendingEggs() {
@@ -443,12 +504,25 @@
       updateUI();
     }
 
+    // VÒNG LẶP CẬP NHẬT MỖI GIÂY
     setInterval(() => {
       const pending = calculatePendingEggs();
       if (pending > 0) {
         collectBtn.innerHTML = `Thu Hoạch (${pending} 🥚)`;
       } else {
         collectBtn.innerHTML = `Đang đẻ trứng...`;
+      }
+
+      // Hiển thị đếm ngược thời gian buff
+      const now = Date.now();
+      if (now < feedBoostEndTime) {
+        const timeLeft = Math.ceil((feedBoostEndTime - now) / 1000);
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        boostTimer.style.display = 'block';
+        boostTimer.innerText = `🚀 Đang Buff: ${m}p ${s < 10 ? '0' : ''}${s}s`;
+      } else {
+        boostTimer.style.display = 'none';
       }
     }, 1000);
 
@@ -528,9 +602,8 @@
         currentEggs += pending;
         localStorage.setItem('duckfarm_eggs', currentEggs);
         
-        const ratePerHour = currentDucks * EGGS_PER_HOUR_PER_DUCK;
-        const msPerEgg = 3600000 / ratePerHour;
-        lastEggTime = lastEggTime + (pending * msPerEgg);
+        // Reset mốc thời gian
+        lastEggTime = Date.now();
         localStorage.setItem('duckfarm_last_egg_time', lastEggTime);
         
         updateUI();
@@ -588,6 +661,49 @@
     }
 
     sellBtnInv.addEventListener('click', sellEggsAction);
+
+    // XỬ LÝ SẢN XUẤT CÁM
+    produceFeedBtn.addEventListener('click', () => {
+      if (currentCoins >= FEED_PRODUCE_COST) {
+        currentCoins -= FEED_PRODUCE_COST;
+        currentFeeds += 1;
+        
+        localStorage.setItem('duckfarm_coins', currentCoins);
+        localStorage.setItem('duckfarm_feeds', currentFeeds);
+        
+        updateUI();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        if (tg?.showAlert) tg.showAlert('Sản xuất thành công 1 Bao Cám! 🌾');
+      } else {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        if (tg?.showAlert) tg.showAlert(`Không đủ Xu! Cần ${FEED_PRODUCE_COST} Xu để sản xuất cám.`);
+      }
+    });
+
+    // XỬ LÝ CHO VỊT ĂN
+    useFeedBtn.addEventListener('click', () => {
+      if (currentFeeds > 0) {
+        // Chốt sổ trứng trước khi đổi tốc độ
+        flushPendingEggs(); 
+        
+        currentFeeds -= 1;
+        // Cộng thêm 1 giờ (3600000 ms) vào thời gian buff
+        // Nếu đang buff thì cộng dồn, nếu không thì bắt đầu từ bây giờ
+        const now = Date.now();
+        const baseTime = Math.max(now, feedBoostEndTime);
+        feedBoostEndTime = baseTime + 3600000; 
+
+        localStorage.setItem('duckfarm_feeds', currentFeeds);
+        localStorage.setItem('duckfarm_feed_boost_end', feedBoostEndTime);
+        
+        updateUI();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        if (tg?.showAlert) tg.showAlert('Đã cho vịt ăn! Tốc độ đẻ trứng tăng x2 trong 1 giờ 🚀');
+      } else {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        if (tg?.showAlert) tg.showAlert('Bạn đã hết cám! Vui lòng sản xuất thêm.');
+      }
+    });
 
     document.getElementById('share-btn').addEventListener('click', () => {
       const botLink = 'https://t.me/nongtravit_game_bot/Play';
