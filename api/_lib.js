@@ -29,7 +29,6 @@ export function verifyTelegramInitData(initData, botToken) {
   return { valid: true, user };
 }
 
-// Lấy user theo Schema MỚI CỦA BẠN (bảng users, cột coins, feeds, ducks)
 export async function getUserFromRequest(req) {
   const initData = req.headers['x-telegram-init-data'] || req.headers['authorization']?.replace('tma ', '');
   const botToken = process.env.BOT_TOKEN;
@@ -37,12 +36,9 @@ export async function getUserFromRequest(req) {
   if (!auth.valid) throw new Error(auth.error || 'Unauthorized');
 
   const tgIdStr = auth.user.id.toString();
-  
-  // Tìm user trong bảng 'users'
   let userRes = await pool.query('SELECT * FROM users WHERE id = $1', [tgIdStr]);
   let user = userRes.rows[0];
 
-  // Nếu chưa có thì tạo mới
   if (!user) {
     const insertRes = await pool.query(
       `INSERT INTO users (id, username) VALUES ($1, $2) RETURNING *`,
@@ -50,37 +46,21 @@ export async function getUserFromRequest(req) {
     );
     user = insertRes.rows[0];
   }
-
   return user;
 }
 
-// Tính toán trứng dựa trên số lượng vịt (cột ducks)
-export async function buildState(user) {
-  // Vì schema của bạn dùng cột last_feed_collect_at, ta tính thời gian trôi qua
-  const now = Date.now();
-  const lastCollect = parseInt(user.last_feed_collect_at, 10) || now;
-  const elapsedMinutes = (now - lastCollect) / 60000;
-  
-  // Giả sử mỗi con vịt đẻ 1 trứng / phút
-  const gained = Math.floor(elapsedMinutes * user.ducks);
-  const newEggs = Math.min(500, user.eggs + gained); // Giới hạn kho 500 trứng
-
-  if (newEggs > user.eggs) {
-    await pool.query('UPDATE users SET eggs = $1, last_feed_collect_at = $2 WHERE id = $3', 
-      [newEggs, now, user.id]);
-    user.eggs = newEggs;
-  }
-
-  const canCheckin = !user.last_checkin || new Date(user.last_checkin).toDateString() !== new Date().toDateString();
-
+// Hàm chuyển đổi dữ liệu từ Database sang cấu trúc Frontend cần
+export function buildState(user) {
   return {
-    xu: Number(user.coins), // Đổi tên coins thành xu cho Frontend dễ hiểu
+    xu: Number(user.coins),
     eggs: user.eggs,
-    rice: user.feeds,       // Đổi tên feeds thành rice (lúa)
-    ducks: user.ducks,      
-    storageCap: 500,        // Tạm fix cứng, hoặc tính theo egg_storage_level
-    eggRate: user.ducks,    
-    canCheckin: canCheckin,
-    checkinStreak: 1
+    feeds: user.feeds,
+    ducks: user.ducks,
+    eat_start_time: Number(user.eat_start_time),
+    egg_storage_level: user.egg_storage_level,
+    feed_storage_level: user.feed_storage_level,
+    rice_field_level: user.rice_field_level,
+    last_feed_collect_at: Number(user.last_feed_collect_at),
+    last_checkin: user.last_checkin
   };
 }
