@@ -1,1 +1,9 @@
-
+{
+  "name": "nong-trai",
+  "version": "1.0.0",
+  "description": "Telegram Mini App Nong Trai",
+  "type": "module",
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}
