@@ -69,16 +69,14 @@
 </head>
 <body>
 
-  <!-- MÀN HÌNH ĐĂNG NHẬP -->
   <div id="login-screen">
     <div class="login-box">
       <h2>🔒 Quản Trị Viên</h2>
       <input type="password" id="admin-pass" placeholder="Nhập mật khẩu..." onkeypress="if(event.key === 'Enter') login()">
-      <button class="btn-login" onclick="login()">Đăng Nhập</button>
+      <button class="btn-login" id="btn-login" onclick="login()">Đăng Nhập</button>
     </div>
   </div>
 
-  <!-- GIAO DIỆN ADMIN -->
   <div id="admin-panel">
     <div class="header">
       <h1>📋 Duyệt Rút Tiền</h1>
@@ -99,8 +97,6 @@
   </div>
 
   <script>
-    // Lưu ý: Để bảo mật tuyệt đối, nên dùng Supabase Auth + RLS hoặc Edge Function thay vì mật khẩu phía client
-    const ADMIN_PASSWORD = "admin123";
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let currentFilter = 'pending';
 
@@ -119,24 +115,37 @@
       loadRequests();
     }
 
-    function login() {
+    async function login() {
       const pass = document.getElementById('admin-pass').value;
-      if (pass === ADMIN_PASSWORD) {
-        sessionStorage.setItem('admin_logged_in', 'true');
-        showPanel();
-      } else {
-        alert('❌ Sai mật khẩu!');
+      if (!pass) return alert('Vui lòng nhập mật khẩu!');
+
+      const btn = document.getElementById('btn-login');
+      btn.disabled = true;
+      btn.innerText = 'Đang kiểm tra...';
+
+      const { data, error } = await _supabase.functions.invoke('withdraw-handler', {
+        body: { action: 'verify_admin', password: pass }
+      });
+
+      btn.disabled = false;
+      btn.innerText = 'Đăng Nhập';
+
+      if (error || !data?.ok) {
+        return alert('❌ Sai mật khẩu!');
       }
+
+      sessionStorage.setItem('admin_pass', pass);
+      showPanel();
     }
 
     function logout() {
-      sessionStorage.removeItem('admin_logged_in');
+      sessionStorage.removeItem('admin_pass');
       document.getElementById('admin-pass').value = '';
       document.getElementById('admin-panel').style.display = 'none';
       document.getElementById('login-screen').style.display = 'flex';
     }
 
-    if (sessionStorage.getItem('admin_logged_in') === 'true') {
+    if (sessionStorage.getItem('admin_pass')) {
       showPanel();
     }
 
@@ -155,8 +164,7 @@
       if (currentFilter !== 'all') {
         query = query.eq('status', currentFilter);
       }
-      const orderAsc = currentFilter === 'pending';
-      const { data, error } = await query.order('created_at', { ascending: orderAsc });
+      const { data, error } = await query.order('created_at', { ascending: currentFilter === 'pending' });
 
       if (error) {
         container.innerHTML = `<p style="color:red; text-align:center;">Lỗi: ${escapeHtml(error.message)}</p>`;
@@ -179,8 +187,7 @@
         const date = new Date(req.created_at).toLocaleString('vi-VN');
         const div = document.createElement('div');
         div.className = `request-card status-${escapeHtml(req.status)}`;
-
-        const infoHtml = `
+        div.innerHTML = `
           <div class="req-info">
             <p>👤 <strong>${escapeHtml(req.username)}</strong> (ID: ${escapeHtml(req.tg_id)})</p>
             <p>💳 Phương thức: <strong>${escapeHtml(req.method)}</strong></p>
@@ -191,7 +198,6 @@
             ${badgeMap[req.status] || ''}
           </div>
         `;
-        div.innerHTML = infoHtml;
 
         if (req.status === 'pending') {
           const actions = document.createElement('div');
@@ -200,12 +206,12 @@
           const btnApprove = document.createElement('button');
           btnApprove.className = 'btn-approve';
           btnApprove.textContent = '✅ Duyệt';
-          btnApprove.onclick = () => approveRequest(req.id, actions);
+          btnApprove.onclick = () => handleAdminAction('approve', req.id, actions);
 
           const btnReject = document.createElement('button');
           btnReject.className = 'btn-reject';
           btnReject.textContent = '❌ Từ chối';
-          btnReject.onclick = () => rejectRequest(req.id, req.tg_id, Number(req.amount_xu || 0), actions);
+          btnReject.onclick = () => handleAdminAction('reject', req.id, actions);
 
           actions.appendChild(btnApprove);
           actions.appendChild(btnReject);
@@ -216,95 +222,31 @@
       });
     }
 
-    function setButtonsDisabled(actionsEl, disabled) {
-      if (!actionsEl) return;
-      actionsEl.querySelectorAll('button').forEach(b => b.disabled = disabled);
-    }
+    async function handleAdminAction(action, reqId, actionsEl) {
+      const confirmMsg = action === 'approve'
+        ? 'Xác nhận ĐÃ CHUYỂN KHOẢN cho người chơi này?'
+        : 'Từ chối yêu cầu này và HOÀN LẠI XU cho người chơi?';
+      if (!confirm(confirmMsg)) return;
 
-    async function approveRequest(reqId, actionsEl) {
-      if (!confirm('Xác nhận ĐÃ CHUYỂN KHOẢN cho người chơi này?')) return;
-      setButtonsDisabled(actionsEl, true);
+      actionsEl.querySelectorAll('button').forEach(b => b.disabled = true);
 
-      try {
-        const { data, error } = await _supabase
-          .from('withdraw_requests')
-          .update({ status: 'success' })
-          .eq('id', reqId)
-          .eq('status', 'pending')
-          .select();
-
-        if (error) {
-          alert('Lỗi khi duyệt: ' + error.message);
-          setButtonsDisabled(actionsEl, false);
-          return;
+      const { data, error } = await _supabase.functions.invoke('withdraw-handler', {
+        body: {
+          action: action,
+          req_id: reqId,
+          password: sessionStorage.getItem('admin_pass')
         }
-        if (!data || data.length === 0) {
-          alert('Đơn này đã được xử lý trước đó!');
-          loadRequests();
-          return;
-        }
+      });
 
-        alert('Đã duyệt thành công!');
-        loadRequests();
-      } catch (err) {
-        alert('Lỗi kết nối: ' + err.message);
-        setButtonsDisabled(actionsEl, false);
+      if (error || !data?.ok) {
+        alert('Lỗi: ' + (data?.error || error?.message || 'Không thực hiện được'));
+        actionsEl.querySelectorAll('button').forEach(b => b.disabled = false);
+        if (error?.status === 401) logout();
+        return;
       }
-    }
 
-    async function rejectRequest(reqId, tgId, amountXu, actionsEl) {
-      if (!confirm('Từ chối yêu cầu này và HOÀN LẠI XU cho người chơi?')) return;
-      setButtonsDisabled(actionsEl, true);
-
-      try {
-        // Chỉ chuyển sang rejected nếu đơn đang là pending (tránh hoàn xu 2 lần)
-        const { data: updatedReq, error: reqError } = await _supabase
-          .from('withdraw_requests')
-          .update({ status: 'rejected' })
-          .eq('id', reqId)
-          .eq('status', 'pending')
-          .select();
-
-        if (reqError) {
-          alert('Lỗi khi cập nhật đơn: ' + reqError.message);
-          setButtonsDisabled(actionsEl, false);
-          return;
-        }
-        if (!updatedReq || updatedReq.length === 0) {
-          alert('Đơn này đã được xử lý trước đó!');
-          loadRequests();
-          return;
-        }
-
-        const { data: userData, error: userErr } = await _supabase
-          .from('users')
-          .select('coins')
-          .eq('id', tgId)
-          .single();
-
-        if (userErr || !userData) {
-          alert('Đã từ chối đơn nhưng không tìm thấy người chơi để hoàn xu!');
-          loadRequests();
-          return;
-        }
-
-        const { error: refundErr } = await _supabase
-          .from('users')
-          .update({ coins: Number(userData.coins || 0) + amountXu })
-          .eq('id', tgId);
-
-        if (refundErr) {
-          alert('Lỗi khi hoàn xu: ' + refundErr.message);
-          loadRequests();
-          return;
-        }
-
-        alert('Đã từ chối và hoàn xu!');
-        loadRequests();
-      } catch (err) {
-        alert('Lỗi khi từ chối: ' + err.message);
-        setButtonsDisabled(actionsEl, false);
-      }
+      alert(action === 'approve' ? 'Đã duyệt thành công!' : 'Đã từ chối và hoàn xu!');
+      loadRequests();
     }
   </script>
 </body>
