@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#87CEEB">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- THÊM THƯ VIỆN QUẢNG CÁO ADSGRAM -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <title>Nông Trại Vịt</title>
-  <script src="config.js?v=1"></script>
+  <script src="config.js?v=2"></script>
   <style>
     :root{--primary:#f59e0b;--primary-dark:#d97706;--primary-shadow:#78350f;--secondary:#10b981;--secondary-dark:#059669;--secondary-shadow:#064e3b;--danger:#ef4444;--danger-dark:#b91c1c;--danger-shadow:#7f1d1d;--bg-card:rgba(255,255,255,.95)}
     *{margin:0;padding:0;box-sizing:border-box;font-family:'Nunito',system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -211,7 +214,6 @@
       </div>
     </div>
 
-    <!-- NGÂN HÀNG -->
     <div class="view" id="view-bank">
       <div class="tab-content">
         <div class="shop-card" style="max-width:350px;text-align:center;">
@@ -240,7 +242,6 @@
 
           <div class="action-btn sell-btn" onclick="requestWithdraw()">Gửi Yêu Cầu Rút</div>
           
-          <!-- LỊCH SỬ RÚT TIỀN -->
           <div style="margin-top: 20px; text-align: left; width: 100%;">
             <div style="font-size: 14px; font-weight: 900; color: #451a03; margin-bottom: 8px; text-align: center;">Lịch sử rút tiền</div>
             <div id="withdraw-history" style="background: #fff; border-radius: 10px; padding: 10px; border: 2px solid #d97706; font-size: 12px; min-height: 50px;">
@@ -308,7 +309,6 @@
       }
     }
 
-    // HÀM MỚI: TẢI LỊCH SỬ RÚT TIỀN
     async function loadWithdrawHistory() {
       const container = document.getElementById('withdraw-history');
       if (!container) return;
@@ -320,12 +320,11 @@
       }
 
       container.innerHTML = data.map(item => {
-        let statusColor = '#d97706'; // pending
+        let statusColor = '#d97706';
         let statusText = 'Đang chờ';
         if (item.status === 'approved') { statusColor = '#16a34a'; statusText = 'Đã duyệt'; }
         if (item.status === 'rejected') { statusColor = '#ef4444'; statusText = 'Từ chối'; }
 
-        // Format thời gian
         const dateObj = new Date(item.created_at);
         const dateStr = dateObj.toLocaleDateString('vi-VN') + ' ' + dateObj.toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'});
 
@@ -404,7 +403,7 @@
       document.getElementById('pond-center').style.opacity = id === 'farm' ? '1' : '0';
       
       if(id === 'farm') loadState();
-      if(id === 'bank') loadWithdrawHistory(); // Tự động load lịch sử khi vào tab Ngân Hàng
+      if(id === 'bank') loadWithdrawHistory();
     }
 
     function updateMainButton() {
@@ -430,10 +429,34 @@
     }
     setInterval(updateMainButton, 1000);
 
+    // HÀM HIỂN THỊ QUẢNG CÁO ADSGRAM
+    async function showAd() {
+      return new Promise((resolve) => {
+        if (typeof window.Adsgram === 'undefined') {
+           console.warn('Thư viện Adsgram chưa tải xong, bỏ qua quảng cáo.');
+           return resolve(true); 
+        }
+        const AdController = window.Adsgram.init({ blockId: "63554" });
+        
+        AdController.show().then((result) => {
+          resolve(true);
+        }).catch((result) => {
+          showAlert('Bạn cần xem hết quảng cáo để nhận thưởng!');
+          resolve(false);
+        });
+      });
+    }
+
+    // HÀNH ĐỘNG CHÍNH (CHO ĂN / THU HOẠCH) - ĐÃ GẮN QUẢNG CÁO
     async function handleMainAction() {
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showAlert(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
+        
+        // Gọi quảng cáo trước khi cho ăn
+        const adSuccess = await showAd();
+        if (!adSuccess) return; // Nếu không xem xong quảng cáo thì dừng lại
+
         const res = await fetchAPI('feed', 'POST');
         if (res) loadState();
       } else if (Date.now() - userData.eat_start_time >= 3600000) {
@@ -468,7 +491,13 @@
       const res = await fetchAPI('sell-eggs', 'POST');
       if (res) { showAlert(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); }
     }
+
+    // ĐIỂM DANH - ĐÃ GẮN QUẢNG CÁO
     async function handleCheckin() {
+      // Gọi quảng cáo trước khi điểm danh
+      const adSuccess = await showAd();
+      if (!adSuccess) return; // Nếu không xem xong quảng cáo thì dừng lại
+
       const res = await fetchAPI('checkin', 'POST');
       if (res) { showAlert('✅ Điểm danh thành công! +25 💰'); loadState(); }
     }
@@ -486,7 +515,6 @@
       }
     }
 
-    // HÀM MỚI: GỬI YÊU CẦU RÚT TIỀN & LOAD LẠI LỊCH SỬ
     async function requestWithdraw() {
       const method = document.getElementById('bank-method').value;
       const account = document.getElementById('bank-account').value.trim();
@@ -501,8 +529,8 @@
       if (res) {
         showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt.");
         document.getElementById('bank-amount').value = '';
-        loadState(); // Load lại số dư
-        loadWithdrawHistory(); // Load lại lịch sử
+        loadState();
+        loadWithdrawHistory();
       }
     }
 
