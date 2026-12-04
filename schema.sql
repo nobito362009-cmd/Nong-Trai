@@ -1,1 +1,87 @@
 
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT PRIMARY KEY,
+  username TEXT,
+  coins BIGINT NOT NULL DEFAULT 0,
+  eggs INT NOT NULL DEFAULT 0,
+  feeds INT NOT NULL DEFAULT 0,
+  ducks INT NOT NULL DEFAULT 1,
+  eat_start_time BIGINT NOT NULL DEFAULT 0,
+  egg_storage_level INT NOT NULL DEFAULT 1,
+  feed_storage_level INT NOT NULL DEFAULT 1,
+  rice_field_level INT NOT NULL DEFAULT 1,
+  last_feed_collect_at BIGINT NOT NULL DEFAULT (EXTRACT(EPOCH FROM NOW())*1000)::BIGINT,
+  last_checkin DATE,
+  referred_by BIGINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS withdraw_requests (
+  id BIGSERIAL PRIMARY KEY,
+  tg_id BIGINT NOT NULL,
+  username TEXT,
+  method TEXT NOT NULL,
+  account TEXT NOT NULL,
+  name TEXT NOT NULL,
+  amount_xu BIGINT NOT NULL,
+  amount_vnd BIGINT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_wr_user ON withdraw_requests (tg_id, status);
+
+CREATE TABLE IF NOT EXISTS giftcodes (
+  code TEXT PRIMARY KEY,
+  amount BIGINT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  max_uses INT,
+  uses INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS giftcode_redemptions (
+  user_id BIGINT NOT NULL,
+  code TEXT NOT NULL,
+  redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, code)
+);
+
+CREATE OR REPLACE FUNCTION request_withdraw(
+  p_user_id BIGINT, p_method TEXT, p_account TEXT, p_name TEXT,
+  p_amount_xu BIGINT, p_amount_vnd BIGINT
+) RETURNS JSONB LANGUAGE plpgsql AS $$
+DECLARE v_user users; v_id BIGINT;
+BEGIN
+  SELECT * INTO v_user FROM users WHERE id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'error', 'user_not_found'); END IF;
+  IF v_user.coins < p_amount_xu THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'insufficient_balance');
+  END IF;
+  UPDATE users SET coins = coins - p_amount_xu WHERE id = p_user_id;
+  INSERT INTO withdraw_requests (tg_id, username, method, account, name, amount_xu, amount_vnd)
+  VALUES (p_user_id, v_user.username, p_method, p_account, p_name, p_amount_xu, p_amount_vnd)
+  RETURNING id INTO v_id;
+  RETURN jsonb_build_object('ok', true, 'req_id', v_id);
+END $$;
+
+CREATE OR REPLACE FUNCTION redeem_giftcode(p_user_id BIGINT, p_code TEXT)
+RETURNS JSONB LANGUAGE plpgsql AS $$
+DECLARE v_gc giftcodes;
+BEGIN
+  SELECT * INTO v_gc FROM giftcodes WHERE code = p_code AND is_active = TRUE FOR UPDATE;
+  IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'error', 'invalid_code'); END IF;
+  IF v_gc.max_uses IS NOT NULL AND v_gc.uses >= v_gc.max_uses THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'code_exhausted');
+  END IF;
+  BEGIN
+    INSERT INTO giftcode_redemptions (user_id, code) VALUES (p_user_id, p_code);
+  EXCEPTION WHEN unique_violation THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'already_used');
+  END;
+  UPDATE giftcodes SET uses = uses + 1 WHERE code = p_code;
+  UPDATE users SET coins = coins + v_gc.amount WHERE id = p_user_id;
+  RETURN jsonb_build_object('ok', true, 'amount', v_gc.amount);
+END $$;
+
+INSERT INTO giftcodes (code, amount) VALUES ('TET2024', 5000), ('DUCK100', 1000)
+ON CONFLICT (code) DO NOTHING;
