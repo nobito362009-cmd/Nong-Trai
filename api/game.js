@@ -81,13 +81,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nâng cấp thành công' });
     }
 
-    // 7. ĐIỂM DANH
+    // 7. ĐIỂM DANH (ĐÃ SỬA LỖI MÚI GIỜ)
     if (req.method === 'POST' && action === 'checkin') {
+      // Lấy ngày hiện tại theo giờ VN (UTC+7)
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-      if (user.last_checkin && new Date(user.last_checkin).toISOString().slice(0,10) === vnDate) {
+      
+      let lastCheckinStr = '';
+      if (user.last_checkin) {
+          // Ép kiểu về chuỗi YYYY-MM-DD để so sánh chính xác
+          lastCheckinStr = new Date(user.last_checkin).toISOString().slice(0, 10);
+      }
+
+      if (lastCheckinStr === vnDate) {
         return res.status(400).json({ error: 'Hôm nay đã điểm danh rồi!' });
       }
-      await pool.query('UPDATE users SET coins = coins + 25, last_checkin = CURRENT_DATE WHERE id = $1', [user.id]);
+
+      // Lưu ngày điểm danh dạng chuỗi YYYY-MM-DD
+      await pool.query('UPDATE users SET coins = coins + 25, last_checkin = $1 WHERE id = $2', [vnDate, user.id]);
       return res.status(200).json({ message: 'Điểm danh thành công' });
     }
 
