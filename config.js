@@ -11,7 +11,7 @@ const MIN_WITHDRAW_XU = 2500;
 
 // Giftcode — lưu ý: client đọc được, chỉ dùng tạm
 const VALID_CODES = {
-  "TET2026": 5000,
+  "2026": 50000,
   "DUCK100": 1000,
   "WELCOME": 500,
 };
