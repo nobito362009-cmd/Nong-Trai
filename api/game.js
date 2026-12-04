@@ -4,8 +4,6 @@ export default async function handler(req, res) {
   try {
     const user = await getUserFromRequest(req);
     const url = new URL(req.url, `http://${req.headers.host}`);
-    
-    // ĐỌC HÀNH ĐỘNG TỪ QUERY PARAM (VD: /api/game?action=feed)
     const action = url.searchParams.get('action') || 'state';
 
     let body = req.body;
@@ -47,7 +45,6 @@ export default async function handler(req, res) {
       const addedEggs = user.ducks * 25;
       const maxEggs = 25 * user.egg_storage_level;
       const newEggs = Math.min(maxEggs, user.eggs + addedEggs);
-      
       await pool.query('UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2', [newEggs, user.id]);
       return res.status(200).json({ message: 'Thu hoạch thành công' });
     }
@@ -70,7 +67,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Mua vịt thành công' });
     }
 
-    // 6. NÂNG CẤP (Kho trứng, kho lúa, ruộng)
+    // 6. NÂNG CẤP
     if (req.method === 'POST' && action === 'upgrade') {
       const { type } = body;
       let cost = 0, field = '';
@@ -103,6 +100,31 @@ export default async function handler(req, res) {
       
       if (!data.ok) return res.status(400).json({ error: data.error });
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
+    }
+
+    // 9. RÚT TIỀN (MỚI)
+    if (req.method === 'POST' && action === 'withdraw') {
+      const { method, account, name, amount } = body;
+      if (!method || !account || !name || !amount) {
+        return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
+      }
+      if (amount < 2500) {
+        return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
+      }
+
+      const vnd = Math.floor(amount * 0.8);
+      const result = await pool.query(
+        'SELECT request_withdraw($1, $2, $3, $4, $5, $6) as res',
+        [user.id, method, account, name, amount, vnd]
+      );
+      
+      const data = result.rows[0].res;
+      if (!data.ok) {
+        const errorMsg = data.error === 'insufficient_balance' ? 'Số dư không đủ' : data.error;
+        return res.status(400).json({ error: errorMsg });
+      }
+      
+      return res.status(200).json({ message: 'Gửi yêu cầu thành công', state: buildState(await getUserFromRequest(req)) });
     }
 
     return res.status(404).json({ error: 'Hành động không hợp lệ' });
