@@ -480,8 +480,8 @@
     }
     document.getElementById('username').innerText = usernameStr;
 
-    // BIẾN LƯU TRỮ DỮ LIỆU CỤC BỘ (Được đồng bộ từ Supabase)
-    let userData = { coins: 0, eggs: 0, feeds: 9, ducks: 1, eat_start_time: 0, egg_storage_level: 1, feed_storage_level: 1, last_checkin: null, used_codes: [] };
+    // BIẾN LƯU TRỮ DỮ LIỆU CỤC BỘ (Gán mặc định an toàn)
+    let userData = { coins: 0, eggs: 0, feeds: 0, ducks: 1, eat_start_time: 0, egg_storage_level: 1, feed_storage_level: 1, rice_field_level: 1, last_checkin: null, used_codes: [] };
     let withdrawHistory = [];
 
     // LẤY DỮ LIỆU BAN ĐẦU TỪ SUPABASE
@@ -490,12 +490,27 @@
         let { data, error } = await _supabase.from('users').select('*').eq('id', userId).single();
         
         if (error || !data) {
-            // Nếu chưa có, tạo user mới trên Supabase
-            await _supabase.from('users').insert([{ id: userId }]);
+            // Nếu chưa có, tạo user mới với data mặc định
+            await _supabase.from('users').insert([{ id: userId, ducks: 1, coins: 0, eggs: 0, feeds: 0 }]);
             let res = await _supabase.from('users').select('*').eq('id', userId).single();
             data = res.data;
         }
-        userData = data;
+        
+        // LÀM SẠCH DỮ LIỆU (Quan trọng: Chống lỗi null từ Database làm sập web)
+        userData = {
+            ...userData,
+            ...data,
+            ducks: Number(data?.ducks) > 0 ? Number(data.ducks) : 1, // Đảm bảo vịt luôn >= 1
+            coins: Number(data?.coins) || 0,
+            eggs: Number(data?.eggs) || 0,
+            feeds: Number(data?.feeds) || 0,
+            eat_start_time: Number(data?.eat_start_time) || 0,
+            egg_storage_level: Number(data?.egg_storage_level) || 1,
+            feed_storage_level: Number(data?.feed_storage_level) || 1,
+            rice_field_level: Number(data?.rice_field_level) || 1,
+            used_codes: data?.used_codes || []
+        };
+
         updateUI();
 
         // Lấy lịch sử rút tiền
@@ -506,14 +521,14 @@
         // LẮNG NGHE REALTIME (Tự động cập nhật khi có thay đổi)
         _supabase.channel('user_channel')
           .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'users', filter: `id=eq.${userId}` }, payload => {
-              userData = payload.new;
+              userData = { ...userData, ...payload.new };
+              if(!userData.ducks || userData.ducks < 1) userData.ducks = 1;
               updateUI();
           })
           .subscribe();
 
         _supabase.channel('history_channel')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'withdraw_requests', filter: `tg_id=eq.${userId}` }, payload => {
-              // Load lại lịch sử khi có thay đổi (ví dụ Admin duyệt)
               _supabase.from('withdraw_requests').select('*').eq('tg_id', userId).order('created_at', { ascending: false }).then(res => {
                   withdrawHistory = res.data || [];
                   renderHistory();
@@ -527,17 +542,16 @@
 
     // HÀM CẬP NHẬT LÊN SUPABASE
     async function updateUserDb(updates) {
-        // Cập nhật giao diện ngay lập tức để mượt mà
         userData = { ...userData, ...updates };
         updateUI();
-        // Gửi lên Supabase
         await _supabase.from('users').update(updates).eq('id', userId);
     }
 
     function updateUI() {
+        // Đảm bảo dữ liệu luôn có giá trị hiển thị
         document.getElementById('coins').innerText = userData.coins.toLocaleString('vi-VN');
         document.getElementById('bank-coins').innerText = userData.coins.toLocaleString('vi-VN');
-        document.getElementById('bank-vnd').innerText = Math.floor(userData.coins * RATE_VND).toLocaleString('vi-VN');
+        document.getElementById('bank-vnd').innerText = Math.floor(userData.coins * (typeof RATE_VND !== 'undefined' ? RATE_VND : 0.8)).toLocaleString('vi-VN');
         
         const maxEggs = 25 + ((userData.egg_storage_level || 1) - 1) * 25;
         const maxFeeds = 180 + ((userData.feed_storage_level || 1) - 1) * 180;
@@ -556,12 +570,15 @@
         
         const buyBtn = document.getElementById('buy-btn');
         const duckPrices = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
+        
         if (userData.ducks >= 10) {
             buyBtn.innerText = "Max"; buyBtn.classList.add('maxed'); buyBtn.style.cursor = "default";
             document.getElementById('duck-price-text').innerText = "Đã đạt giới hạn";
         } else {
             buyBtn.innerText = "Mua"; buyBtn.classList.remove('maxed'); buyBtn.style.cursor = "pointer";
-            document.getElementById('duck-price-text').innerText = `Giá: ${duckPrices[userData.ducks - 1].toLocaleString('vi-VN')} 💰`;
+            // Fix lỗi crash mảng ở đây
+            const currentPrice = duckPrices[userData.ducks - 1] || 3000;
+            document.getElementById('duck-price-text').innerText = `Giá: ${currentPrice.toLocaleString('vi-VN')} 💰`;
         }
 
         document.getElementById('egg-storage-level').innerText = userData.egg_storage_level || 1;
@@ -581,7 +598,7 @@
         document.getElementById('rice-field-cost').innerText = `Phí: ${(10000 * riceLevel).toLocaleString('vi-VN')} 💰`;
 
         updateMainButton();
-        renderDucks();
+        renderDucks(); // Đã được fix lỗi
         updateCheckinStatus();
     }
 
@@ -597,8 +614,12 @@
     function updateMainButton() {
       const now = Date.now();
       const btn = document.getElementById('main-action-btn');
+      const maxEggs = 25 + ((userData.egg_storage_level || 1) - 1) * 25;
       
-      if (!userData.eat_start_time || userData.eat_start_time === 0) { 
+      if (userData.eggs >= maxEggs) {
+          btn.className = 'main-action-btn state-countdown';
+          btn.innerHTML = `KHO ĐÃ ĐẦY!<br><span style="font-size: 14px; color: #fff;">Bán trứng để tiếp tục</span>`;
+      } else if (!userData.eat_start_time || userData.eat_start_time === 0) { 
           btn.className = 'main-action-btn state-hungry'; 
           btn.innerHTML = `🌾 CHO ĂN`; 
       } else if (now - userData.eat_start_time < 3600000) {
@@ -616,6 +637,12 @@
 
     function handleMainAction() {
       const now = Date.now();
+      const maxEggs = 25 + ((userData.egg_storage_level || 1) - 1) * 25;
+      
+      if (userData.eggs >= maxEggs && (!userData.eat_start_time || userData.eat_start_time === 0)) {
+          return tg?.showAlert('Kho trứng đã đầy, hãy bán bớt!');
+      }
+
       if (!userData.eat_start_time || userData.eat_start_time === 0) {
           updateUserDb({ eat_start_time: now });
           return;
@@ -623,7 +650,6 @@
       if (now - userData.eat_start_time < 3600000) return;
       
       const addedEggs = userData.ducks * 25;
-      const maxEggs = 25 + ((userData.egg_storage_level || 1) - 1) * 25;
       let newEggs = userData.eggs + addedEggs;
       if (newEggs > maxEggs) {
           newEggs = maxEggs;
@@ -638,7 +664,7 @@
     document.getElementById('buy-btn').addEventListener('click', () => {
         if (userData.ducks >= 10) return;
         const prices = [3000, 16000, 29000, 42000, 55000, 68000, 81000, 94000, 107000, 120000];
-        const price = prices[userData.ducks - 1];
+        const price = prices[userData.ducks - 1] || 3000;
         if (userData.coins >= price) {
             updateUserDb({ coins: userData.coins - price, ducks: userData.ducks + 1 });
             tg?.showAlert('Mua vịt thành công! 🦆');
@@ -716,10 +742,12 @@
         if (!code) return;
         
         const used = userData.used_codes || [];
-        if (VALID_CODES[code] && !used.includes(code)) {
+        const validCodes = typeof VALID_CODES !== 'undefined' ? VALID_CODES : {};
+        
+        if (validCodes[code] && !used.includes(code)) {
             const newCodes = [...used, code];
-            updateUserDb({ coins: userData.coins + VALID_CODES[code], used_codes: newCodes });
-            tg?.showAlert(`🎉 Nhận thành công ${VALID_CODES[code].toLocaleString('vi-VN')} Xu!`);
+            updateUserDb({ coins: userData.coins + validCodes[code], used_codes: newCodes });
+            tg?.showAlert(`🎉 Nhận thành công ${validCodes[code].toLocaleString('vi-VN')} Xu!`);
             input.value = '';
         } else { 
             tg?.showAlert('Mã không hợp lệ hoặc đã sử dụng!'); 
@@ -732,20 +760,20 @@
       const account = document.getElementById('withdraw-account').value.trim();
       const name = document.getElementById('withdraw-name').value.trim();
       const amountXu = parseInt(document.getElementById('withdraw-amount').value);
+      const minWithdraw = typeof MIN_WITHDRAW_XU !== 'undefined' ? MIN_WITHDRAW_XU : 2500;
+      const rateVnd = typeof RATE_VND !== 'undefined' ? RATE_VND : 0.8;
 
       if (!account || !name || !amountXu) return tg?.showAlert('Vui lòng nhập đủ thông tin!');
-      if (amountXu < MIN_WITHDRAW_XU) return tg?.showAlert(`Tối thiểu ${MIN_WITHDRAW_XU.toLocaleString()} xu!`);
+      if (amountXu < minWithdraw) return tg?.showAlert(`Tối thiểu ${minWithdraw.toLocaleString()} xu!`);
       if (amountXu > userData.coins) return tg?.showAlert('Không đủ số dư!');
 
-      const amountVnd = Math.floor(amountXu * RATE_VND);
+      const amountVnd = Math.floor(amountXu * rateVnd);
       
       tg.showConfirm(`Xác nhận rút ${amountXu.toLocaleString()} xu (Nhận ${amountVnd.toLocaleString()} VNĐ)?`, async (ok) => {
           if (!ok) return;
 
-          // 1. Trừ xu trên Supabase
           await updateUserDb({ coins: userData.coins - amountXu });
 
-          // 2. Tạo yêu cầu rút tiền trên Supabase
           const reqId = 'req_' + Date.now() + '_' + userId;
           await _supabase.from('withdraw_requests').insert([{
               id: reqId, tg_id: userId, username: usernameStr,
@@ -753,13 +781,15 @@
               amount_xu: amountXu, amount_vnd: amountVnd, status: 'pending'
           }]);
 
-          // 3. Gửi thông báo Telegram cho Admin
           const msgText = `🔔 YÊU CẦU RÚT TIỀN 🔔\n👤 Người chơi: ${usernameStr} (ID: ${userId})\n💳 ${method}: ${account} (${name})\n💰 Rút: ${amountXu.toLocaleString()} xu\n💵 Nhận: ${amountVnd.toLocaleString()} VNĐ\n\n👉 Hãy vào trang admin.html để duyệt!`;
           
-          fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ chat_id: ADMIN_CHAT_ID, text: msgText })
-          }).catch(() => {});
+          // CẢNH BÁO: Bạn nên giấu BOT_TOKEN và ADMIN_CHAT_ID bằng Supabase Edge Functions
+          if(typeof BOT_TOKEN !== 'undefined' && typeof ADMIN_CHAT_ID !== 'undefined') {
+              fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ chat_id: ADMIN_CHAT_ID, text: msgText })
+              }).catch(() => {});
+          }
 
           tg.showAlert('Yêu cầu rút tiền đã được gửi đi. Vui lòng chờ Admin duyệt!');
           document.getElementById('withdraw-account').value = '';
@@ -792,14 +822,23 @@
       });
     }
 
-    // HIỆU ỨNG VỊT BƠI
+    // HIỆU ỨNG VỊT BƠI (ĐÃ FIX LỖI KHÔNG HIỆN VỊT)
     let duckTimers = [];
     function renderDucks() {
-      duckTimers.forEach(t => clearInterval(t)); duckTimers = [];
+      duckTimers.forEach(t => clearInterval(t)); 
+      duckTimers = [];
+      
       const pond = document.getElementById('pond-center');
+      if(!pond) return;
+      
       pond.querySelectorAll('.duck-wrapper').forEach(duck => duck.remove());
       
-      for (let i = 0; i < userData.ducks; i++) {
+      // Đảm bảo số lượng vịt luôn là số hợp lệ
+      let numDucks = parseInt(userData.ducks) || 1;
+      if(numDucks < 1) numDucks = 1;
+      if(numDucks > 10) numDucks = 10; // Tối đa 10 con để không lag máy
+      
+      for (let i = 0; i < numDucks; i++) {
         const wrapper = document.createElement('div');
         wrapper.className = 'duck-wrapper';
         wrapper.style.left = `${Math.random() * 40 + 30}%`;
@@ -808,11 +847,16 @@
         const img = document.createElement('img');
         img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
         img.className = 'duck-item';
+        // Fallback: Nếu ảnh Microsoft bị lỗi, đổi sang ảnh dự phòng
+        img.onerror = function() {
+            this.src = 'https://cdn-icons-png.flaticon.com/512/1998/1998610.png';
+        };
         
         wrapper.appendChild(img); 
         pond.appendChild(wrapper);
         
         const timer = setInterval(() => {
+          if(!wrapper.parentNode) return; // Dừng nếu đã bị xóa
           const newX = Math.random() * 50 + 25; 
           const newY = Math.random() * 25 + 45;
           img.style.transform = newX < parseFloat(wrapper.style.left) ? 'scaleX(1)' : 'scaleX(-1)';
