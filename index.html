@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#87CEEB">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- THÊM THƯ VIỆN QUẢNG CÁO ADSGRAM -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <title>Nông Trại Vịt</title>
   <script src="config.js?v=2"></script>
@@ -447,15 +445,13 @@
       });
     }
 
-    // HÀNH ĐỘNG CHÍNH (CHO ĂN / THU HOẠCH) - ĐÃ GẮN QUẢNG CÁO
     async function handleMainAction() {
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showAlert(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
         
-        // Gọi quảng cáo trước khi cho ăn
         const adSuccess = await showAd();
-        if (!adSuccess) return; // Nếu không xem xong quảng cáo thì dừng lại
+        if (!adSuccess) return; 
 
         const res = await fetchAPI('feed', 'POST');
         if (res) loadState();
@@ -492,11 +488,20 @@
       if (res) { showAlert(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); }
     }
 
-    // ĐIỂM DANH - ĐÃ GẮN QUẢNG CÁO
+    // ĐIỂM DANH (ĐÃ SỬA LỖI MÚI GIỜ)
     async function handleCheckin() {
-      // Gọi quảng cáo trước khi điểm danh
+      const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      let lastCheckinStr = '';
+      if (userData.last_checkin) {
+          lastCheckinStr = new Date(userData.last_checkin).toISOString().slice(0, 10);
+      }
+      
+      if (lastCheckinStr === vnDate) {
+         return showAlert('Hôm nay bạn đã điểm danh rồi, hãy quay lại vào ngày mai nhé!');
+      }
+
       const adSuccess = await showAd();
-      if (!adSuccess) return; // Nếu không xem xong quảng cáo thì dừng lại
+      if (!adSuccess) return;
 
       const res = await fetchAPI('checkin', 'POST');
       if (res) { showAlert('✅ Điểm danh thành công! +25 💰'); loadState(); }
@@ -536,11 +541,25 @@
 
     function updateCheckinStatus() {
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      
+      let lastCheckinStr = '';
+      if (userData.last_checkin) {
+          lastCheckinStr = new Date(userData.last_checkin).toISOString().slice(0, 10);
+      }
+
       const btn = document.getElementById('mission-checkin-btn');
-      if (userData.last_checkin && new Date(userData.last_checkin).toISOString().slice(0,10) === vnDate) {
-        btn.classList.add('maxed'); btn.innerText = 'Đã nhận';
+      if (lastCheckinStr === vnDate) {
+        btn.classList.add('maxed'); 
+        btn.innerText = 'Đã nhận';
+        btn.style.background = '#9ca3af';
+        btn.style.borderColor = '#374151';
+        btn.style.boxShadow = '0 4px 0 #1f2937';
       } else {
-        btn.classList.remove('maxed'); btn.innerText = 'Điểm danh';
+        btn.classList.remove('maxed'); 
+        btn.innerText = 'Điểm danh';
+        btn.style.background = '';
+        btn.style.borderColor = '';
+        btn.style.boxShadow = '';
       }
     }
 
