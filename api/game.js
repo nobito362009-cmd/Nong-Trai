@@ -4,7 +4,9 @@ export default async function handler(req, res) {
   try {
     const user = await getUserFromRequest(req);
     const url = new URL(req.url, `http://${req.headers.host}`);
-    const path = url.pathname.replace('/api/game', '');
+    
+    // ĐỌC HÀNH ĐỘNG TỪ QUERY PARAM (VD: /api/game?action=feed)
+    const action = url.searchParams.get('action') || 'state';
 
     let body = req.body;
     if (typeof body === 'string') {
@@ -12,7 +14,7 @@ export default async function handler(req, res) {
     }
 
     // 1. LẤY TRẠNG THÁI
-    if (req.method === 'GET' && (path === '/state' || path === '/')) {
+    if (req.method === 'GET' && action === 'state') {
       const now = Date.now();
       const rate = 40 + (user.rice_field_level - 1) * 10;
       const lastCollect = Number(user.last_feed_collect_at) || now;
@@ -29,7 +31,7 @@ export default async function handler(req, res) {
     }
 
     // 2. CHO ĂN
-    if (req.method === 'POST' && path === '/feed') {
+    if (req.method === 'POST' && action === 'feed') {
       const cost = user.ducks * 5;
       if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
       await pool.query('UPDATE users SET feeds = feeds - $1, eat_start_time = $2 WHERE id = $3', [cost, Date.now(), user.id]);
@@ -37,7 +39,7 @@ export default async function handler(req, res) {
     }
 
     // 3. THU HOẠCH TRỨNG
-    if (req.method === 'POST' && path === '/harvest') {
+    if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now();
       if (!user.eat_start_time || now - Number(user.eat_start_time) < 3600000) {
         return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
@@ -51,7 +53,7 @@ export default async function handler(req, res) {
     }
 
     // 4. BÁN TRỨNG
-    if (req.method === 'POST' && path === '/sell-eggs') {
+    if (req.method === 'POST' && action === 'sell-eggs') {
       if (user.eggs <= 0) return res.status(400).json({ error: 'Không có trứng!' });
       const earned = user.eggs * 3;
       await pool.query('UPDATE users SET coins = coins + $1, eggs = 0 WHERE id = $2', [earned, user.id]);
@@ -59,7 +61,7 @@ export default async function handler(req, res) {
     }
 
     // 5. MUA VỊT
-    if (req.method === 'POST' && path === '/buy-duck') {
+    if (req.method === 'POST' && action === 'buy-duck') {
       const prices = [3000,16000,29000,42000,55000,68000,81000,94000,107000,120000];
       if (user.ducks >= 10) return res.status(400).json({ error: 'Đã đạt giới hạn' });
       const cost = prices[user.ducks - 1] || 3000;
@@ -69,7 +71,7 @@ export default async function handler(req, res) {
     }
 
     // 6. NÂNG CẤP (Kho trứng, kho lúa, ruộng)
-    if (req.method === 'POST' && path === '/upgrade') {
+    if (req.method === 'POST' && action === 'upgrade') {
       const { type } = body;
       let cost = 0, field = '';
       if (type === 'egg') { cost = 5000 * user.egg_storage_level; field = 'egg_storage_level'; }
@@ -83,7 +85,7 @@ export default async function handler(req, res) {
     }
 
     // 7. ĐIỂM DANH
-    if (req.method === 'POST' && path === '/checkin') {
+    if (req.method === 'POST' && action === 'checkin') {
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
       if (user.last_checkin && new Date(user.last_checkin).toISOString().slice(0,10) === vnDate) {
         return res.status(400).json({ error: 'Hôm nay đã điểm danh rồi!' });
@@ -93,7 +95,7 @@ export default async function handler(req, res) {
     }
 
     // 8. GIFTCODE
-    if (req.method === 'POST' && path === '/giftcode') {
+    if (req.method === 'POST' && action === 'giftcode') {
       const { code } = body;
       if (!code) return res.status(400).json({ error: 'Chưa nhập mã' });
       const result = await pool.query('SELECT redeem_giftcode($1, $2) as res', [user.id, code]);
@@ -103,7 +105,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    return res.status(404).json({ error: 'Not Found' });
+    return res.status(404).json({ error: 'Hành động không hợp lệ' });
   } catch (error) {
     console.error('API Error:', error.message);
     return res.status(error.message.includes('Unauthorized') ? 401 : 500).json({ error: error.message });
