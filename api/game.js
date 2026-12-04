@@ -102,7 +102,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 9. RÚT TIỀN (WITHDRAW)
+    // 9. RÚT TIỀN VÀ GỬI THÔNG BÁO CHO ADMIN
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       if (!method || !account || !name || !amount) {
@@ -123,11 +123,39 @@ export default async function handler(req, res) {
         const errorMsg = data.error === 'insufficient_balance' ? 'Số dư không đủ' : data.error;
         return res.status(400).json({ error: errorMsg });
       }
+
+      // GỬI THÔNG BÁO TELEGRAM CHO ADMIN
+      const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
+      const BOT_TOKEN = process.env.BOT_TOKEN;
+      if (ADMIN_ID && BOT_TOKEN) {
+        const msg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b> (${vnd.toLocaleString()} VNĐ)\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
+        
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: ADMIN_ID,
+            text: msg,
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  { text: '✅ Duyệt', callback_data: `approve_${data.req_id}_${user.id}_${amount}` },
+                  { text: '❌ Từ chối & Hoàn Xu', callback_data: `reject_${data.req_id}_${user.id}_${amount}` }
+                ],
+                [
+                  { text: '🔒 Khóa Acc', callback_data: `ban_${data.req_id}_${user.id}_${amount}` }
+                ]
+              ]
+            }
+          })
+        }).catch(err => console.error('Lỗi gửi Telegram:', err));
+      }
       
       return res.status(200).json({ message: 'Gửi yêu cầu thành công', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 10. LẤY LỊCH SỬ RÚT TIỀN (MỚI)
+    // 10. LẤY LỊCH SỬ RÚT TIỀN
     if (req.method === 'GET' && action === 'history') {
       const result = await pool.query(
         'SELECT id, amount_xu, amount_vnd, status, created_at FROM withdraw_requests WHERE tg_id = $1 ORDER BY created_at DESC LIMIT 10',
