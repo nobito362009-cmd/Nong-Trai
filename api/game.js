@@ -65,6 +65,46 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nâng cấp kho thành công', state });
     }
 
+    // ==========================================
+    // BỔ SUNG TÍNH NĂNG MỚI TẠI ĐÂY
+    // ==========================================
+
+    // --- POST /withdraw (Rút tiền) ---
+    if (req.method === 'POST' && path === '/withdraw') {
+      const { method, account, name, amount } = req.body;
+      // Gọi hàm request_withdraw có sẵn trong Database Neon của bạn
+      const result = await pool.query(
+        'SELECT request_withdraw($1, $2, $3, $4, $5, $6) as res',
+        [user.id, method, account, name, amount, Math.floor(amount * 0.8)]
+      );
+      const data = result.rows[0].res;
+      
+      if (!data.ok) {
+        return res.status(400).json({ error: data.error }); 
+      }
+      return res.status(200).json({ message: 'Gửi yêu cầu rút thành công', req_id: data.req_id });
+    }
+
+    // --- POST /giftcode (Nhập mã) ---
+    if (req.method === 'POST' && path === '/giftcode') {
+      const { code } = req.body;
+      // Gọi hàm redeem_giftcode có sẵn trong Database Neon của bạn
+      const result = await pool.query(
+        'SELECT redeem_giftcode($1, $2) as res',
+        [user.id, code]
+      );
+      const data = result.rows[0].res;
+
+      if (!data.ok) {
+        return res.status(400).json({ error: data.error });
+      }
+      
+      const freshUser = await getUserFromRequest(req);
+      const state = await buildState(freshUser);
+      return res.status(200).json({ message: `+${data.amount} Xu`, state });
+    }
+
+    // Nếu không khớp API nào
     return res.status(404).json({ error: 'Not Found' });
   } catch (error) {
     console.error('Game API Error:', error.message);
