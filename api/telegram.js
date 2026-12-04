@@ -7,6 +7,7 @@ export default async function handler(req, res) {
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
 
+  // Hàm gọi Telegram API
   async function callTg(method, payload) {
     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
       method: 'POST',
@@ -16,36 +17,70 @@ export default async function handler(req, res) {
   }
 
   // ==========================================
-  // XỬ LÝ LỆNH TỪ TIN NHẮN
+  // 1. XỬ LÝ LỆNH TỪ TIN NHẮN (MESSAGE)
   // ==========================================
   if (message && message.text) {
     const text = message.text;
     const chatId = message.chat.id;
     const senderId = message.from.id.toString();
     
+    // Lệnh /start (Giữ nguyên cho người chơi)
     if (text.startsWith('/start')) {
       const parts = text.split(' ');
       const payload = parts[1];
       if (payload?.startsWith('ref_')) {
         const inviterTgId = payload.replace('ref_', '');
-        try { await pool.query(`UPDATE users SET coins = coins + 1000, feeds = feeds + 50 WHERE id = $1`, [inviterTgId]); } catch (error) {}
+        try {
+          await pool.query(`UPDATE users SET coins = coins + 1000, feeds = feeds + 50 WHERE id = $1`, [inviterTgId]);
+        } catch (error) { console.error('Referral error:', error); }
       }
       return res.status(200).json({ ok: true });
     }
 
-    // Mở khóa Acc thủ công bằng lệnh /unban 123456
-    if (senderId === ADMIN_ID && text.startsWith('/unban ')) {
-      const targetId = text.split(' ')[1];
-      if (targetId) {
-        await pool.query(`UPDATE users SET is_banned = FALSE WHERE id = $1`, [targetId]);
-        await callTg('sendMessage', { chat_id: chatId, text: `🔓 Đã MỞ KHÓA tài khoản: ${targetId}` });
+    // ==========================================
+    // CÁC LỆNH DÀNH RIÊNG CHO ADMIN
+    // ==========================================
+    if (senderId === ADMIN_ID) {
+      
+      // Lệnh tạo Giftcode tự động: /taocode [Số Xu] [Số Lượt]
+      if (text.startsWith('/taocode')) {
+        const parts = text.split(' ');
+        const amount = parseInt(parts[1]) || 100; // Nếu không nhập thì mặc định 100 Xu
+        const maxUses = parseInt(parts[2]) || 100; // Mặc định 100 lượt nhập
+
+        // Tự động tạo mã ngẫu nhiên 6 ký tự (Ví dụ: A7K2P9)
+        const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        
+        try {
+          await pool.query(
+            'INSERT INTO giftcodes (code, amount, max_uses) VALUES ($1, $2, $3)',
+            [newCode, amount, maxUses]
+          );
+          await callTg('sendMessage', { 
+            chat_id: chatId, 
+            text: `🎁 <b>TẠO GIFTCODE THÀNH CÔNG!</b>\n\n🔑 Mã: <code>${newCode}</code>\n💰 Phần thưởng: ${amount} Xu\n👥 Giới hạn: ${maxUses} lượt nhập\n\n(Bạn có thể copy mã này để phát cho người chơi)`,
+            parse_mode: 'HTML'
+          });
+        } catch (err) {
+          await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi khi tạo mã: ${err.message}` });
+        }
+        return res.status(200).json({ ok: true });
       }
-      return res.status(200).json({ ok: true });
+
+      // Lệnh mở khóa Acc: /unban 123456789
+      if (text.startsWith('/unban ')) {
+        const targetId = text.split(' ')[1];
+        if (targetId) {
+          await pool.query(`UPDATE users SET is_banned = FALSE WHERE id = $1`, [targetId]);
+          await callTg('sendMessage', { chat_id: chatId, text: `🔓 Đã MỞ KHÓA tài khoản: ${targetId}` });
+        }
+        return res.status(200).json({ ok: true });
+      }
     }
   }
 
   // ==========================================
-  // XỬ LÝ KHI BẤM 3 NÚT
+  // 2. XỬ LÝ KHI BẤM NÚT (DUYỆT / TỪ CHỐI / BAN)
   // ==========================================
   if (callback_query) {
     const senderId = callback_query.from.id.toString();
@@ -87,11 +122,8 @@ export default async function handler(req, res) {
 
     // 3. NÚT KHÓA ACC (BAN)
     } else if (action === 'ban') {
-      // Khóa tài khoản
       await pool.query(`UPDATE users SET is_banned = TRUE WHERE id = $1`, [userId]);
-      // Đánh dấu lệnh rút này là từ chối và KHÔNG hoàn lại xu (phạt)
       await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
-      
       await callTg('editMessageText', {
         chat_id: chatId, message_id: messageId,
         text: callback_query.message.text + `\n\n🔒 <b>ĐÃ KHÓA TÀI KHOẢN (Tịch thu ${amountXu} Xu)</b>`,
