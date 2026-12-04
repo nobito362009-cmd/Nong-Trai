@@ -102,7 +102,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 9. RÚT TIỀN (MỚI)
+    // 9. RÚT TIỀN (WITHDRAW)
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       if (!method || !account || !name || !amount) {
@@ -125,6 +125,15 @@ export default async function handler(req, res) {
       }
       
       return res.status(200).json({ message: 'Gửi yêu cầu thành công', state: buildState(await getUserFromRequest(req)) });
+    }
+
+    // 10. LẤY LỊCH SỬ RÚT TIỀN (MỚI)
+    if (req.method === 'GET' && action === 'history') {
+      const result = await pool.query(
+        'SELECT id, amount_xu, amount_vnd, status, created_at FROM withdraw_requests WHERE tg_id = $1 ORDER BY created_at DESC LIMIT 10',
+        [user.id]
+      );
+      return res.status(200).json(result.rows);
     }
 
     return res.status(404).json({ error: 'Hành động không hợp lệ' });
