@@ -1,22 +1,18 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Admin - Nông Trại Vịt</title>
-  
-  <!-- Thư viện Supabase -->
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Nhúng file cấu hình (chứa URL và Key) -->
-  <script src="config.js?v=13"></script>
-  
+  <script src="config.js?v=14"></script>
+
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
     body { background: #f3f4f6; color: #333; padding: 15px; }
-    
-    /* Màn hình đăng nhập */
+
     #login-screen {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
       background: #f3f4f6; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100;
@@ -36,22 +32,38 @@
       font-size: 16px; font-weight: 900; cursor: pointer;
     }
 
-    /* Giao diện chính */
     #admin-panel { display: none; max-width: 600px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
     .header h1 { font-size: 20px; color: #451a03; }
+    .header-actions { display: flex; gap: 8px; }
     .btn-refresh { background: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-    
+    .btn-logout { background: #6b7280; color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+    .filter-tabs { display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap; }
+    .filter-tab {
+      flex: 1; min-width: 75px; padding: 8px; border: 2px solid #d1d5db; background: white;
+      border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; color: #4b5563; text-align: center;
+    }
+    .filter-tab.active { background: #f59e0b; border-color: #d97706; color: white; }
+
     .request-card {
       background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px;
       box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 6px solid #f59e0b;
     }
-    .req-info p { margin-bottom: 5px; font-size: 14px; }
-    .req-info strong { color: #b91c1c; font-size: 16px; }
+    .request-card.status-success { border-left-color: #10b981; }
+    .request-card.status-rejected { border-left-color: #ef4444; }
+    .req-info p { margin-bottom: 5px; font-size: 14px; word-break: break-word; }
+    .req-info strong { color: #b91c1c; font-size: 15px; }
     .req-actions { display: flex; gap: 10px; margin-top: 15px; }
     .btn-approve { flex: 1; background: #10b981; color: white; padding: 10px; border: none; border-radius: 8px; font-weight: 900; cursor: pointer; }
     .btn-reject { flex: 1; background: #ef4444; color: white; padding: 10px; border: none; border-radius: 8px; font-weight: 900; cursor: pointer; }
-    
+    .btn-approve:disabled, .btn-reject:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 900; margin-top: 6px; }
+    .badge-pending { background: #fef3c7; color: #d97706; }
+    .badge-success { background: #d1fae5; color: #059669; }
+    .badge-rejected { background: #fee2e2; color: #dc2626; }
+
     .empty-state { text-align: center; color: #6b7280; margin-top: 50px; font-style: italic; }
   </style>
 </head>
@@ -70,137 +82,228 @@
   <div id="admin-panel">
     <div class="header">
       <h1>📋 Duyệt Rút Tiền</h1>
-      <button class="btn-refresh" onclick="loadRequests()">🔄 Làm mới</button>
+      <div class="header-actions">
+        <button class="btn-refresh" onclick="loadRequests()">🔄 Làm mới</button>
+        <button class="btn-logout" onclick="logout()">🚪 Thoát</button>
+      </div>
     </div>
-    
-    <div id="requests-container">
-      <!-- Danh sách yêu cầu sẽ được render ở đây -->
+
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="setFilter('pending', this)">Chờ duyệt</button>
+      <button class="filter-tab" onclick="setFilter('success', this)">Đã duyệt</button>
+      <button class="filter-tab" onclick="setFilter('rejected', this)">Từ chối</button>
+      <button class="filter-tab" onclick="setFilter('all', this)">Tất cả</button>
     </div>
+
+    <div id="requests-container"></div>
   </div>
 
   <script>
-    // ĐỔI MẬT KHẨU TẠI ĐÂY
-    const ADMIN_PASSWORD = "admin123"; 
-
+    // Lưu ý: Để bảo mật tuyệt đối, nên dùng Supabase Auth + RLS hoặc Edge Function thay vì mật khẩu phía client
+    const ADMIN_PASSWORD = "admin123";
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentFilter = 'pending';
 
-    // Hàm đăng nhập
-    function login() {
-      const pass = document.getElementById('admin-pass').value;
-      if (pass === ADMIN_PASSWORD) {
-        // Lưu trạng thái vào trình duyệt để không phải nhập lại
-        localStorage.setItem('admin_logged_in', 'true');
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('admin-panel').style.display = 'block';
-        loadRequests();
-      } else {
-        alert('❌ Sai mật khẩu!');
-      }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    // Kiểm tra xem đã đăng nhập chưa
-    if (localStorage.getItem('admin_logged_in') === 'true') {
+    function showPanel() {
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('admin-panel').style.display = 'block';
       loadRequests();
     }
 
-    // Hàm tải danh sách yêu cầu
+    function login() {
+      const pass = document.getElementById('admin-pass').value;
+      if (pass === ADMIN_PASSWORD) {
+        sessionStorage.setItem('admin_logged_in', 'true');
+        showPanel();
+      } else {
+        alert('❌ Sai mật khẩu!');
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem('admin_logged_in');
+      document.getElementById('admin-pass').value = '';
+      document.getElementById('admin-panel').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+    }
+
+    if (sessionStorage.getItem('admin_logged_in') === 'true') {
+      showPanel();
+    }
+
+    function setFilter(status, el) {
+      currentFilter = status;
+      document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      loadRequests();
+    }
+
     async function loadRequests() {
       const container = document.getElementById('requests-container');
       container.innerHTML = '<p style="text-align:center;">Đang tải dữ liệu...</p>';
 
-      // Lấy các yêu cầu đang chờ duyệt
-      let { data, error } = await _supabase
-        .from('withdraw_requests')
-        .select('*')
-        .eq('status', 'pending')
-        .order('created_at', { ascending: true });
+      let query = _supabase.from('withdraw_requests').select('*');
+      if (currentFilter !== 'all') {
+        query = query.eq('status', currentFilter);
+      }
+      const orderAsc = currentFilter === 'pending';
+      const { data, error } = await query.order('created_at', { ascending: orderAsc });
 
       if (error) {
-        container.innerHTML = `<p style="color:red; text-align:center;">Lỗi: ${error.message}</p>`;
+        container.innerHTML = `<p style="color:red; text-align:center;">Lỗi: ${escapeHtml(error.message)}</p>`;
         return;
       }
 
-      if (data.length === 0) {
-        container.innerHTML = '<div class="empty-state">Không có yêu cầu nào đang chờ duyệt.</div>';
+      if (!data || data.length === 0) {
+        container.innerHTML = '<div class="empty-state">Không có yêu cầu nào.</div>';
         return;
       }
 
       container.innerHTML = '';
+      const badgeMap = {
+        pending: '<span class="badge badge-pending">⏳ Chờ duyệt</span>',
+        success: '<span class="badge badge-success">✅ Đã duyệt</span>',
+        rejected: '<span class="badge badge-rejected">❌ Đã từ chối</span>'
+      };
+
       data.forEach(req => {
         const date = new Date(req.created_at).toLocaleString('vi-VN');
         const div = document.createElement('div');
-        div.className = 'request-card';
-        div.innerHTML = `
+        div.className = `request-card status-${escapeHtml(req.status)}`;
+
+        const infoHtml = `
           <div class="req-info">
-            <p>👤 <strong>${req.username}</strong> (ID: ${req.tg_id})</p>
-            <p>💳 Phương thức: <strong>${req.method}</strong></p>
-            <p>🏦 STK/SĐT: <strong>${req.account}</strong></p>
-            <p>📝 Chủ TK: ${req.name}</p>
-            <p>💰 Rút: <strong>${req.amount_xu.toLocaleString()} xu</strong> (${req.amount_vnd.toLocaleString()} VNĐ)</p>
-            <p style="font-size:12px; color:#888;">⏱ ${date}</p>
-          </div>
-          <div class="req-actions">
-            <button class="btn-approve" onclick="approveRequest('${req.id}', '${req.tg_id}')">✅ Duyệt</button>
-            <button class="btn-reject" onclick="rejectRequest('${req.id}', '${req.tg_id}', ${req.amount_xu})">❌ Từ chối</button>
+            <p>👤 <strong>${escapeHtml(req.username)}</strong> (ID: ${escapeHtml(req.tg_id)})</p>
+            <p>💳 Phương thức: <strong>${escapeHtml(req.method)}</strong></p>
+            <p>🏦 STK/SĐT: <strong>${escapeHtml(req.account)}</strong></p>
+            <p>📝 Chủ TK: ${escapeHtml(req.name)}</p>
+            <p>💰 Rút: <strong>${Number(req.amount_xu || 0).toLocaleString('vi-VN')} xu</strong> (${Number(req.amount_vnd || 0).toLocaleString('vi-VN')} VNĐ)</p>
+            <p style="font-size:12px; color:#888;">⏱ ${escapeHtml(date)}</p>
+            ${badgeMap[req.status] || ''}
           </div>
         `;
+        div.innerHTML = infoHtml;
+
+        if (req.status === 'pending') {
+          const actions = document.createElement('div');
+          actions.className = 'req-actions';
+
+          const btnApprove = document.createElement('button');
+          btnApprove.className = 'btn-approve';
+          btnApprove.textContent = '✅ Duyệt';
+          btnApprove.onclick = () => approveRequest(req.id, actions);
+
+          const btnReject = document.createElement('button');
+          btnReject.className = 'btn-reject';
+          btnReject.textContent = '❌ Từ chối';
+          btnReject.onclick = () => rejectRequest(req.id, req.tg_id, Number(req.amount_xu || 0), actions);
+
+          actions.appendChild(btnApprove);
+          actions.appendChild(btnReject);
+          div.appendChild(actions);
+        }
+
         container.appendChild(div);
       });
     }
 
-    // Hàm Duyệt
-    async function approveRequest(reqId, tgId) {
+    function setButtonsDisabled(actionsEl, disabled) {
+      if (!actionsEl) return;
+      actionsEl.querySelectorAll('button').forEach(b => b.disabled = disabled);
+    }
+
+    async function approveRequest(reqId, actionsEl) {
       if (!confirm('Xác nhận ĐÃ CHUYỂN KHOẢN cho người chơi này?')) return;
+      setButtonsDisabled(actionsEl, true);
 
-      // Cập nhật trạng thái thành success
-      const { error } = await _supabase
-        .from('withdraw_requests')
-        .update({ status: 'success' })
-        .eq('id', reqId);
+      try {
+        const { data, error } = await _supabase
+          .from('withdraw_requests')
+          .update({ status: 'success' })
+          .eq('id', reqId)
+          .eq('status', 'pending')
+          .select();
 
-      if (error) {
-        alert('Lỗi khi duyệt: ' + error.message);
-      } else {
+        if (error) {
+          alert('Lỗi khi duyệt: ' + error.message);
+          setButtonsDisabled(actionsEl, false);
+          return;
+        }
+        if (!data || data.length === 0) {
+          alert('Đơn này đã được xử lý trước đó!');
+          loadRequests();
+          return;
+        }
+
         alert('Đã duyệt thành công!');
-        
-        // (Tùy chọn) Gửi tin nhắn thông báo cho người chơi qua Telegram Bot
-        // Bạn có thể mở comment đoạn code dưới nếu muốn tự động báo cho người chơi
-        /*
-        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ chat_id: tgId, text: "🎉 Yêu cầu rút tiền của bạn đã được duyệt thành công! Tiền sẽ vào tài khoản trong ít phút." })
-        });
-        */
-        
-        loadRequests(); // Load lại danh sách
+        loadRequests();
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+        setButtonsDisabled(actionsEl, false);
       }
     }
 
-    // Hàm Từ chối (Hoàn xu)
-    async function rejectRequest(reqId, tgId, amountXu) {
+    async function rejectRequest(reqId, tgId, amountXu, actionsEl) {
       if (!confirm('Từ chối yêu cầu này và HOÀN LẠI XU cho người chơi?')) return;
+      setButtonsDisabled(actionsEl, true);
 
       try {
-        // 1. Cập nhật trạng thái thành rejected
-        await _supabase
+        // Chỉ chuyển sang rejected nếu đơn đang là pending (tránh hoàn xu 2 lần)
+        const { data: updatedReq, error: reqError } = await _supabase
           .from('withdraw_requests')
           .update({ status: 'rejected' })
-          .eq('id', reqId);
+          .eq('id', reqId)
+          .eq('status', 'pending')
+          .select();
 
-        // 2. Hoàn lại xu cho user
-        let { data: userData } = await _supabase.from('users').select('coins').eq('id', tgId).single();
-        if (userData) {
-          await _supabase.from('users')
-            .update({ coins: userData.coins + amountXu })
-            .eq('id', tgId);
+        if (reqError) {
+          alert('Lỗi khi cập nhật đơn: ' + reqError.message);
+          setButtonsDisabled(actionsEl, false);
+          return;
+        }
+        if (!updatedReq || updatedReq.length === 0) {
+          alert('Đơn này đã được xử lý trước đó!');
+          loadRequests();
+          return;
+        }
+
+        const { data: userData, error: userErr } = await _supabase
+          .from('users')
+          .select('coins')
+          .eq('id', tgId)
+          .single();
+
+        if (userErr || !userData) {
+          alert('Đã từ chối đơn nhưng không tìm thấy người chơi để hoàn xu!');
+          loadRequests();
+          return;
+        }
+
+        const { error: refundErr } = await _supabase
+          .from('users')
+          .update({ coins: Number(userData.coins || 0) + amountXu })
+          .eq('id', tgId);
+
+        if (refundErr) {
+          alert('Lỗi khi hoàn xu: ' + refundErr.message);
+          loadRequests();
+          return;
         }
 
         alert('Đã từ chối và hoàn xu!');
         loadRequests();
       } catch (err) {
         alert('Lỗi khi từ chối: ' + err.message);
+        setButtonsDisabled(actionsEl, false);
       }
     }
   </script>
