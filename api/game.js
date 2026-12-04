@@ -36,13 +36,17 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã cho ăn' });
     }
 
-    // 3. THU HOẠCH TRỨNG
+    // 3. THU HOẠCH TRỨNG (ĐÃ ÁP DỤNG CÔNG THỨC TĂNG 50%/CON)
     if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now();
       if (!user.eat_start_time || now - Number(user.eat_start_time) < 3600000) {
         return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
       }
-      const addedEggs = user.ducks * 25;
+      
+      // Công thức: Gốc 25 trứng. Mỗi con vịt thêm vào tăng 50% (12.5 trứng)
+      const baseRate = 25;
+      const addedEggs = Math.floor(baseRate + (user.ducks - 1) * (baseRate * 0.5));
+      
       const maxEggs = 25 * user.egg_storage_level;
       const newEggs = Math.min(maxEggs, user.eggs + addedEggs);
       await pool.query('UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2', [newEggs, user.id]);
@@ -81,14 +85,12 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nâng cấp thành công' });
     }
 
-    // 7. ĐIỂM DANH (ĐÃ SỬA LỖI MÚI GIỜ)
+    // 7. ĐIỂM DANH
     if (req.method === 'POST' && action === 'checkin') {
-      // Lấy ngày hiện tại theo giờ VN (UTC+7)
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
       
       let lastCheckinStr = '';
       if (user.last_checkin) {
-          // Ép kiểu về chuỗi YYYY-MM-DD để so sánh chính xác
           lastCheckinStr = new Date(user.last_checkin).toISOString().slice(0, 10);
       }
 
@@ -96,7 +98,6 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Hôm nay đã điểm danh rồi!' });
       }
 
-      // Lưu ngày điểm danh dạng chuỗi YYYY-MM-DD
       await pool.query('UPDATE users SET coins = coins + 25, last_checkin = $1 WHERE id = $2', [vnDate, user.id]);
       return res.status(200).json({ message: 'Điểm danh thành công' });
     }
@@ -134,7 +135,6 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: errorMsg });
       }
 
-      // GỬI THÔNG BÁO TELEGRAM CHO ADMIN
       const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
       const BOT_TOKEN = process.env.BOT_TOKEN;
       if (ADMIN_ID && BOT_TOKEN) {
