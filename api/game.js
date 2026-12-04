@@ -6,85 +6,106 @@ export default async function handler(req, res) {
     const url = new URL(req.url, `http://${req.headers.host}`);
     const path = url.pathname.replace('/api/game', '');
 
-    // --- GET /state ---
+    let body = req.body;
+    if (typeof body === 'string') {
+      try { body = JSON.parse(body); } catch (e) {}
+    }
+
+    // 1. LẤY TRẠNG THÁI
     if (req.method === 'GET' && (path === '/state' || path === '/')) {
-      const state = await buildState(user);
-      return res.status(200).json(state);
-    }
-
-    // --- POST /feed ---
-    if (req.method === 'POST' && path === '/feed') {
-      if (user.feeds < 1) return res.status(400).json({ error: 'Hết lúa' });
-      const updateRes = await pool.query(`UPDATE users SET feeds = feeds - 1, eggs = eggs + 5 WHERE id = $1 RETURNING *`, [user.id]);
-      const state = await buildState(updateRes.rows[0]);
-      return res.status(200).json({ message: '+5 trứng', state });
-    }
-
-    // --- POST /sell-eggs ---
-    if (req.method === 'POST' && path === '/sell-eggs') {
-      if (user.eggs === 0) return res.status(400).json({ error: 'Không có trứng' });
-      const gain = user.eggs * 3;
-      const updateRes = await pool.query(`UPDATE users SET coins = coins + $1, eggs = 0 WHERE id = $2 RETURNING *`, [gain, user.id]);
-      const state = await buildState(updateRes.rows[0]);
-      return res.status(200).json({ message: `+${gain} xu`, state });
-    }
-
-    // --- POST /buy-duck ---
-    if (req.method === 'POST' && path === '/buy-duck') {
-      if (user.coins < 200) return res.status(400).json({ error: 'Không đủ xu' });
-      const updateRes = await pool.query(`UPDATE users SET coins = coins - 200, ducks = ducks + 1 WHERE id = $1 RETURNING *`, [user.id]);
-      const state = await buildState(updateRes.rows[0]);
-      return res.status(200).json({ message: 'Đã mua vịt', state });
-    }
-
-    // --- POST /upgrade-storage ---
-    if (req.method === 'POST' && path === '/upgrade-storage') {
-      if (user.coins < 500) return res.status(400).json({ error: 'Không đủ xu' });
-      const updateRes = await pool.query(`UPDATE users SET coins = coins - 500, egg_storage_level = egg_storage_level + 1 WHERE id = $1 RETURNING *`, [user.id]);
-      const state = await buildState(updateRes.rows[0]);
-      return res.status(200).json({ message: 'Nâng cấp kho thành công', state });
-    }
-
-    // --- POST /withdraw ---
-    if (req.method === 'POST' && path === '/withdraw') {
-      const { method, account, name, amount } = req.body || {};
-      const result = await pool.query('SELECT request_withdraw($1, $2, $3, $4, $5, $6) as res', [user.id, method, account, name, amount, Math.floor(amount * 0.8)]);
-      const data = result.rows[0].res;
-      if (!data.ok) return res.status(400).json({ error: data.error }); 
-      return res.status(200).json({ message: 'Gửi yêu cầu rút thành công', req_id: data.req_id });
-    }
-
-    // --- POST /giftcode (ĐÃ CẬP NHẬT ĐỂ ĐỌC DATA AN TOÀN) ---
-    if (req.method === 'POST' && path === '/giftcode') {
-      let body = req.body;
-      // Tự động phân tích cú pháp nếu Vercel không tự làm
-      if (typeof body === 'string') {
-        try { body = JSON.parse(body); } catch (e) {}
-      }
-      const code = body?.code || body?.giftcode;
+      const now = Date.now();
+      const rate = 40 + (user.rice_field_level - 1) * 10;
+      const lastCollect = Number(user.last_feed_collect_at) || now;
+      const gained = Math.floor(rate * (now - lastCollect) / 3600000);
       
-      console.log("Nhận mã Giftcode từ Frontend:", code, "của User:", user.id);
-
-      if (!code) {
-        return res.status(400).json({ error: 'Không nhận được mã code' });
+      if (gained > 0) {
+        const maxFeeds = 180 * user.feed_storage_level;
+        const newFeeds = Math.min(maxFeeds, user.feeds + gained);
+        await pool.query('UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3', [newFeeds, now, user.id]);
+        user.feeds = newFeeds;
+        user.last_feed_collect_at = now;
       }
+      return res.status(200).json(buildState(user));
+    }
 
+    // 2. CHO ĂN
+    if (req.method === 'POST' && path === '/feed') {
+      const cost = user.ducks * 5;
+      if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
+      await pool.query('UPDATE users SET feeds = feeds - $1, eat_start_time = $2 WHERE id = $3', [cost, Date.now(), user.id]);
+      return res.status(200).json({ message: 'Đã cho ăn' });
+    }
+
+    // 3. THU HOẠCH TRỨNG
+    if (req.method === 'POST' && path === '/harvest') {
+      const now = Date.now();
+      if (!user.eat_start_time || now - Number(user.eat_start_time) < 3600000) {
+        return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
+      }
+      const addedEggs = user.ducks * 25;
+      const maxEggs = 25 * user.egg_storage_level;
+      const newEggs = Math.min(maxEggs, user.eggs + addedEggs);
+      
+      await pool.query('UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2', [newEggs, user.id]);
+      return res.status(200).json({ message: 'Thu hoạch thành công' });
+    }
+
+    // 4. BÁN TRỨNG
+    if (req.method === 'POST' && path === '/sell-eggs') {
+      if (user.eggs <= 0) return res.status(400).json({ error: 'Không có trứng!' });
+      const earned = user.eggs * 3;
+      await pool.query('UPDATE users SET coins = coins + $1, eggs = 0 WHERE id = $2', [earned, user.id]);
+      return res.status(200).json({ message: `Bán thành công +${earned} xu` });
+    }
+
+    // 5. MUA VỊT
+    if (req.method === 'POST' && path === '/buy-duck') {
+      const prices = [3000,16000,29000,42000,55000,68000,81000,94000,107000,120000];
+      if (user.ducks >= 10) return res.status(400).json({ error: 'Đã đạt giới hạn' });
+      const cost = prices[user.ducks - 1] || 3000;
+      if (Number(user.coins) < cost) return res.status(400).json({ error: 'Không đủ Xu!' });
+      await pool.query('UPDATE users SET coins = coins - $1, ducks = ducks + 1 WHERE id = $2', [cost, user.id]);
+      return res.status(200).json({ message: 'Mua vịt thành công' });
+    }
+
+    // 6. NÂNG CẤP (Kho trứng, kho lúa, ruộng)
+    if (req.method === 'POST' && path === '/upgrade') {
+      const { type } = body;
+      let cost = 0, field = '';
+      if (type === 'egg') { cost = 5000 * user.egg_storage_level; field = 'egg_storage_level'; }
+      else if (type === 'feed') { cost = 5000 * user.feed_storage_level; field = 'feed_storage_level'; }
+      else if (type === 'rice') { cost = 10000 * user.rice_field_level; field = 'rice_field_level'; }
+      else return res.status(400).json({ error: 'Loại nâng cấp không hợp lệ' });
+
+      if (Number(user.coins) < cost) return res.status(400).json({ error: 'Không đủ Xu!' });
+      await pool.query(`UPDATE users SET coins = coins - $1, ${field} = ${field} + 1 WHERE id = $2`, [cost, user.id]);
+      return res.status(200).json({ message: 'Nâng cấp thành công' });
+    }
+
+    // 7. ĐIỂM DANH
+    if (req.method === 'POST' && path === '/checkin') {
+      const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      if (user.last_checkin && new Date(user.last_checkin).toISOString().slice(0,10) === vnDate) {
+        return res.status(400).json({ error: 'Hôm nay đã điểm danh rồi!' });
+      }
+      await pool.query('UPDATE users SET coins = coins + 25, last_checkin = CURRENT_DATE WHERE id = $1', [user.id]);
+      return res.status(200).json({ message: 'Điểm danh thành công' });
+    }
+
+    // 8. GIFTCODE
+    if (req.method === 'POST' && path === '/giftcode') {
+      const { code } = body;
+      if (!code) return res.status(400).json({ error: 'Chưa nhập mã' });
       const result = await pool.query('SELECT redeem_giftcode($1, $2) as res', [user.id, code]);
       const data = result.rows[0].res;
-      console.log("Kết quả từ Database:", data);
-
-      if (!data.ok) {
-        return res.status(400).json({ error: data.error });
-      }
       
-      const freshUser = await getUserFromRequest(req);
-      const state = await buildState(freshUser);
-      return res.status(200).json({ message: `+${data.amount} Xu`, state });
+      if (!data.ok) return res.status(400).json({ error: data.error });
+      return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
     return res.status(404).json({ error: 'Not Found' });
   } catch (error) {
-    console.error('Game API Error:', error.message);
+    console.error('API Error:', error.message);
     return res.status(error.message.includes('Unauthorized') ? 401 : 500).json({ error: error.message });
   }
 }
