@@ -2,15 +2,12 @@
 // FILE CẤU HÌNH - Nông Trại Vịt
 // ==========================================
 
-// Tên bot Telegram của bạn (BẮT BUỘC PHẢI SỬA - không có @)
-// Ví dụ bot của bạn tên là @kaka_shi_bot thì điền "kaka_shi_bot"
-const BOT_USERNAME = "ten_bot_cua_ban"; 
+// Tên bot Telegram (không có @)
+const BOT_USERNAME = "nongtravit_game_bot"; 
 
 // Hiển thị thôi (chưa rút thật cho tới khi có backend)
 const RATE_VND = 0.8;
 const MIN_WITHDRAW_XU = 2500;
-
-// Đã xóa VALID_CODES ở đây vì Giftcode giờ được quản lý bảo mật ở Database (Neon)
 
 // Key localStorage
 const STORAGE_KEY = "duckfarm_v1";
