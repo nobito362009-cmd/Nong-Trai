@@ -9,7 +9,6 @@
   <title>Nông Trại Vịt</title>
   <script src="config.js?v=1"></script>
   <style>
-    /* GIỮ NGUYÊN TOÀN BỘ CSS CỦA BẠN */
     :root{--primary:#f59e0b;--primary-dark:#d97706;--primary-shadow:#78350f;--secondary:#10b981;--secondary-dark:#059669;--secondary-shadow:#064e3b;--danger:#ef4444;--danger-dark:#b91c1c;--danger-shadow:#7f1d1d;--bg-card:rgba(255,255,255,.95)}
     *{margin:0;padding:0;box-sizing:border-box;font-family:'Nunito',system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
     body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB;display:flex;flex-direction:column}
@@ -260,13 +259,14 @@
       last_feed_collect_at: Date.now(), last_checkin: null
     };
 
-    // Hàm gọi API chung
-    async function fetchAPI(path, method = 'GET', body = null) {
+    // Hàm gọi API chung (ĐÃ SỬA SANG DÙNG ?action=)
+    async function fetchAPI(action, method = 'GET', body = null) {
       try {
         const headers = { 'X-Telegram-Init-Data': tg?.initData || '' };
         if (body) headers['Content-Type'] = 'application/json';
         
-        const res = await fetch(`/api/game${path}`, {
+        // Sửa thành ?action=
+        const res = await fetch(`/api/game?action=${action}`, {
           method, headers, body: body ? JSON.stringify(body) : null
         });
         const data = await res.json();
@@ -279,9 +279,9 @@
       }
     }
 
-    // Hàm tải dữ liệu từ Server về
+    // Hàm tải dữ liệu từ Server về (ĐÃ SỬA THÀNH 'state')
     async function loadState() {
-      const data = await fetchAPI('/state');
+      const data = await fetchAPI('state');
       if (data) {
         userData = data;
         updateUI();
@@ -377,16 +377,16 @@
     }
     setInterval(updateMainButton, 1000);
 
-    // Hành động chính: Cho ăn / Thu hoạch
+    // Hành động chính: Cho ăn / Thu hoạch (ĐÃ SỬA)
     async function handleMainAction() {
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showAlert(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
         
-        const res = await fetchAPI('/feed', 'POST');
+        const res = await fetchAPI('feed', 'POST');
         if (res) loadState();
       } else if (Date.now() - userData.eat_start_time >= 3600000) {
-        const res = await fetchAPI('/harvest', 'POST');
+        const res = await fetchAPI('harvest', 'POST');
         if (res) {
           showFloatingText(`+${userData.ducks * 25} 🥚`, document.getElementById('main-action-btn'));
           loadState();
@@ -394,42 +394,42 @@
       }
     }
 
-    // Các API khác
+    // Các API khác (ĐÃ SỬA BỎ DẤU /)
     document.getElementById('buy-btn').addEventListener('click', async () => {
       if (userData.ducks >= 10) return;
-      const res = await fetchAPI('/buy-duck', 'POST');
+      const res = await fetchAPI('buy-duck', 'POST');
       if (res) { showAlert('🦆 Mua vịt thành công!'); loadState(); }
     });
 
     async function doUpgradeEggStorage() {
-      const res = await fetchAPI('/upgrade', 'POST', { type: 'egg' });
+      const res = await fetchAPI('upgrade', 'POST', { type: 'egg' });
       if (res) { showAlert('📦 Nâng cấp Kho Trứng thành công!'); loadState(); }
     }
     async function doUpgradeFeedStorage() {
-      const res = await fetchAPI('/upgrade', 'POST', { type: 'feed' });
+      const res = await fetchAPI('upgrade', 'POST', { type: 'feed' });
       if (res) { showAlert('🌾 Nâng cấp Kho Lúa thành công!'); loadState(); }
     }
     async function doUpgradeRiceField() {
-      const res = await fetchAPI('/upgrade', 'POST', { type: 'rice' });
+      const res = await fetchAPI('upgrade', 'POST', { type: 'rice' });
       if (res) { showAlert('🌱 Nâng cấp Ruộng Lúa thành công!'); loadState(); }
     }
     async function sellAllEggs() {
       if (userData.eggs <= 0) return showAlert('Không có trứng để bán!');
-      const res = await fetchAPI('/sell-eggs', 'POST');
+      const res = await fetchAPI('sell-eggs', 'POST');
       if (res) { showAlert(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); }
     }
     async function handleCheckin() {
-      const res = await fetchAPI('/checkin', 'POST');
+      const res = await fetchAPI('checkin', 'POST');
       if (res) { showAlert('✅ Điểm danh thành công! +25 💰'); loadState(); }
     }
     
-    // Giftcode (Gọi lên Server)
+    // Giftcode (Gọi lên Server) (ĐÃ SỬA BỎ DẤU /)
     async function redeemCode() {
       const input = document.getElementById('giftcode-input');
       const code = input.value.trim().toUpperCase();
       if (!code) return;
 
-      const res = await fetchAPI('/giftcode', 'POST', { code: code });
+      const res = await fetchAPI('giftcode', 'POST', { code: code });
       if (res) {
         showAlert("🎉 Nhận thành công " + res.message + "!");
         input.value = '';
