@@ -44,7 +44,22 @@
     @keyframes pulse-btn{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
     .floating-text{position:absolute;color:#fcd34d;font-weight:900;font-size:20px;text-shadow:2px 2px 0 #78350f,-1px -1px 0 #78350f,1px -1px 0 #78350f,-1px 1px 0 #78350f,1px 1px 0 #78350f;pointer-events:none;animation:floatUp 1s ease-out forwards;z-index:100}
     @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-50px) scale(1.1)}}
-    .tab-content{overflow-y:auto;padding:20px 20px 80px 20px;justify-content:flex-start;gap:15px;width:100%;height:100%;display:flex;flex-direction:column;align-items:center}
+    
+    /* ĐÃ CẬP NHẬT MÀU NỀN XANH LÁ CÂY CHO CÁC TAB */
+    .tab-content{
+      overflow-y:auto;
+      padding:20px 20px 80px 20px;
+      justify-content:flex-start;
+      gap:15px;
+      width:100%;
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      background: rgba(16, 185, 129, 0.2); /* Lớp phủ xanh lá cây trong suốt */
+      backdrop-filter: blur(2px); /* Làm mờ nhẹ nền phía sau cho đẹp mắt */
+    }
+    
     .mission-card{background:var(--bg-card);border-radius:15px;padding:12px;width:100%;max-width:350px;display:flex;justify-content:space-between;align-items:center;border:3px solid #78350f;box-shadow:0 4px 0 #451a03;margin-bottom:10px;flex-shrink:0}
     .mission-info-wrapper{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;overflow:hidden}
     .mission-info{display:flex;flex-direction:column;text-align:left}
@@ -209,7 +224,6 @@
           <div class="mission-btn invite-btn" style="background:#3b82f6;border-color:#1e3a8a;box-shadow:0 3px 0 #172554;" onclick="shareLink()">Mời</div>
         </div>
 
-        <!-- CHỨC NĂNG THAM GIA NHÓM -->
         <div class="mission-card" id="join-group-card">
           <div class="mission-info-wrapper">
              <div class="mission-info">
@@ -219,7 +233,6 @@
           </div>
           <div class="mission-btn invite-btn" id="join-group-btn" style="background: #e11d48; border-color: #881337; box-shadow: 0 3px 0 #4c0519;" onclick="handleJoinGroup()">Tham gia</div>
         </div>
-        <!-- KẾT THÚC CHỨC NĂNG THAM GIA NHÓM -->
 
         <div class="mission-card giftcode-card">
           <div class="mission-info">
@@ -520,9 +533,8 @@
       const progress = userData.ad_progress || 0;
       const lastWatch = userData.last_ad_watch_at || 0;
       const now = Date.now();
-      const COOLDOWN = 2 * 60 * 1000;
+      const COOLDOWN = 30 * 1000;
 
-      // Đã đạt giới hạn 20 lần/ngày
       if (totalWatched >= 20) {
         text.innerText = 'Hết lượt hôm nay (20/20)';
         btn.innerText = 'Hết lượt';
@@ -533,7 +545,6 @@
         return;
       }
 
-      // Đã xem đủ 3 lần -> hiện nút nhận thưởng
       if (progress >= 3) {
         text.innerText = 'Đã hoàn thành!';
         btn.innerText = 'Nhận 25 💰';
@@ -544,7 +555,6 @@
         return;
       }
 
-      // Đang trong thời gian chờ (cooldown)
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
         const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000);
         const m = Math.floor(remain / 60);
@@ -558,7 +568,6 @@
         return;
       }
 
-      // Sẵn sàng xem
       text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${totalWatched}/20)`;
       btn.innerText = 'Xem';
       btn.style.background = '';
@@ -650,7 +659,7 @@
 
       const lastWatch = userData.last_ad_watch_at || 0;
       const now = Date.now();
-      const COOLDOWN = 2 * 60 * 1000;
+      const COOLDOWN = 30 * 1000;
       
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
         const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000);
@@ -664,7 +673,7 @@
 
       const res = await fetchAPI('watch_ad', 'POST');
       if (res) {
-        showAlert(`Đã xem ${progress + 1}/3 video!\nChờ 2 phút để xem tiếp.`);
+        showAlert(`Đã xem ${progress + 1}/3 video!\nChờ 30 giây để xem tiếp.`);
         loadState();
       }
     }
