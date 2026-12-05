@@ -46,10 +46,12 @@ export async function getUserFromRequest(req) {
     );
     user = insertRes.rows[0];
   }
+
+  if (user.is_banned) throw new Error('Tài khoản đã bị khóa');
+
   return user;
 }
 
-// Hàm chuyển đổi dữ liệu từ Database sang cấu trúc Frontend cần
 export function buildState(user) {
   return {
     xu: Number(user.coins),
@@ -62,6 +64,7 @@ export function buildState(user) {
     rice_field_level: user.rice_field_level,
     last_feed_collect_at: Number(user.last_feed_collect_at),
     last_checkin: user.last_checkin,
-    ads_watched_today: user.ads_watched_today || 0 // Thêm dòng này
+    ads_watched_today: user.ads_watched_today || 0,
+    last_ad_watch_at: Number(user.last_ad_watch_at) || 0
   };
 }
