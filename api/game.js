@@ -24,9 +24,11 @@ export default async function handler(req, res) {
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
 
+      // Reset quảng cáo nếu sang ngày mới
       if (lastAdStr !== vnDate && user.ads_watched_today > 0) {
-        await pool.query('UPDATE users SET ads_watched_today = 0, last_ad_watch_at = 0 WHERE id = $1', [user.id]);
+        await pool.query('UPDATE users SET ads_watched_today = 0, ad_progress = 0, last_ad_watch_at = 0 WHERE id = $1', [user.id]);
         user.ads_watched_today = 0;
+        user.ad_progress = 0;
         user.last_ad_watch_at = 0;
       }
 
@@ -37,7 +39,6 @@ export default async function handler(req, res) {
       if (gained > 0) {
         const maxFeeds = 180 * user.feed_storage_level;
         const newFeeds = Math.min(maxFeeds, user.feeds + gained);
-        // BẢO MẬT: Update an toàn
         await pool.query('UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3 AND last_feed_collect_at = $4', [newFeeds, now, user.id, lastCollect]);
         user.feeds = newFeeds;
         user.last_feed_collect_at = now;
@@ -49,7 +50,6 @@ export default async function handler(req, res) {
       const cost = user.ducks * 5;
       if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
       
-      // BẢO MẬT: Chỉ trừ lúa nếu đủ lúa, và chỉ bắt đầu ăn nếu chưa ăn
       const result = await pool.query(
         'UPDATE users SET feeds = feeds - $1, eat_start_time = $2 WHERE id = $3 AND feeds >= $1 AND (eat_start_time = 0 OR eat_start_time IS NULL)', 
         [cost, Date.now(), user.id]
@@ -71,7 +71,6 @@ export default async function handler(req, res) {
       const maxEggs = 25 * user.egg_storage_level;
       const newEggs = Math.min(maxEggs, user.eggs + addedEggs);
       
-      // BẢO MẬT: Chống Spam (Chỉ update nếu eat_start_time trên DB vẫn đúng là thời gian cũ)
       const result = await pool.query(
         'UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2 AND eat_start_time = $3', 
         [newEggs, user.id, startTime]
@@ -84,7 +83,6 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'sell-eggs') {
       if (user.eggs <= 0) return res.status(400).json({ error: 'Không có trứng!' });
       const earned = user.eggs * 3;
-      // BẢO MẬT: Đảm bảo trứng vẫn còn đó mới bán
       const result = await pool.query('UPDATE users SET coins = coins + $1, eggs = 0 WHERE id = $2 AND eggs = $3', [earned, user.id, user.eggs]);
       if (result.rowCount === 0) return res.status(400).json({ error: 'Lỗi giao dịch, vui lòng thử lại!' });
       return res.status(200).json({ message: `Bán thành công +${earned} xu` });
@@ -95,7 +93,6 @@ export default async function handler(req, res) {
       if (user.ducks >= 10) return res.status(400).json({ error: 'Đã đạt giới hạn' });
       const cost = prices[user.ducks - 1] || 3000;
       
-      // BẢO MẬT: Check đủ tiền và chưa max vịt
       const result = await pool.query(
         'UPDATE users SET coins = coins - $1, ducks = ducks + 1 WHERE id = $2 AND coins >= $1 AND ducks < 10', 
         [cost, user.id]
@@ -112,7 +109,6 @@ export default async function handler(req, res) {
       else if (type === 'rice') { cost = 10000 * user.rice_field_level; field = 'rice_field_level'; }
       else return res.status(400).json({ error: 'Loại nâng cấp không hợp lệ' });
 
-      // BẢO MẬT: Check đủ tiền
       const result = await pool.query(
         `UPDATE users SET coins = coins - $1, ${field} = ${field} + 1 WHERE id = $2 AND coins >= $1`, 
         [cost, user.id]
@@ -139,6 +135,33 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Điểm danh thành công' });
     }
 
+    if (req.method === 'POST' && action === 'join_group') {
+      if (user.joined_group) {
+        return res.status(400).json({ error: 'Bạn đã nhận thưởng tham gia nhóm rồi!' });
+      }
+
+      const BOT_TOKEN = process.env.BOT_TOKEN;
+      const GROUP_USERNAME = '@nongtraivitbank'; 
+      
+      try {
+        const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${GROUP_USERNAME}&user_id=${user.id}`);
+        const tgData = await tgRes.json();
+
+        if (tgData.ok && ['member', 'administrator', 'creator'].includes(tgData.result.status)) {
+          await pool.query(
+            'UPDATE users SET joined_group = TRUE, coins = coins + 50, eggs = eggs + 10 WHERE id = $1',
+            [user.id]
+          );
+          return res.status(200).json({ message: 'Tham gia thành công! +50 Xu và +10 Trứng' });
+        } else {
+          return res.status(400).json({ error: 'Bạn chưa tham gia nhóm hoặc đã out nhóm!' });
+        }
+      } catch (error) {
+        console.error('Lỗi check join group:', error);
+        return res.status(500).json({ error: 'Không thể kiểm tra nhóm lúc này, thử lại sau!' });
+      }
+    }
+
     if (req.method === 'POST' && action === 'giftcode') {
       const { code } = body;
       if (!code) return res.status(400).json({ error: 'Chưa nhập mã' });
@@ -152,15 +175,13 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       
-      // BẢO MẬT 3: LỌC DỮ LIỆU ĐẦU VÀO (Chống mã độc/XSS)
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
-      if (!/^[a-zA-Z0-9\s()À-ỹ]+$/.test(name)) return res.status(400).json({ error: 'Tên chủ tài khoản không hợp lệ (không chứa ký tự đặc biệt)' });
+      if (!/^[a-zA-Z0-9\s()À-ỹ]+$/.test(name)) return res.status(400).json({ error: 'Tên chủ tài khoản không hợp lệ' });
       if (!/^[0-9]+$/.test(account)) return res.status(400).json({ error: 'Số tài khoản chỉ được chứa số' });
       if (amount < 2500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
 
-      // BẢO MẬT 4: GIỚI HẠN HẠN MỨC RÚT MỖI NGÀY (Ví dụ: 50.000 xu/ngày)
       const DAILY_LIMIT = 50000;
-      const today = new Date().toISOString().slice(0, 10); // Lấy ngày hiện tại (UTC)
+      const today = new Date().toISOString().slice(0, 10);
       const todayWithdrawals = await pool.query(
           "SELECT SUM(amount_xu) as total FROM withdraw_requests WHERE tg_id = $1 AND status = 'approved' AND created_at >= $2",
           [user.id, today]
@@ -211,8 +232,9 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && action === 'watch_ad') {
+      // Chặn nếu đã xem đủ 20 lần/ngày
       if ((user.ads_watched_today || 0) >= 20) {
-        return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay!' });
+        return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!' });
       }
 
       const now = Date.now();
@@ -231,9 +253,11 @@ export default async function handler(req, res) {
 
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       
+      // Cập nhật cả tổng số lần xem trong ngày (ads_watched_today) và tiến độ chu kỳ (ad_progress)
       await pool.query(
         `UPDATE users SET 
            ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+           ad_progress = CASE WHEN last_ad_date = $2 THEN ad_progress + 1 ELSE 1 END,
            last_ad_date = $2,
            last_ad_watch_at = $3
          WHERE id = $1`,
@@ -244,12 +268,13 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && action === 'claim_ad_reward') {
+      // Kiểm tra xem đã xem đủ 3 lần trong chu kỳ chưa, nếu đủ thì cộng 25 xu và reset ad_progress về 0
       const result = await pool.query(
-        'UPDATE users SET coins = coins + 25, ads_watched_today = 0, last_ad_watch_at = 0 WHERE id = $1 AND ads_watched_today >= 3 RETURNING id',
+        'UPDATE users SET coins = coins + 25, ad_progress = 0 WHERE id = $1 AND ad_progress >= 3 RETURNING id',
         [user.id]
       );
       if (result.rowCount === 0) {
-        return res.status(400).json({ error: 'Chưa xem đủ 3 quảng cáo!' });
+        return res.status(400).json({ error: 'Chưa xem đủ 3 quảng cáo trong đợt này!' });
       }
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
