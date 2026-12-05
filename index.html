@@ -193,7 +193,8 @@
           <div class="mission-info-wrapper">
              <div class="mission-info">
                <span class="mission-title">Mời bạn bè</span>
-               <span class="mission-reward">Phần thưởng: 5.000 💰</span>
+               <!-- ĐÃ SỬA DÒNG CHỮ DƯỚI ĐÂY -->
+               <span class="mission-reward">Phần thưởng: 100 💰 + 5 🥚</span>
              </div>
           </div>
           <div class="mission-btn invite-btn" style="background:#3b82f6;border-color:#1e3a8a;box-shadow:0 3px 0 #172554;" onclick="shareLink()">Mời</div>
@@ -344,7 +345,6 @@
     document.getElementById('user-avatar-fallback').innerText =
       (usernameStr.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2) || 'KH').toUpperCase();
 
-    // HÀM TÍNH TỐC ĐỘ MỚI (25 GỐC + 50% MỖI CON)
     function getEggRate(ducks) {
         const baseRate = 25;
         return baseRate + (ducks - 1) * (baseRate * 0.5);
