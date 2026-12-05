@@ -99,6 +99,29 @@ export default async function handler(req, res) {
         }
         return res.status(200).json({ ok: true });
       }
+
+      // LỆNH BẢO TRÌ
+      if (text.startsWith('/baotri')) {
+        const parts = text.split(' ');
+        const action = parts[1];
+        
+        if (action === 'on') {
+          await pool.query("UPDATE game_settings SET value = 'true' WHERE key = 'maintenance'");
+          await callTg('sendMessage', { chat_id: chatId, text: '🔧 Đã BẬT chế độ bảo trì. Toàn bộ người chơi sẽ bị chặn!' });
+        } else if (action === 'off') {
+          await pool.query("UPDATE game_settings SET value = 'false' WHERE key = 'maintenance'");
+          await callTg('sendMessage', { chat_id: chatId, text: '✅ Đã TẮT chế độ bảo trì. Game đã hoạt động trở lại bình thường!' });
+        } else {
+          const res = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
+          const isOn = res.rows[0]?.value === 'true';
+          await callTg('sendMessage', { 
+            chat_id: chatId, 
+            text: `Trạng thái bảo trì hiện tại: <b>${isOn ? 'ĐANG BẬT 🔴' : 'ĐANG TẮT 🟢'}</b>\n\nCách dùng:\n/baotri on (Bật)\n/baotri off (Tắt)`,
+            parse_mode: 'HTML'
+          });
+        }
+        return res.status(200).json({ ok: true });
+      }
     }
   }
 
@@ -129,7 +152,7 @@ export default async function handler(req, res) {
         const maskedName = maskName(reqData.name);
         const maskedAccount = maskAccount(reqData.account);
         
-        const channelMsg = `🎉 <b>Nông Trại Vịt 🦆</b>\n<b>ĐÃ THÀNH TOÁN CÔNG</b>\n\n` +
+        const channelMsg = `🎉 <b>Nông Trại Vịt 🦆</b>\n<b>ĐÃ THANH TOÁN THÀNH CÔNG</b>\n\n` +
                            `💸 <b>Số tiền:</b> ${reqData.amount_vnd.toLocaleString('vi-VN')} VNĐ\n` +
                            `🏦 <b>Ngân hàng:</b> ${reqData.method}\n` +
                            `👤 <b>Tên:</b> ${maskedName}\n` +
