@@ -193,7 +193,6 @@
           <div class="mission-info-wrapper">
              <div class="mission-info">
                <span class="mission-title">Mời bạn bè</span>
-               <!-- ĐÃ SỬA DÒNG CHỮ DƯỚI ĐÂY -->
                <span class="mission-reward">Phần thưởng: 100 💰 + 5 🥚</span>
              </div>
           </div>
@@ -224,11 +223,18 @@
           </div>
           <p style="font-size:12px;color:#059669;font-weight:800;margin-bottom:15px;">Tương đương: <span id="bank-vnd">0</span> VNĐ</p>
 
-          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Phương thức:</div>
-          <select id="bank-method" class="gift-input" style="width: 100%; margin-bottom: 10px; padding: 10px;">
+          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Phương thức rút:</div>
+          <select id="bank-method" class="gift-input" style="width: 100%; margin-bottom: 10px; padding: 10px;" onchange="toggleBankInput()">
             <option value="Momo">Ví Momo</option>
+            <option value="ZaloPay">Ví ZaloPay</option>
             <option value="Bank">Ngân hàng</option>
           </select>
+
+          <!-- Ô nhập tên ngân hàng (Ẩn mặc định) -->
+          <div id="bank-name-group" style="display: none; text-align: left; margin-bottom: 10px;">
+            <div style="font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Tên ngân hàng (VD: VCB, MB, ACB):</div>
+            <input type="text" id="bank-specific-name" class="gift-input" placeholder="Nhập tên ngân hàng..." style="width: 100%; text-transform: uppercase;">
+          </div>
 
           <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Số tài khoản / SĐT:</div>
           <input type="text" id="bank-account" class="gift-input" placeholder="Nhập STK hoặc SĐT..." style="width: 100%; margin-bottom: 10px; text-transform: none;">
@@ -281,6 +287,17 @@
       egg_storage_level: 1, feed_storage_level: 1, rice_field_level: 1,
       last_feed_collect_at: Date.now(), last_checkin: null
     };
+
+    // HÀM ẨN/HIỆN Ô NHẬP TÊN NGÂN HÀNG
+    function toggleBankInput() {
+      const method = document.getElementById('bank-method').value;
+      const group = document.getElementById('bank-name-group');
+      if (method === 'Bank') {
+        group.style.display = 'block';
+      } else {
+        group.style.display = 'none';
+      }
+    }
 
     async function fetchAPI(action, method = 'GET', body = null) {
       try {
@@ -525,7 +542,15 @@
     }
 
     async function requestWithdraw() {
-      const method = document.getElementById('bank-method').value;
+      let method = document.getElementById('bank-method').value;
+      
+      // NẾU CHỌN NGÂN HÀNG, YÊU CẦU NHẬP TÊN NGÂN HÀNG VÀ GHÉP VÀO CHUỖI
+      if (method === 'Bank') {
+        const specificName = document.getElementById('bank-specific-name').value.trim();
+        if (!specificName) return showAlert('Vui lòng nhập tên ngân hàng (VD: VCB, MB)!');
+        method = `Ngân hàng (${specificName.toUpperCase()})`;
+      }
+
       const account = document.getElementById('bank-account').value.trim();
       const name = document.getElementById('bank-name').value.trim();
       const amount = parseInt(document.getElementById('bank-amount').value);
@@ -538,6 +563,7 @@
       if (res) {
         showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt.");
         document.getElementById('bank-amount').value = '';
+        document.getElementById('bank-specific-name').value = ''; // Reset ô nhập tên NH
         loadState();
         loadWithdrawHistory();
       }
