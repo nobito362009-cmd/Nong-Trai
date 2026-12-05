@@ -141,6 +141,7 @@ export default async function handler(req, res) {
       }
 
       const BOT_TOKEN = process.env.BOT_TOKEN;
+      // ĐÃ SỬA ĐÚNG TÊN KÊNH CỦA BẠN
       const GROUP_USERNAME = '@nongtraivitbank'; 
       
       try {
