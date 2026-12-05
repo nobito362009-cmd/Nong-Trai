@@ -147,18 +147,20 @@ export default async function handler(req, res) {
         const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${GROUP_USERNAME}&user_id=${user.id}`);
         const tgData = await tgRes.json();
 
-        if (tgData.ok && ['member', 'administrator', 'creator'].includes(tgData.result.status)) {
+        // Dùng ? để tránh lỗi sập server nếu API trả về lỗi
+        if (tgData.ok && ['member', 'administrator', 'creator'].includes(tgData.result?.status)) {
           await pool.query(
             'UPDATE users SET joined_group = TRUE, coins = coins + 50, eggs = eggs + 10 WHERE id = $1',
             [user.id]
           );
           return res.status(200).json({ message: 'Tham gia thành công! +50 Xu và +10 Trứng' });
         } else {
+          console.log('Lỗi từ Telegram API:', tgData);
           return res.status(400).json({ error: 'Bạn chưa tham gia nhóm hoặc đã out nhóm!' });
         }
       } catch (error) {
         console.error('Lỗi check join group:', error);
-        return res.status(500).json({ error: 'Không thể kiểm tra nhóm lúc này, thử lại sau!' });
+        return res.status(500).json({ error: 'Lỗi kết nối máy chủ, vui lòng thử lại sau!' });
       }
     }
 
