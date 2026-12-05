@@ -65,6 +65,8 @@ export function buildState(user) {
     last_feed_collect_at: Number(user.last_feed_collect_at),
     last_checkin: user.last_checkin,
     ads_watched_today: user.ads_watched_today || 0,
-    last_ad_watch_at: Number(user.last_ad_watch_at) || 0
+    ad_progress: user.ad_progress || 0,
+    last_ad_watch_at: Number(user.last_ad_watch_at) || 0,
+    joined_group: user.joined_group || false
   };
 }
