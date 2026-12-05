@@ -189,6 +189,17 @@
           <div class="mission-btn buy-btn" id="mission-checkin-btn" onclick="handleCheckin()">Điểm danh</div>
         </div>
 
+        <!-- NHIỆM VỤ MỚI: XEM QUẢNG CÁO -->
+        <div class="mission-card">
+          <div class="mission-info-wrapper">
+             <div class="mission-info">
+               <span class="mission-title">Xem 3 video nhận 25 💰</span>
+               <span class="mission-reward" id="ad-progress-text">Tiến độ: 0/3</span>
+             </div>
+          </div>
+          <div class="mission-btn buy-btn" id="mission-ad-btn" onclick="handleAdMission()">Xem</div>
+        </div>
+
         <div class="mission-card">
           <div class="mission-info-wrapper">
              <div class="mission-info">
@@ -230,7 +241,6 @@
             <option value="Bank">Ngân hàng</option>
           </select>
 
-          <!-- Ô nhập tên ngân hàng (Ẩn mặc định) -->
           <div id="bank-name-group" style="display: none; text-align: left; margin-bottom: 10px;">
             <div style="font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Tên ngân hàng (VD: VCB, MB, ACB):</div>
             <input type="text" id="bank-specific-name" class="gift-input" placeholder="Nhập tên ngân hàng..." style="width: 100%; text-transform: uppercase;">
@@ -285,10 +295,10 @@
       xu: 0, eggs: 0, feeds: 0, ducks: 1,
       eat_start_time: 0,
       egg_storage_level: 1, feed_storage_level: 1, rice_field_level: 1,
-      last_feed_collect_at: Date.now(), last_checkin: null
+      last_feed_collect_at: Date.now(), last_checkin: null,
+      ads_watched_today: 0 // Biến mới
     };
 
-    // HÀM ẨN/HIỆN Ô NHẬP TÊN NGÂN HÀNG
     function toggleBankInput() {
       const method = document.getElementById('bank-method').value;
       const group = document.getElementById('bank-name-group');
@@ -414,6 +424,26 @@
       updateMainButton();
       renderDucks();
       updateCheckinStatus();
+      updateAdMissionStatus(); // Cập nhật tiến độ xem quảng cáo
+    }
+
+    // CẬP NHẬT GIAO DIỆN NHIỆM VỤ QUẢNG CÁO
+    function updateAdMissionStatus() {
+      const btn = document.getElementById('mission-ad-btn');
+      const text = document.getElementById('ad-progress-text');
+      const watched = userData.ads_watched_today || 0;
+
+      if (watched >= 3) {
+        text.innerText = 'Đã hoàn thành!';
+        btn.innerText = 'Nhận 25 💰';
+        btn.style.background = '#10b981'; // Màu xanh lá
+        btn.style.borderColor = '#064e3b';
+      } else {
+        text.innerText = `Tiến độ: ${watched}/3`;
+        btn.innerText = 'Xem';
+        btn.style.background = ''; // Màu mặc định
+        btn.style.borderColor = '';
+      }
     }
 
     function switchTab(id, el) {
@@ -465,6 +495,31 @@
           resolve(false);
         });
       });
+    }
+
+    // HÀM XỬ LÝ KHI BẤM NÚT NHIỆM VỤ QUẢNG CÁO
+    async function handleAdMission() {
+      const watched = userData.ads_watched_today || 0;
+      
+      // Nếu đã xem đủ 3 video, bấm để nhận thưởng
+      if (watched >= 3) {
+        const res = await fetchAPI('claim_ad_reward', 'POST');
+        if (res) { 
+          showAlert('✅ Nhận thành công 25 💰!'); 
+          loadState(); 
+        }
+        return;
+      }
+
+      // Nếu chưa đủ 3, bấm để xem video
+      const adSuccess = await showAd();
+      if (!adSuccess) return;
+
+      const res = await fetchAPI('watch_ad', 'POST');
+      if (res) {
+        showAlert(`Đã xem ${watched + 1}/3 video!`);
+        loadState();
+      }
     }
 
     async function handleMainAction() {
@@ -544,7 +599,6 @@
     async function requestWithdraw() {
       let method = document.getElementById('bank-method').value;
       
-      // NẾU CHỌN NGÂN HÀNG, YÊU CẦU NHẬP TÊN NGÂN HÀNG VÀ GHÉP VÀO CHUỖI
       if (method === 'Bank') {
         const specificName = document.getElementById('bank-specific-name').value.trim();
         if (!specificName) return showAlert('Vui lòng nhập tên ngân hàng (VD: VCB, MB)!');
@@ -563,7 +617,7 @@
       if (res) {
         showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt.");
         document.getElementById('bank-amount').value = '';
-        document.getElementById('bank-specific-name').value = ''; // Reset ô nhập tên NH
+        document.getElementById('bank-specific-name').value = ''; 
         loadState();
         loadWithdrawHistory();
       }
