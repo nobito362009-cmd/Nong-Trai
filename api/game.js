@@ -11,9 +11,18 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 1. LẤY TRẠNG THÁI
+    // 1. LẤY TRẠNG THÁI (Tự động reset số lần xem quảng cáo nếu qua ngày mới)
     if (req.method === 'GET' && action === 'state') {
       const now = Date.now();
+      const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
+
+      // Nếu qua ngày mới thì reset số lần xem về 0
+      if (lastAdStr !== vnDate && user.ads_watched_today > 0) {
+        await pool.query('UPDATE users SET ads_watched_today = 0 WHERE id = $1', [user.id]);
+        user.ads_watched_today = 0;
+      }
+
       const rate = 40 + (user.rice_field_level - 1) * 10;
       const lastCollect = Number(user.last_feed_collect_at) || now;
       const gained = Math.floor(rate * (now - lastCollect) / 3600000);
@@ -36,17 +45,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã cho ăn' });
     }
 
-    // 3. THU HOẠCH TRỨNG (ĐÃ ÁP DỤNG CÔNG THỨC TĂNG 50%/CON)
+    // 3. THU HOẠCH TRỨNG
     if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now();
       if (!user.eat_start_time || now - Number(user.eat_start_time) < 3600000) {
         return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
       }
-      
-      // Công thức: Gốc 25 trứng. Mỗi con vịt thêm vào tăng 50% (12.5 trứng)
       const baseRate = 25;
       const addedEggs = Math.floor(baseRate + (user.ducks - 1) * (baseRate * 0.5));
-      
       const maxEggs = 25 * user.egg_storage_level;
       const newEggs = Math.min(maxEggs, user.eggs + addedEggs);
       await pool.query('UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2', [newEggs, user.id]);
@@ -88,16 +94,13 @@ export default async function handler(req, res) {
     // 7. ĐIỂM DANH
     if (req.method === 'POST' && action === 'checkin') {
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-      
       let lastCheckinStr = '';
       if (user.last_checkin) {
           lastCheckinStr = new Date(user.last_checkin).toISOString().slice(0, 10);
       }
-
       if (lastCheckinStr === vnDate) {
         return res.status(400).json({ error: 'Hôm nay đã điểm danh rồi!' });
       }
-
       await pool.query('UPDATE users SET coins = coins + 25, last_checkin = $1 WHERE id = $2', [vnDate, user.id]);
       return res.status(200).json({ message: 'Điểm danh thành công' });
     }
@@ -113,15 +116,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 9. RÚT TIỀN VÀ GỬI THÔNG BÁO CHO ADMIN
+    // 9. RÚT TIỀN
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
-      if (!method || !account || !name || !amount) {
-        return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
-      }
-      if (amount < 2500) {
-        return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
-      }
+      if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
+      if (amount < 2500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
 
       const vnd = Math.floor(amount * 0.8);
       const result = await pool.query(
@@ -139,29 +138,19 @@ export default async function handler(req, res) {
       const BOT_TOKEN = process.env.BOT_TOKEN;
       if (ADMIN_ID && BOT_TOKEN) {
         const msg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b> (${vnd.toLocaleString()} VNĐ)\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
-        
         fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            chat_id: ADMIN_ID,
-            text: msg,
-            parse_mode: 'HTML',
-            reply_markup: {
-              inline_keyboard: [
-                [
-                  { text: '✅ Duyệt', callback_data: `approve_${data.req_id}_${user.id}_${amount}` },
-                  { text: '❌ Từ chối & Hoàn Xu', callback_data: `reject_${data.req_id}_${user.id}_${amount}` }
-                ],
-                [
-                  { text: '🔒 Khóa Acc', callback_data: `ban_${data.req_id}_${user.id}_${amount}` }
-                ]
-              ]
-            }
+            chat_id: ADMIN_ID, text: msg, parse_mode: 'HTML',
+            reply_markup: { inline_keyboard: [[
+              { text: '✅ Duyệt', callback_data: `approve_${data.req_id}_${user.id}_${amount}` },
+              { text: '❌ Từ chối & Hoàn Xu', callback_data: `reject_${data.req_id}_${user.id}_${amount}` }
+            ], [
+              { text: '🔒 Khóa Acc', callback_data: `ban_${data.req_id}_${user.id}_${amount}` }
+            ]] }
           })
         }).catch(err => console.error('Lỗi gửi Telegram:', err));
       }
-      
       return res.status(200).json({ message: 'Gửi yêu cầu thành công', state: buildState(await getUserFromRequest(req)) });
     }
 
@@ -172,6 +161,33 @@ export default async function handler(req, res) {
         [user.id]
       );
       return res.status(200).json(result.rows);
+    }
+
+    // 11. NHIỆM VỤ: XEM QUẢNG CÁO (Cộng 1 lượt)
+    if (req.method === 'POST' && action === 'watch_ad') {
+      const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      
+      // Nếu là ngày mới, reset về 1 và cập nhật ngày
+      let newCount = user.ads_watched_today;
+      let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
+      
+      if (lastAdStr !== vnDate) {
+        newCount = 1;
+      } else {
+        newCount += 1;
+      }
+
+      await pool.query('UPDATE users SET ads_watched_today = $1, last_ad_date = $2 WHERE id = $3', [newCount, vnDate, user.id]);
+      return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
+    }
+
+    // 12. NHIỆM VỤ: NHẬN THƯỞNG 25 XU
+    if (req.method === 'POST' && action === 'claim_ad_reward') {
+      if (user.ads_watched_today < 3) return res.status(400).json({ error: 'Chưa xem đủ 3 quảng cáo!' });
+      
+      // Cộng 25 xu và reset số lần xem về 0 để đề phòng hack
+      await pool.query('UPDATE users SET coins = coins + 25, ads_watched_today = 0 WHERE id = $1', [user.id]);
+      return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
     return res.status(404).json({ error: 'Hành động không hợp lệ' });
