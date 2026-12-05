@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   const { message, callback_query } = req.body;
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
-  const BANK_CHANNEL = '@nongtraivitbank'; // Tự động đăng lên kênh này
+  const BANK_CHANNEL = '@nongtraivitbank'; 
 
   async function callTg(method, payload) {
     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
@@ -16,9 +16,20 @@ export default async function handler(req, res) {
     });
   }
 
-  // ==========================================
-  // 1. XỬ LÝ LỆNH TỪ TIN NHẮN
-  // ==========================================
+  // HÀM BẢO MẬT: CHE THÔNG TIN TÊN VÀ SỐ TÀI KHOẢN
+  function maskName(name) {
+    if (!name) return '***';
+    const parts = name.trim().split(/\s+/);
+    return parts.map(p => p.length > 1 ? p[0] + '*'.repeat(p.length - 1) : p).join(' ');
+  }
+
+  function maskAccount(acc) {
+    if (!acc) return '***';
+    const str = acc.toString();
+    if (str.length <= 6) return str.slice(0, 2) + '***';
+    return str.slice(0, 3) + '***' + str.slice(-3);
+  }
+
   if (message && message.text) {
     const text = message.text;
     const chatId = message.chat.id;
@@ -35,7 +46,6 @@ export default async function handler(req, res) {
     }
 
     if (senderId === ADMIN_ID) {
-      // LỆNH TẠO CODE
       if (text.startsWith('/taocode')) {
         const parts = text.split(' ');
         const amount = parseInt(parts[1]) || 100;
@@ -55,12 +65,9 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
-      // LỆNH XÓA CODE
       if (text.startsWith('/xoacode ')) {
         const codeToDelete = text.split(' ')[1].toUpperCase();
-        if (!codeToDelete) {
-           return callTg('sendMessage', { chat_id: chatId, text: `Vui lòng nhập mã cần xóa. VD: /xoacode NGAY05` });
-        }
+        if (!codeToDelete) return callTg('sendMessage', { chat_id: chatId, text: `Vui lòng nhập mã cần xóa. VD: /xoacode NGAY05` });
         try {
           const result = await pool.query('DELETE FROM giftcodes WHERE code = $1', [codeToDelete]);
           if (result.rowCount > 0) {
@@ -74,7 +81,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
-      // LỆNH UNBAN
       if (text.startsWith('/unban ')) {
         const targetId = text.split(' ')[1];
         if (targetId) {
@@ -86,9 +92,6 @@ export default async function handler(req, res) {
     }
   }
 
-  // ==========================================
-  // 2. XỬ LÝ KHI BẤM NÚT (DUYỆT / TỪ CHỐI / BAN)
-  // ==========================================
   if (callback_query) {
     const senderId = callback_query.from.id.toString();
     const data = callback_query.data;
@@ -106,26 +109,33 @@ export default async function handler(req, res) {
     const userId = parts[2];
     const amountXu = parseInt(parts[3]);
 
-    // 1. NÚT DUYỆT (TỰ ĐỘNG ĐĂNG LÊN KÊNH)
     if (action === 'approve') {
       await pool.query(`UPDATE withdraw_requests SET status = 'approved', updated_at = NOW() WHERE id = $1`, [reqId]);
       
-      // Lấy tên user để đăng lên kênh
-      const userRes = await pool.query('SELECT username FROM users WHERE id = $1', [userId]);
-      const username = userRes.rows[0]?.username || `User_${userId}`;
-      const vnd = Math.floor(amountXu * 0.8);
+      // LẤY CHI TIẾT YÊU CẦU RÚT TIỀN TỪ DATABASE
+      const reqRes = await pool.query('SELECT method, account, name, amount_vnd FROM withdraw_requests WHERE id = $1', [reqId]);
+      const reqData = reqRes.rows[0];
 
-      // Nội dung đăng lên kênh
-      const channelMsg = `🎉 <b>CHÚC MỪNG RÚT TIỀN THÀNH CÔNG!</b>\n\n👤 Người chơi: @${username}\n💰 Số tiền: ${vnd.toLocaleString('vi-VN')} VNĐ (${amountXu} Xu)\n\n#RutTienThanhCong #UyTin`;
-      
-      // Gửi tin nhắn lên kênh
-      await callTg('sendMessage', { 
-        chat_id: BANK_CHANNEL, 
-        text: channelMsg, 
-        parse_mode: 'HTML' 
-      }).catch(err => console.error('Lỗi đăng kênh:', err));
+      if (reqData) {
+        // ĐỊNH DẠNG TIN NHẮN GIỐNG ẢNH 2
+        const maskedName = maskName(reqData.name);
+        const maskedAccount = maskAccount(reqData.account);
+        
+        const channelMsg = `🎉 <b>Nông Trại Vịt 🦆</b>\n<b>ĐÃ THÀNH TOÁN CÔNG</b>\n\n` +
+                           `💸 <b>Số tiền:</b> ${reqData.amount_vnd.toLocaleString('vi-VN')} VNĐ\n` +
+                           `🏦 <b>Ngân hàng:</b> ${reqData.method}\n` +
+                           `👤 <b>Tên:</b> ${maskedName}\n` +
+                           `💳 <b>STK:</b> ${maskedAccount}\n\n` +
+                           `<i>#RutTienThanhCong #UyTin</i>`;
 
-      // Sửa lại tin nhắn của Admin thành Đã duyệt
+        // Gửi tin nhắn lên kênh
+        await callTg('sendMessage', { 
+          chat_id: BANK_CHANNEL, 
+          text: channelMsg, 
+          parse_mode: 'HTML' 
+        }).catch(err => console.error('Lỗi đăng kênh:', err));
+      }
+
       await callTg('editMessageText', {
         chat_id: chatId, message_id: messageId,
         text: callback_query.message.text + `\n\n✅ <b>ĐÃ DUYỆT & ĐÃ ĐĂNG LÊN KÊNH</b>`,
@@ -133,7 +143,6 @@ export default async function handler(req, res) {
       });
       await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã duyệt và đăng lên kênh!' });
 
-    // 2. NÚT TỪ CHỐI & HOÀN XU
     } else if (action === 'reject') {
       await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
       await pool.query(`UPDATE users SET coins = coins + $1 WHERE id = $2`, [amountXu, userId]);
@@ -144,7 +153,6 @@ export default async function handler(req, res) {
       });
       await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã từ chối và hoàn Xu!' });
 
-    // 3. NÚT KHÓA ACC (BAN)
     } else if (action === 'ban') {
       await pool.query(`UPDATE users SET is_banned = TRUE WHERE id = $1`, [userId]);
       await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
