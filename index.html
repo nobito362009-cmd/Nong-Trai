@@ -209,6 +209,18 @@
           <div class="mission-btn invite-btn" style="background:#3b82f6;border-color:#1e3a8a;box-shadow:0 3px 0 #172554;" onclick="shareLink()">Mời</div>
         </div>
 
+        <!-- CHỨC NĂNG THAM GIA NHÓM -->
+        <div class="mission-card" id="join-group-card">
+          <div class="mission-info-wrapper">
+             <div class="mission-info">
+               <span class="mission-title">Tham gia nhóm chat</span>
+               <span class="mission-reward">Thưởng: 50 💰 + 10 🥚</span>
+             </div>
+          </div>
+          <div class="mission-btn invite-btn" id="join-group-btn" style="background: #e11d48; border-color: #881337; box-shadow: 0 3px 0 #4c0519;" onclick="handleJoinGroup()">Tham gia</div>
+        </div>
+        <!-- KẾT THÚC CHỨC NĂNG THAM GIA NHÓM -->
+
         <div class="mission-card giftcode-card">
           <div class="mission-info">
             <span class="mission-title">🎁 Nhập Giftcode</span>
@@ -296,7 +308,9 @@
       egg_storage_level: 1, feed_storage_level: 1, rice_field_level: 1,
       last_feed_collect_at: Date.now(), last_checkin: null,
       ads_watched_today: 0,
-      last_ad_watch_at: 0
+      ad_progress: 0,
+      last_ad_watch_at: 0,
+      joined_group: false
     };
 
     function toggleBankInput() {
@@ -309,7 +323,6 @@
       }
     }
 
-    // CẬP NHẬT HÀM FETCH API ĐỂ BẮT LỖI BẢO TRÌ
     async function fetchAPI(action, method = 'GET', body = null) {
       try {
         const headers = { 'X-Telegram-Init-Data': tg?.initData || '' };
@@ -335,7 +348,6 @@
       }
     }
 
-    // HÀM HIỂN THỊ MÀN HÌNH BẢO TRÌ
     function showMaintenanceScreen() {
         if (document.getElementById('maintenance-overlay')) return;
         
@@ -454,17 +466,75 @@
       renderDucks();
       updateCheckinStatus();
       updateAdMissionStatus();
+      updateJoinGroupStatus();
+    }
+
+    let joinStep = 0;
+    async function handleJoinGroup() {
+      if (userData.joined_group) return showAlert('Bạn đã nhận thưởng này rồi!');
+      const btn = document.getElementById('join-group-btn');
+
+      if (joinStep === 0) {
+        if (tg?.openTelegramLink) {
+          tg.openTelegramLink('https://t.me/nongtraivitbank');
+        } else {
+          window.open('https://t.me/nongtraivitbank', '_blank');
+        }
+        joinStep = 1;
+        btn.innerText = 'Nhận thưởng';
+        showAlert('Hãy bấm Tham gia nhóm. Sau khi vào nhóm xong, quay lại đây bấm "Nhận thưởng" nhé!');
+      } else {
+        btn.innerText = 'Đang check...';
+        const res = await fetchAPI('join_group', 'POST');
+        if (res) {
+          showAlert('🎉 ' + res.message);
+          loadState(); 
+        }
+        btn.innerText = 'Nhận thưởng'; 
+      }
+    }
+
+    function updateJoinGroupStatus() {
+      const btn = document.getElementById('join-group-btn');
+      if (!btn) return;
+      
+      if (userData.joined_group) {
+        btn.innerText = 'Đã nhận';
+        btn.style.background = '#9ca3af';
+        btn.style.borderColor = '#374151';
+        btn.style.boxShadow = '0 3px 0 #1f2937';
+        btn.disabled = true;
+      } else {
+        btn.innerText = joinStep === 1 ? 'Nhận thưởng' : 'Tham gia';
+        btn.style.background = '#e11d48';
+        btn.style.borderColor = '#881337';
+        btn.style.boxShadow = '0 3px 0 #4c0519';
+        btn.disabled = false;
+      }
     }
 
     function updateAdMissionStatus() {
       const btn = document.getElementById('mission-ad-btn');
       const text = document.getElementById('ad-progress-text');
-      const watched = userData.ads_watched_today || 0;
+      const totalWatched = userData.ads_watched_today || 0;
+      const progress = userData.ad_progress || 0;
       const lastWatch = userData.last_ad_watch_at || 0;
       const now = Date.now();
       const COOLDOWN = 2 * 60 * 1000;
 
-      if (watched >= 3) {
+      // Đã đạt giới hạn 20 lần/ngày
+      if (totalWatched >= 20) {
+        text.innerText = 'Hết lượt hôm nay (20/20)';
+        btn.innerText = 'Hết lượt';
+        btn.style.background = '#9ca3af';
+        btn.style.borderColor = '#4b5563';
+        btn.style.opacity = '0.6';
+        btn.disabled = true;
+        return;
+      }
+
+      // Đã xem đủ 3 lần -> hiện nút nhận thưởng
+      if (progress >= 3) {
         text.innerText = 'Đã hoàn thành!';
         btn.innerText = 'Nhận 25 💰';
         btn.style.background = '#10b981';
@@ -474,11 +544,12 @@
         return;
       }
 
+      // Đang trong thời gian chờ (cooldown)
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
         const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000);
         const m = Math.floor(remain / 60);
         const s = remain % 60;
-        text.innerText = `Tiến độ: ${watched}/3 — Chờ ${m}:${String(s).padStart(2, '0')}`;
+        text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${totalWatched}/20) — Chờ ${m}:${String(s).padStart(2, '0')}`;
         btn.innerText = 'Chờ...';
         btn.style.background = '#9ca3af';
         btn.style.borderColor = '#4b5563';
@@ -487,7 +558,8 @@
         return;
       }
 
-      text.innerText = `Tiến độ: ${watched}/3`;
+      // Sẵn sàng xem
+      text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${totalWatched}/20)`;
       btn.innerText = 'Xem';
       btn.style.background = '';
       btn.style.borderColor = '';
@@ -560,9 +632,14 @@
     }
 
     async function handleAdMission() {
-      const watched = userData.ads_watched_today || 0;
-      
-      if (watched >= 3) {
+      const totalWatched = userData.ads_watched_today || 0;
+      const progress = userData.ad_progress || 0;
+
+      if (totalWatched >= 20) {
+        return showAlert('Bạn đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!');
+      }
+
+      if (progress >= 3) {
         const res = await fetchAPI('claim_ad_reward', 'POST');
         if (res) { 
           showAlert('✅ Nhận thành công 25 💰!'); 
@@ -587,7 +664,7 @@
 
       const res = await fetchAPI('watch_ad', 'POST');
       if (res) {
-        showAlert(`Đã xem ${watched + 1}/3 video!\nChờ 2 phút để xem tiếp.`);
+        showAlert(`Đã xem ${progress + 1}/3 video!\nChờ 2 phút để xem tiếp.`);
         loadState();
       }
     }
