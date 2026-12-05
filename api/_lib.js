@@ -61,6 +61,7 @@ export function buildState(user) {
     feed_storage_level: user.feed_storage_level,
     rice_field_level: user.rice_field_level,
     last_feed_collect_at: Number(user.last_feed_collect_at),
-    last_checkin: user.last_checkin
+    last_checkin: user.last_checkin,
+    ads_watched_today: user.ads_watched_today || 0 // Thêm dòng này
   };
 }
