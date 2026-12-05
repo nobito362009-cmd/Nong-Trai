@@ -1,4 +1,3 @@
-
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT PRIMARY KEY,
   username TEXT,
@@ -13,6 +12,10 @@ CREATE TABLE IF NOT EXISTS users (
   last_feed_collect_at BIGINT NOT NULL DEFAULT (EXTRACT(EPOCH FROM NOW())*1000)::BIGINT,
   last_checkin DATE,
   referred_by BIGINT,
+  ads_watched_today INT DEFAULT 0,
+  last_ad_date DATE,
+  last_ad_watch_at BIGINT DEFAULT 0,
+  is_banned BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
