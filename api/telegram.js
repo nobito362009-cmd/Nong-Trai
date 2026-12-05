@@ -20,12 +20,16 @@ export default async function handler(req, res) {
     const chatId = message.chat.id;
     const senderId = message.from.id.toString();
     
+    // Lệnh /start (Xử lý link giới thiệu)
     if (text.startsWith('/start')) {
       const parts = text.split(' ');
       const payload = parts[1];
       if (payload?.startsWith('ref_')) {
         const inviterTgId = payload.replace('ref_', '');
-        try { await pool.query(`UPDATE users SET coins = coins + 1000, feeds = feeds + 50 WHERE id = $1`, [inviterTgId]); } catch (error) {}
+        try {
+          // ĐÃ SỬA: Cộng 100 Xu và 5 Trứng cho người mời
+          await pool.query(`UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1`, [inviterTgId]);
+        } catch (error) { console.error('Referral error:', error); }
       }
       return res.status(200).json({ ok: true });
     }
@@ -52,7 +56,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
-      // LỆNH XÓA CODE (MỚI)
+      // LỆNH XÓA CODE
       if (text.startsWith('/xoacode ')) {
         const codeToDelete = text.split(' ')[1].toUpperCase();
         if (!codeToDelete) {
