@@ -37,9 +37,20 @@ export default async function handler(req, res) {
     if (text.startsWith('/start')) {
       const parts = text.split(' ');
       const payload = parts[1];
+      
       if (payload?.startsWith('ref_')) {
         const inviterTgId = payload.replace('ref_', '');
-        try { await pool.query(`UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1`, [inviterTgId]); } catch (error) {}
+        try {
+          const existCheck = await pool.query('SELECT id FROM users WHERE id = $1', [senderId]);
+          if (existCheck.rowCount === 0 && inviterTgId !== senderId) {
+            await pool.query(
+              'UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1',
+              [inviterTgId]
+            );
+          }
+        } catch (error) {
+          console.error('Ref error:', error.message);
+        }
       }
       return res.status(200).json({ ok: true });
     }
@@ -118,7 +129,6 @@ export default async function handler(req, res) {
         const maskedName = maskName(reqData.name);
         const maskedAccount = maskAccount(reqData.account);
         
-        // ĐÃ BỎ HASHTAG Ở ĐÂY
         const channelMsg = `🎉 <b>Nông Trại Vịt 🦆</b>\n<b>ĐÃ THÀNH TOÁN CÔNG</b>\n\n` +
                            `💸 <b>Số tiền:</b> ${reqData.amount_vnd.toLocaleString('vi-VN')} VNĐ\n` +
                            `🏦 <b>Ngân hàng:</b> ${reqData.method}\n` +
