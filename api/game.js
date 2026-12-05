@@ -1,6 +1,6 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 2 * 60 * 1000;
+const AD_COOLDOWN_MS = 30 * 1000; // Đã đổi thành 30 giây
 
 export default async function handler(req, res) {
   try {
@@ -141,14 +141,12 @@ export default async function handler(req, res) {
       }
 
       const BOT_TOKEN = process.env.BOT_TOKEN;
-      // ĐÃ SỬA ĐÚNG TÊN KÊNH CỦA BẠN
       const GROUP_USERNAME = '@nongtraivitbank'; 
       
       try {
         const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${GROUP_USERNAME}&user_id=${user.id}`);
         const tgData = await tgRes.json();
 
-        // Dùng ? để tránh lỗi sập server nếu API trả về lỗi
         if (tgData.ok && ['member', 'administrator', 'creator'].includes(tgData.result?.status)) {
           await pool.query(
             'UPDATE users SET joined_group = TRUE, coins = coins + 50, eggs = eggs + 10 WHERE id = $1',
@@ -235,7 +233,6 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && action === 'watch_ad') {
-      // Chặn nếu đã xem đủ 20 lần/ngày
       if ((user.ads_watched_today || 0) >= 20) {
         return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!' });
       }
@@ -256,7 +253,6 @@ export default async function handler(req, res) {
 
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       
-      // Cập nhật cả tổng số lần xem trong ngày (ads_watched_today) và tiến độ chu kỳ (ad_progress)
       await pool.query(
         `UPDATE users SET 
            ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
@@ -271,7 +267,6 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && action === 'claim_ad_reward') {
-      // Kiểm tra xem đã xem đủ 3 lần trong chu kỳ chưa, nếu đủ thì cộng 25 xu và reset ad_progress về 0
       const result = await pool.query(
         'UPDATE users SET coins = coins + 25, ad_progress = 0 WHERE id = $1 AND ad_progress >= 3 RETURNING id',
         [user.id]
