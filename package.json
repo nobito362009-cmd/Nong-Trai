@@ -1,7 +1,8 @@
 {
-  "name": "nong-trai",
+  "name": "nong-trai-vit",
   "version": "1.0.0",
-  "description": "Telegram Mini App Nong Trai",
+  "description": "Game Nông Trại Vịt Telegram Mini App",
+  "main": "index.html",
   "type": "module",
   "dependencies": {
     "pg": "^8.11.3"
