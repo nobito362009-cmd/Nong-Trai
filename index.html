@@ -309,6 +309,7 @@
       }
     }
 
+    // CẬP NHẬT HÀM FETCH API ĐỂ BẮT LỖI BẢO TRÌ
     async function fetchAPI(action, method = 'GET', body = null) {
       try {
         const headers = { 'X-Telegram-Init-Data': tg?.initData || '' };
@@ -317,14 +318,42 @@
         const res = await fetch(`/api/game?action=${action}`, {
           method, headers, body: body ? JSON.stringify(body) : null
         });
-        const data = await res.json();
         
+        if (res.status === 503) {
+            showMaintenanceScreen();
+            throw new Error('Game đang bảo trì');
+        }
+
+        const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Lỗi kết nối');
         return data;
       } catch (error) {
-        showAlert(error.message);
+        if (error.message !== 'Game đang bảo trì') {
+            showAlert(error.message);
+        }
         return null;
       }
+    }
+
+    // HÀM HIỂN THỊ MÀN HÌNH BẢO TRÌ
+    function showMaintenanceScreen() {
+        if (document.getElementById('maintenance-overlay')) return;
+        
+        const overlay = document.createElement('div');
+        overlay.id = 'maintenance-overlay';
+        overlay.style.cssText = `
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.85); z-index: 99999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; text-align: center; padding: 20px; font-family: 'Nunito', sans-serif;
+        `;
+        overlay.innerHTML = `
+            <div style="font-size: 60px; margin-bottom: 20px;">🛠️</div>
+            <h1 style="font-size: 24px; font-weight: 900; margin-bottom: 10px; color: #fcd34d;">HỆ THỐNG ĐANG BẢO TRÌ</h1>
+            <p style="font-size: 15px; font-weight: 700; opacity: 0.8;">Admin đang nâng cấp Nông Trại Vịt.<br>Vui lòng quay lại sau ít phút nhé!</p>
+            <div style="margin-top: 20px; font-size: 12px; opacity: 0.5;">Mã lỗi: 503 - Maintenance</div>
+        `;
+        document.body.appendChild(overlay);
     }
 
     async function loadState() {
