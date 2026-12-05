@@ -6,6 +6,7 @@ export default async function handler(req, res) {
   const { message, callback_query } = req.body;
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
+  const BANK_CHANNEL = '@nongtraivitbank'; // Tự động đăng lên kênh này
 
   async function callTg(method, payload) {
     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
@@ -15,27 +16,25 @@ export default async function handler(req, res) {
     });
   }
 
+  // ==========================================
+  // 1. XỬ LÝ LỆNH TỪ TIN NHẮN
+  // ==========================================
   if (message && message.text) {
     const text = message.text;
     const chatId = message.chat.id;
     const senderId = message.from.id.toString();
     
-    // Lệnh /start (Xử lý link giới thiệu)
     if (text.startsWith('/start')) {
       const parts = text.split(' ');
       const payload = parts[1];
       if (payload?.startsWith('ref_')) {
         const inviterTgId = payload.replace('ref_', '');
-        try {
-          // ĐÃ SỬA: Cộng 100 Xu và 5 Trứng cho người mời
-          await pool.query(`UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1`, [inviterTgId]);
-        } catch (error) { console.error('Referral error:', error); }
+        try { await pool.query(`UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1`, [inviterTgId]); } catch (error) {}
       }
       return res.status(200).json({ ok: true });
     }
 
     if (senderId === ADMIN_ID) {
-      
       // LỆNH TẠO CODE
       if (text.startsWith('/taocode')) {
         const parts = text.split(' ');
@@ -87,6 +86,9 @@ export default async function handler(req, res) {
     }
   }
 
+  // ==========================================
+  // 2. XỬ LÝ KHI BẤM NÚT (DUYỆT / TỪ CHỐI / BAN)
+  // ==========================================
   if (callback_query) {
     const senderId = callback_query.from.id.toString();
     const data = callback_query.data;
@@ -104,19 +106,53 @@ export default async function handler(req, res) {
     const userId = parts[2];
     const amountXu = parseInt(parts[3]);
 
+    // 1. NÚT DUYỆT (TỰ ĐỘNG ĐĂNG LÊN KÊNH)
     if (action === 'approve') {
       await pool.query(`UPDATE withdraw_requests SET status = 'approved', updated_at = NOW() WHERE id = $1`, [reqId]);
-      await callTg('editMessageText', { chat_id: chatId, message_id: messageId, text: callback_query.message.text + `\n\n✅ <b>ĐÃ DUYỆT</b>`, parse_mode: 'HTML' });
-      await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã duyệt thành công!' });
+      
+      // Lấy tên user để đăng lên kênh
+      const userRes = await pool.query('SELECT username FROM users WHERE id = $1', [userId]);
+      const username = userRes.rows[0]?.username || `User_${userId}`;
+      const vnd = Math.floor(amountXu * 0.8);
+
+      // Nội dung đăng lên kênh
+      const channelMsg = `🎉 <b>CHÚC MỪNG RÚT TIỀN THÀNH CÔNG!</b>\n\n👤 Người chơi: @${username}\n💰 Số tiền: ${vnd.toLocaleString('vi-VN')} VNĐ (${amountXu} Xu)\n\n#RutTienThanhCong #UyTin`;
+      
+      // Gửi tin nhắn lên kênh
+      await callTg('sendMessage', { 
+        chat_id: BANK_CHANNEL, 
+        text: channelMsg, 
+        parse_mode: 'HTML' 
+      }).catch(err => console.error('Lỗi đăng kênh:', err));
+
+      // Sửa lại tin nhắn của Admin thành Đã duyệt
+      await callTg('editMessageText', {
+        chat_id: chatId, message_id: messageId,
+        text: callback_query.message.text + `\n\n✅ <b>ĐÃ DUYỆT & ĐÃ ĐĂNG LÊN KÊNH</b>`,
+        parse_mode: 'HTML'
+      });
+      await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã duyệt và đăng lên kênh!' });
+
+    // 2. NÚT TỪ CHỐI & HOÀN XU
     } else if (action === 'reject') {
       await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
       await pool.query(`UPDATE users SET coins = coins + $1 WHERE id = $2`, [amountXu, userId]);
-      await callTg('editMessageText', { chat_id: chatId, message_id: messageId, text: callback_query.message.text + `\n\n❌ <b>ĐÃ TỪ CHỐI (Đã hoàn ${amountXu} Xu)</b>`, parse_mode: 'HTML' });
+      await callTg('editMessageText', {
+        chat_id: chatId, message_id: messageId,
+        text: callback_query.message.text + `\n\n❌ <b>ĐÃ TỪ CHỐI (Đã hoàn ${amountXu} Xu)</b>`,
+        parse_mode: 'HTML'
+      });
       await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã từ chối và hoàn Xu!' });
+
+    // 3. NÚT KHÓA ACC (BAN)
     } else if (action === 'ban') {
       await pool.query(`UPDATE users SET is_banned = TRUE WHERE id = $1`, [userId]);
       await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
-      await callTg('editMessageText', { chat_id: chatId, message_id: messageId, text: callback_query.message.text + `\n\n🔒 <b>ĐÃ KHÓA TÀI KHOẢN (Tịch thu ${amountXu} Xu)</b>`, parse_mode: 'HTML' });
+      await callTg('editMessageText', {
+        chat_id: chatId, message_id: messageId,
+        text: callback_query.message.text + `\n\n🔒 <b>ĐÃ KHÓA TÀI KHOẢN (Tịch thu ${amountXu} Xu)</b>`,
+        parse_mode: 'HTML'
+      });
       await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã khóa tài khoản người chơi!' });
     }
   }
