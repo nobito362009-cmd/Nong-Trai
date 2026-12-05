@@ -16,7 +16,6 @@ export default async function handler(req, res) {
     });
   }
 
-  // HÀM BẢO MẬT: CHE THÔNG TIN TÊN VÀ SỐ TÀI KHOẢN
   function maskName(name) {
     if (!name) return '***';
     const parts = name.trim().split(/\s+/);
@@ -112,23 +111,20 @@ export default async function handler(req, res) {
     if (action === 'approve') {
       await pool.query(`UPDATE withdraw_requests SET status = 'approved', updated_at = NOW() WHERE id = $1`, [reqId]);
       
-      // LẤY CHI TIẾT YÊU CẦU RÚT TIỀN TỪ DATABASE
       const reqRes = await pool.query('SELECT method, account, name, amount_vnd FROM withdraw_requests WHERE id = $1', [reqId]);
       const reqData = reqRes.rows[0];
 
       if (reqData) {
-        // ĐỊNH DẠNG TIN NHẮN GIỐNG ẢNH 2
         const maskedName = maskName(reqData.name);
         const maskedAccount = maskAccount(reqData.account);
         
+        // ĐÃ BỎ HASHTAG Ở ĐÂY
         const channelMsg = `🎉 <b>Nông Trại Vịt 🦆</b>\n<b>ĐÃ THÀNH TOÁN CÔNG</b>\n\n` +
                            `💸 <b>Số tiền:</b> ${reqData.amount_vnd.toLocaleString('vi-VN')} VNĐ\n` +
                            `🏦 <b>Ngân hàng:</b> ${reqData.method}\n` +
                            `👤 <b>Tên:</b> ${maskedName}\n` +
-                           `💳 <b>STK:</b> ${maskedAccount}\n\n` +
-                           `<i>#RutTienThanhCong #UyTin</i>`;
+                           `💳 <b>STK:</b> ${maskedAccount}`;
 
-        // Gửi tin nhắn lên kênh
         await callTg('sendMessage', { 
           chat_id: BANK_CHANNEL, 
           text: channelMsg, 
