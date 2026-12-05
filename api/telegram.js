@@ -3,6 +3,13 @@ import { pool } from './_lib.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
+  // BẢO MẬT 1: KIỂM TRA SECRET TOKEN TỪ TELEGRAM (CHỐNG HACK WEBHOOK)
+  const secretToken = req.headers['x-telegram-bot-api-secret-token'];
+  if (secretToken !== process.env.TELEGRAM_WEBHOOK_SECRET) {
+    console.warn('Cảnh báo: Có người cố tình gọi API giả mạo!');
+    return res.status(403).send('Unauthorized');
+  }
+
   const { message, callback_query } = req.body;
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
@@ -56,7 +63,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
-      // KIỂM TRA QUYỀN ADMIN
       if (senderId === ADMIN_ID) {
         if (text.startsWith('/taocode')) {
           const parts = text.split(' ');
@@ -181,7 +187,6 @@ export default async function handler(req, res) {
     res.status(200).json({ ok: true });
 
   } catch (error) {
-    // NẾU CÓ LỖI, BOT SẼ NHẮN TIN BÁO LỖI CHO BẠN
     console.error('Webhook Error:', error);
     const chatId = message?.chat?.id || callback_query?.message?.chat?.id || ADMIN_ID;
     if (BOT_TOKEN && chatId) {
