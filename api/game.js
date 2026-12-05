@@ -4,6 +4,13 @@ const AD_COOLDOWN_MS = 2 * 60 * 1000;
 
 export default async function handler(req, res) {
   try {
+    // KIỂM TRA BẢO TRÌ
+    const settingRes = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
+    if (settingRes.rows[0]?.value === 'true') {
+        return res.status(503).json({ error: 'Hệ thống đang bảo trì để nâng cấp. Vui lòng quay lại sau ít phút!' });
+    }
+    // ------------------------------------------------
+
     const user = await getUserFromRequest(req);
     const url = new URL(req.url, `http://${req.headers.host}`);
     const action = url.searchParams.get('action') || 'state';
