@@ -9,7 +9,6 @@ export default async function handler(req, res) {
     if (settingRes.rows[0]?.value === 'true') {
         return res.status(503).json({ error: 'Hệ thống đang bảo trì để nâng cấp. Vui lòng quay lại sau ít phút!' });
     }
-    // ------------------------------------------------
 
     const user = await getUserFromRequest(req);
     const url = new URL(req.url, `http://${req.headers.host}`);
@@ -38,7 +37,8 @@ export default async function handler(req, res) {
       if (gained > 0) {
         const maxFeeds = 180 * user.feed_storage_level;
         const newFeeds = Math.min(maxFeeds, user.feeds + gained);
-        await pool.query('UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3', [newFeeds, now, user.id]);
+        // BẢO MẬT: Update an toàn
+        await pool.query('UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3 AND last_feed_collect_at = $4', [newFeeds, now, user.id, lastCollect]);
         user.feeds = newFeeds;
         user.last_feed_collect_at = now;
       }
@@ -48,27 +48,45 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'feed') {
       const cost = user.ducks * 5;
       if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
-      await pool.query('UPDATE users SET feeds = feeds - $1, eat_start_time = $2 WHERE id = $3', [cost, Date.now(), user.id]);
+      
+      // BẢO MẬT: Chỉ trừ lúa nếu đủ lúa, và chỉ bắt đầu ăn nếu chưa ăn
+      const result = await pool.query(
+        'UPDATE users SET feeds = feeds - $1, eat_start_time = $2 WHERE id = $3 AND feeds >= $1 AND (eat_start_time = 0 OR eat_start_time IS NULL)', 
+        [cost, Date.now(), user.id]
+      );
+      if (result.rowCount === 0) return res.status(400).json({ error: 'Thao tác không hợp lệ (Vịt đang ăn hoặc bạn thiếu lúa)!' });
       return res.status(200).json({ message: 'Đã cho ăn' });
     }
 
     if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now();
-      if (!user.eat_start_time || now - Number(user.eat_start_time) < 3600000) {
+      const startTime = Number(user.eat_start_time);
+      
+      if (!startTime || now - startTime < 3600000) {
         return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
       }
+      
       const baseRate = 25;
       const addedEggs = Math.floor(baseRate + (user.ducks - 1) * (baseRate * 0.5));
       const maxEggs = 25 * user.egg_storage_level;
       const newEggs = Math.min(maxEggs, user.eggs + addedEggs);
-      await pool.query('UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2', [newEggs, user.id]);
+      
+      // BẢO MẬT: Chống Spam (Chỉ update nếu eat_start_time trên DB vẫn đúng là thời gian cũ)
+      const result = await pool.query(
+        'UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2 AND eat_start_time = $3', 
+        [newEggs, user.id, startTime]
+      );
+      
+      if (result.rowCount === 0) return res.status(400).json({ error: 'Lỗi xác thực thời gian (Spam bị chặn)!' });
       return res.status(200).json({ message: 'Thu hoạch thành công' });
     }
 
     if (req.method === 'POST' && action === 'sell-eggs') {
       if (user.eggs <= 0) return res.status(400).json({ error: 'Không có trứng!' });
       const earned = user.eggs * 3;
-      await pool.query('UPDATE users SET coins = coins + $1, eggs = 0 WHERE id = $2', [earned, user.id]);
+      // BẢO MẬT: Đảm bảo trứng vẫn còn đó mới bán
+      const result = await pool.query('UPDATE users SET coins = coins + $1, eggs = 0 WHERE id = $2 AND eggs = $3', [earned, user.id, user.eggs]);
+      if (result.rowCount === 0) return res.status(400).json({ error: 'Lỗi giao dịch, vui lòng thử lại!' });
       return res.status(200).json({ message: `Bán thành công +${earned} xu` });
     }
 
@@ -76,8 +94,13 @@ export default async function handler(req, res) {
       const prices = [3000,16000,29000,42000,55000,68000,81000,94000,107000,120000];
       if (user.ducks >= 10) return res.status(400).json({ error: 'Đã đạt giới hạn' });
       const cost = prices[user.ducks - 1] || 3000;
-      if (Number(user.coins) < cost) return res.status(400).json({ error: 'Không đủ Xu!' });
-      await pool.query('UPDATE users SET coins = coins - $1, ducks = ducks + 1 WHERE id = $2', [cost, user.id]);
+      
+      // BẢO MẬT: Check đủ tiền và chưa max vịt
+      const result = await pool.query(
+        'UPDATE users SET coins = coins - $1, ducks = ducks + 1 WHERE id = $2 AND coins >= $1 AND ducks < 10', 
+        [cost, user.id]
+      );
+      if (result.rowCount === 0) return res.status(400).json({ error: 'Giao dịch thất bại (Không đủ tiền hoặc đã max)!' });
       return res.status(200).json({ message: 'Mua vịt thành công' });
     }
 
@@ -89,8 +112,12 @@ export default async function handler(req, res) {
       else if (type === 'rice') { cost = 10000 * user.rice_field_level; field = 'rice_field_level'; }
       else return res.status(400).json({ error: 'Loại nâng cấp không hợp lệ' });
 
-      if (Number(user.coins) < cost) return res.status(400).json({ error: 'Không đủ Xu!' });
-      await pool.query(`UPDATE users SET coins = coins - $1, ${field} = ${field} + 1 WHERE id = $2`, [cost, user.id]);
+      // BẢO MẬT: Check đủ tiền
+      const result = await pool.query(
+        `UPDATE users SET coins = coins - $1, ${field} = ${field} + 1 WHERE id = $2 AND coins >= $1`, 
+        [cost, user.id]
+      );
+      if (result.rowCount === 0) return res.status(400).json({ error: 'Không đủ Xu!' });
       return res.status(200).json({ message: 'Nâng cấp thành công' });
     }
 
@@ -103,7 +130,12 @@ export default async function handler(req, res) {
       if (lastCheckinStr === vnDate) {
         return res.status(400).json({ error: 'Hôm nay đã điểm danh rồi!' });
       }
-      await pool.query('UPDATE users SET coins = coins + 25, last_checkin = $1 WHERE id = $2', [vnDate, user.id]);
+      
+      const result = await pool.query(
+        'UPDATE users SET coins = coins + 25, last_checkin = $1 WHERE id = $2 AND (last_checkin IS NULL OR last_checkin != $1)', 
+        [vnDate, user.id]
+      );
+      if (result.rowCount === 0) return res.status(400).json({ error: 'Lỗi điểm danh (Spam bị chặn)!' });
       return res.status(200).json({ message: 'Điểm danh thành công' });
     }
 
@@ -119,8 +151,24 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
+      
+      // BẢO MẬT 3: LỌC DỮ LIỆU ĐẦU VÀO (Chống mã độc/XSS)
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
+      if (!/^[a-zA-Z0-9\s()À-ỹ]+$/.test(name)) return res.status(400).json({ error: 'Tên chủ tài khoản không hợp lệ (không chứa ký tự đặc biệt)' });
+      if (!/^[0-9]+$/.test(account)) return res.status(400).json({ error: 'Số tài khoản chỉ được chứa số' });
       if (amount < 2500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
+
+      // BẢO MẬT 4: GIỚI HẠN HẠN MỨC RÚT MỖI NGÀY (Ví dụ: 50.000 xu/ngày)
+      const DAILY_LIMIT = 50000;
+      const today = new Date().toISOString().slice(0, 10); // Lấy ngày hiện tại (UTC)
+      const todayWithdrawals = await pool.query(
+          "SELECT SUM(amount_xu) as total FROM withdraw_requests WHERE tg_id = $1 AND status = 'approved' AND created_at >= $2",
+          [user.id, today]
+      );
+      const totalToday = Number(todayWithdrawals.rows[0].total || 0);
+      if (totalToday + amount > DAILY_LIMIT) {
+          return res.status(400).json({ error: `Vượt hạn mức rút trong ngày (Tối đa ${DAILY_LIMIT.toLocaleString()} Xu/ngày)!` });
+      }
 
       const vnd = Math.floor(amount * 0.8);
       const result = await pool.query(
