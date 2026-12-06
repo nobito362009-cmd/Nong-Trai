@@ -119,10 +119,10 @@
     .trophy-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
     .trophy-text { font-size: 9px; font-weight: 900; color: #451a03; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
-    /* NÚT QC ADSGRAM GÓC DƯỚI PHẢI (MỚI) */
+    /* NÚT QC ADSGRAM GÓC DƯỚI PHẢI */
     .bonus-ad-btn {
       position: absolute;
-      top: 100px; /* Nằm ngay dưới nút Xếp Hạng */
+      top: 100px;
       right: 10px;
       background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
       border: 2px solid #1e3a8a;
@@ -216,7 +216,6 @@
         <span class="trophy-text">Xếp Hạng</span>
       </div>
 
-      <!-- NÚT QC ADSGRAM (ĐÃ CHUYỂN LÊN ĐÂY) -->
       <div class="bonus-ad-btn" onclick="handleBonusAd()">
         <span class="bonus-icon">🎬</span>
         <span class="bonus-text">QC Adsgram</span>
@@ -789,7 +788,6 @@
       });
     }
 
-    // HÀM XỬ LÝ XEM QUẢNG CÁO TỰ DO
     async function handleBonusAd() {
       const adSuccess = await showAdStrict();
       if (!adSuccess) return;
@@ -965,12 +963,27 @@
       }
     }
 
+    // HÀM XỬ LÝ MỜI BẠN BÈ (ĐÃ FIX LỖI COPY LINK VÀ THÊM REF_)
     function shareLink() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
-      const url = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(tg?.initDataUnsafe?.user?.id || 'guest')}`;
-      const text = '🦆 Chơi Nông Trại Vịt cùng mình!';
-      if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
-      else showAlert('Link mời: ' + url);
+      
+      const userId = tg?.initDataUnsafe?.user?.id || 'guest';
+      const url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
+      
+      if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(url).then(() => {
+              showAlert(`Đã copy link mời:\n${url}\n\nHãy gửi link này cho bạn bè nhé!`);
+          }).catch(() => {
+              showAlert(`Link mời của bạn:\n${url}\n\nHãy copy link này gửi cho bạn bè!`);
+          });
+      } else {
+          if (tg?.openTelegramLink) {
+              const text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
+              tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+          } else {
+              showAlert(`Link mời của bạn:\n${url}`);
+          }
+      }
     }
 
     let duckTimers = [];
