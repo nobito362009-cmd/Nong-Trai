@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#87CEEB">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  
+  <!-- THƯ VIỆN ADSGRAM -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  
+  <!-- THƯ VIỆN MONETAG -->
+  <script src="https://libtl.com/sdk.js" data-zone="12437608" data-sdk="show_12437608"></script>
+  
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <title>Nông Trại Vịt</title>
   <script src="config.js?v=2"></script>
@@ -45,44 +51,19 @@
     .floating-text{position:absolute;color:#fcd34d;font-weight:900;font-size:20px;text-shadow:2px 2px 0 #78350f,-1px -1px 0 #78350f,1px -1px 0 #78350f,-1px 1px 0 #78350f,1px 1px 0 #78350f;pointer-events:none;animation:floatUp 1s ease-out forwards;z-index:100}
     @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-50px) scale(1.1)}}
     
-    /* CSS CHO THÔNG BÁO NỔI (TOAST) */
     .toast-notification {
-      position: fixed;
-      top: 20%;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.85);
-      color: #fff;
-      padding: 12px 24px;
-      border-radius: 30px;
-      font-size: 14px;
-      font-weight: 800;
-      z-index: 99999;
-      pointer-events: none;
-      opacity: 0;
-      transition: all 0.3s ease;
-      text-align: center;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-      border: 2px solid #fcd34d;
-      white-space: nowrap;
+      position: fixed; top: 20%; left: 50%; transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85); color: #fff; padding: 12px 24px;
+      border-radius: 30px; font-size: 14px; font-weight: 800; z-index: 99999;
+      pointer-events: none; opacity: 0; transition: all 0.3s ease; text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 2px solid #fcd34d; white-space: nowrap;
     }
-    .toast-notification.show {
-      opacity: 1;
-      top: 15%;
-    }
+    .toast-notification.show { opacity: 1; top: 15%; }
 
     .tab-content{
-      overflow-y:auto;
-      padding:20px 20px 80px 20px;
-      justify-content:flex-start;
-      gap:15px;
-      width:100%;
-      height:100%;
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      background: rgba(16, 185, 129, 0.2);
-      backdrop-filter: blur(2px);
+      overflow-y:auto; padding:20px 20px 80px 20px; justify-content:flex-start; gap:15px;
+      width:100%; height:100%; display:flex; flex-direction:column; align-items:center;
+      background: rgba(16, 185, 129, 0.2); backdrop-filter: blur(2px);
     }
     
     .mission-card{background:var(--bg-card);border-radius:15px;padding:12px;width:100%;max-width:350px;display:flex;justify-content:space-between;align-items:center;border:3px solid #78350f;box-shadow:0 4px 0 #451a03;margin-bottom:10px;flex-shrink:0}
@@ -123,21 +104,12 @@
     .nav-item.center-btn.active .nav-img-wrapper{transform:scale(1.05)}
 
     .trophy-btn {
-      position: absolute;
-      top: 10px;
-      right: 10px;
+      position: absolute; top: 10px; right: 10px;
       background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-      border: 2px solid #78350f;
-      border-radius: 12px;
-      padding: 6px 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      cursor: pointer;
-      box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,.3);
-      z-index: 10;
-      animation: pulse-trophy 2s infinite;
+      border: 2px solid #78350f; border-radius: 12px; padding: 6px 10px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      cursor: pointer; box-shadow: 0 4px 0 #451a03, 0 6px 10px rgba(0,0,0,.3);
+      z-index: 10; animation: pulse-trophy 2s infinite;
     }
     .trophy-btn:active { transform: translateY(4px); box-shadow: none; }
     @keyframes pulse-trophy { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
@@ -145,49 +117,24 @@
     .trophy-text { font-size: 9px; font-weight: 900; color: #451a03; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
     .bonus-ad-btn {
-      position: absolute;
-      top: 100px;
-      right: 10px;
+      position: absolute; top: 100px; right: 10px;
       background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-      border: 2px solid #1e3a8a;
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      cursor: pointer;
-      box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,.3);
-      z-index: 10;
-      animation: pulse-blue 2s infinite;
+      border: 2px solid #1e3a8a; border-radius: 12px; padding: 8px 10px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      cursor: pointer; box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,.3);
+      z-index: 10; animation: pulse-blue 2s infinite;
     }
     .bonus-ad-btn:active { transform: translateY(4px); box-shadow: none; }
     @keyframes pulse-blue { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
     .bonus-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
     .bonus-text { font-size: 9px; font-weight: 900; color: #fff; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
-    .leaderboard-modal {
-      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-      background: rgba(0,0,0,0.8); z-index: 9999;
-      display: none; justify-content: center; align-items: center;
-    }
-    .leaderboard-content {
-      background: #fef3c7; width: 90%; max-width: 350px;
-      border-radius: 20px; border: 4px solid #78350f;
-      padding: 15px; max-height: 80vh; display: flex; flex-direction: column;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-    }
-    .leaderboard-header {
-      text-align: center; font-size: 20px; font-weight: 900;
-      color: #451a03; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;
-    }
+    .leaderboard-modal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 9999; display: none; justify-content: center; align-items: center; }
+    .leaderboard-content { background: #fef3c7; width: 90%; max-width: 350px; border-radius: 20px; border: 4px solid #78350f; padding: 15px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .leaderboard-header { text-align: center; font-size: 20px; font-weight: 900; color: #451a03; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
     .leaderboard-close { color: #ef4444; cursor: pointer; font-size: 24px; padding: 0 10px; }
     .leaderboard-list { overflow-y: auto; flex-grow: 1; }
-    .lb-item {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #fff; padding: 10px; border-radius: 10px; margin-bottom: 8px;
-      border: 2px solid #d97706; box-shadow: 0 2px 0 #451a03;
-    }
+    .lb-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 2px solid #d97706; box-shadow: 0 2px 0 #451a03; }
     .lb-item.top1 { background: #fef08a; border-color: #ca8a04; }
     .lb-item.top2 { background: #e5e7eb; border-color: #9ca3af; }
     .lb-item.top3 { background: #fed7aa; border-color: #ea580c; }
@@ -226,8 +173,7 @@
         <span class="leaderboard-close" onclick="closeLeaderboard()">✖</span>
       </div>
       <div style="text-align:center; font-size:12px; color:#6b7280; margin-bottom:10px;">Top 10 Đại Gia Nông Trại</div>
-      <div class="leaderboard-list" id="leaderboard-list">
-      </div>
+      <div class="leaderboard-list" id="leaderboard-list"></div>
     </div>
   </div>
 
@@ -241,7 +187,7 @@
 
       <div class="bonus-ad-btn" onclick="handleBonusAd()">
         <span class="bonus-icon">🎬</span>
-        <span class="bonus-text">QC Adsgram</span>
+        <span class="bonus-text">Xem QC</span>
       </div>
       
       <div class="stats-bar">
@@ -465,6 +411,63 @@
       invited_friends: 0
     };
 
+    // ==========================================
+    // HÀM GỌI QUẢNG CÁO TÍCH HỢP (NGẪU NHIÊN)
+    // ==========================================
+    async function showIntegratedAd() {
+      return new Promise(async (resolve) => {
+        // Random 50/50 chọn mạng quảng cáo
+        const useAdsgramFirst = Math.random() < 0.5;
+        let success = false;
+
+        // Hàm gọi Adsgram
+        const playAdsgram = async () => {
+          if (typeof window.Adsgram === 'undefined') return false;
+          try {
+            const AdController = window.Adsgram.init({ blockId: "63554" });
+            await AdController.show();
+            return true;
+          } catch (e) {
+            return false;
+          }
+        };
+
+        // Hàm gọi Monetag
+        const playMonetag = async () => {
+          if (typeof window.show_12437608 === 'undefined') return false;
+          try {
+            await window.show_12437608();
+            return true;
+          } catch (e) {
+            return false;
+          }
+        };
+
+        if (useAdsgramFirst) {
+          // Thử Adsgram trước
+          success = await playAdsgram();
+          if (!success) {
+            // Nếu Adsgram lỗi/tắt, thử Monetag
+            success = await playMonetag();
+          }
+        } else {
+          // Thử Monetag trước
+          success = await playMonetag();
+          if (!success) {
+            // Nếu Monetag lỗi/tắt, thử Adsgram
+            success = await playAdsgram();
+          }
+        }
+
+        if (success) {
+          resolve(true);
+        } else {
+          showToast('Không có quảng cáo nào khả dụng, vui lòng thử lại sau!');
+          resolve(false);
+        }
+      });
+    }
+
     async function showLeaderboard() {
       document.getElementById('leaderboard-modal').style.display = 'flex';
       const listContainer = document.getElementById('leaderboard-list');
@@ -595,7 +598,6 @@
         return `
           <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding: 8px 0;">
             <div>
-              <!-- ĐÃ SỬA: Bọc Number() để ép kiểu số -->
               <div style="font-weight:900; color:#451a03;">- ${Number(item.amount_xu).toLocaleString('vi-VN')} Xu</div>
               <div style="color:#6b7280; font-size:10px;">${dateStr}</div>
             </div>
@@ -801,32 +803,8 @@
     }
     setInterval(updateMainButton, 1000);
 
-    async function showAdStrict() {
-      return new Promise((resolve) => {
-        if (typeof window.Adsgram === 'undefined') {
-          showToast('Không tải được quảng cáo, vui lòng thử lại sau!');
-          return resolve(false);
-        }
-        const AdController = window.Adsgram.init({ blockId: "63554" });
-        AdController.show().then(() => {
-          resolve(true);
-        }).catch(() => {
-          showToast('Bạn cần xem hết quảng cáo để nhận thưởng!');
-          resolve(false);
-        });
-      });
-    }
-
-    async function showAdSoft() {
-      return new Promise((resolve) => {
-        if (typeof window.Adsgram === 'undefined') return resolve(true);
-        const AdController = window.Adsgram.init({ blockId: "63554" });
-        AdController.show().then(() => resolve(true)).catch(() => resolve(true));
-      });
-    }
-
     async function handleBonusAd() {
-      const adSuccess = await showAdStrict();
+      const adSuccess = await showIntegratedAd(); 
       if (!adSuccess) return;
 
       const res = await fetchAPI('watch_bonus_ad', 'POST');
@@ -865,7 +843,7 @@
         return showToast(`Vui lòng chờ ${m} phút ${s} giây nữa mới được xem tiếp!`);
       }
 
-      const adSuccess = await showAdStrict();
+      const adSuccess = await showIntegratedAd(); 
       if (!adSuccess) return;
 
       const res = await fetchAPI('watch_ad', 'POST');
@@ -880,7 +858,7 @@
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
         
-        const adSuccess = await showAdSoft();
+        const adSuccess = await showIntegratedAd(); 
         if (!adSuccess) return; 
 
         const res = await fetchAPI('feed', 'POST');
@@ -932,7 +910,7 @@
          return showToast('Hôm nay bạn đã điểm danh rồi, hãy quay lại vào ngày mai nhé!');
       }
 
-      const adSuccess = await showAdSoft();
+      const adSuccess = await showIntegratedAd(); 
       if (!adSuccess) return;
 
       const res = await fetchAPI('checkin', 'POST');
