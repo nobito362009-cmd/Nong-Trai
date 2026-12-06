@@ -310,7 +310,6 @@
           <div class="mission-btn buy-btn" id="mission-ad-btn" onclick="handleAdMission()">Xem</div>
         </div>
 
-        <!-- THẺ MỜI BẠN BÈ -->
         <div class="mission-card">
           <div class="mission-info-wrapper">
              <div class="mission-info">
@@ -321,7 +320,6 @@
           </div>
           <div style="display: flex; flex-direction: column; gap: 5px; flex-shrink: 0;">
              <button class="mission-btn invite-btn" style="background:#3b82f6;border-color:#1e3a8a;box-shadow:0 3px 0 #172554; margin: 0; padding: 6px 10px;" onclick="shareToTelegram()">Mời</button>
-             <!-- ĐÃ ĐỔI CHỮ COPY LINK THÀNH SAO CHÉP LINK -->
              <button class="mission-btn buy-btn" style="margin: 0; padding: 6px 10px; font-size: 10px;" onclick="copyInviteLink()">Sao chép link</button>
           </div>
         </div>
@@ -976,6 +974,7 @@
       }
     }
 
+    // ĐÃ SỬA: TẮT POPUP THÔNG BÁO KHI COPY LINK
     function copyInviteLink() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
       const userId = tg?.initDataUnsafe?.user?.id || 'guest';
@@ -983,9 +982,11 @@
       
       if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(url).then(() => {
-              showAlert(`Đã copy link mời:\n${url}`);
+              // Không hiện popup, chỉ rung nhẹ và hiện chữ bay lên
+              if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+              showFloatingText('Đã sao chép link!', document.querySelector('.mission-card'));
           }).catch(() => {
-              showAlert(`Link mời của bạn:\n${url}`);
+              showAlert(`Link mời của bạn:\n${url}`); // Fallback nếu lỗi
           });
       } else {
           showAlert(`Link mời của bạn:\n${url}`);
