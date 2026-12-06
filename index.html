@@ -45,6 +45,32 @@
     .floating-text{position:absolute;color:#fcd34d;font-weight:900;font-size:20px;text-shadow:2px 2px 0 #78350f,-1px -1px 0 #78350f,1px -1px 0 #78350f,-1px 1px 0 #78350f,1px 1px 0 #78350f;pointer-events:none;animation:floatUp 1s ease-out forwards;z-index:100}
     @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-50px) scale(1.1)}}
     
+    /* CSS CHO THÔNG BÁO NỔI (TOAST) */
+    .toast-notification {
+      position: fixed;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 800;
+      z-index: 99999;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.3s ease;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+      border: 2px solid #fcd34d;
+      white-space: nowrap;
+    }
+    .toast-notification.show {
+      opacity: 1;
+      top: 15%;
+    }
+
     .tab-content{
       overflow-y:auto;
       padding:20px 20px 80px 20px;
@@ -413,7 +439,26 @@
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
+    
+    // Hàm hiển thị lỗi nghiêm trọng (giữ nguyên popup)
     function showAlert(msg) { tg?.showAlert ? tg.showAlert(String(msg)) : alert(msg); }
+
+    // HÀM MỚI: HIỂN THỊ THÔNG BÁO NỔI (TOAST) - KHÔNG CẦN BẤM ĐÓNG
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        
+        // Hiệu ứng hiện ra
+        setTimeout(() => toast.classList.add('show'), 10);
+        
+        // Tự động biến mất sau 2.5 giây
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 2500);
+    }
 
     let userData = {
       xu: 0, eggs: 0, feeds: 0, ducks: 1,
@@ -501,7 +546,7 @@
         return data;
       } catch (error) {
         if (error.message !== 'Game đang bảo trì') {
-            showAlert(error.message);
+            showAlert(error.message); // Vẫn dùng popup cho lỗi kết nối/nghiêm trọng
         }
         return null;
       }
@@ -632,7 +677,7 @@
 
     let joinStep = 0;
     async function handleJoinGroup() {
-      if (userData.joined_group) return showAlert('Bạn đã nhận thưởng này rồi!');
+      if (userData.joined_group) return showToast('Bạn đã nhận thưởng này rồi!');
       const btn = document.getElementById('join-group-btn');
 
       if (joinStep === 0) {
@@ -643,12 +688,12 @@
         }
         joinStep = 1;
         btn.innerText = 'Nhận thưởng';
-        showAlert('Hãy bấm Tham gia nhóm. Sau khi vào nhóm xong, quay lại đây bấm "Nhận thưởng" nhé!');
+        showToast('Hãy tham gia nhóm, sau đó quay lại bấm "Nhận thưởng"!');
       } else {
         btn.innerText = 'Đang check...';
         const res = await fetchAPI('join_group', 'POST');
         if (res) {
-          showAlert('🎉 ' + res.message);
+          showToast('🎉 ' + res.message);
           loadState(); 
         }
         btn.innerText = 'Nhận thưởng'; 
@@ -765,14 +810,14 @@
     async function showAdStrict() {
       return new Promise((resolve) => {
         if (typeof window.Adsgram === 'undefined') {
-          showAlert('Không tải được quảng cáo, vui lòng thử lại sau!');
+          showToast('Không tải được quảng cáo, vui lòng thử lại sau!');
           return resolve(false);
         }
         const AdController = window.Adsgram.init({ blockId: "63554" });
         AdController.show().then(() => {
           resolve(true);
         }).catch(() => {
-          showAlert('Bạn cần xem hết quảng cáo để nhận thưởng!');
+          showToast('Bạn cần xem hết quảng cáo để nhận thưởng!');
           resolve(false);
         });
       });
@@ -793,7 +838,7 @@
       const res = await fetchAPI('watch_bonus_ad', 'POST');
       if (res) {
         showFloatingText(res.message, document.querySelector('.bonus-ad-btn'));
-        showAlert(`🎉 Bạn nhận được ${res.message}!`);
+        showToast(`🎉 Bạn nhận được ${res.message}!`);
         loadState();
       }
     }
@@ -803,13 +848,13 @@
       const progress = userData.ad_progress || 0;
 
       if (totalWatched >= 20) {
-        return showAlert('Bạn đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!');
+        return showToast('Bạn đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!');
       }
 
       if (progress >= 3) {
         const res = await fetchAPI('claim_ad_reward', 'POST');
         if (res) { 
-          showAlert('✅ Nhận thành công 25 💰!'); 
+          showToast('✅ Nhận thành công 25 💰!'); 
           loadState(); 
         }
         return;
@@ -823,7 +868,7 @@
         const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000);
         const m = Math.floor(remain / 60);
         const s = remain % 60;
-        return showAlert(`Vui lòng chờ ${m} phút ${s} giây nữa mới được xem tiếp!`);
+        return showToast(`Vui lòng chờ ${m} phút ${s} giây nữa mới được xem tiếp!`);
       }
 
       const adSuccess = await showAdStrict();
@@ -831,7 +876,7 @@
 
       const res = await fetchAPI('watch_ad', 'POST');
       if (res) {
-        showAlert(`Đã xem ${progress + 1}/3 video!\nChờ 30 giây để xem tiếp.`);
+        showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`);
         loadState();
       }
     }
@@ -839,13 +884,16 @@
     async function handleMainAction() {
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
-        if (userData.feeds < cost) return showAlert(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
+        if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
         
         const adSuccess = await showAdSoft();
         if (!adSuccess) return; 
 
         const res = await fetchAPI('feed', 'POST');
-        if (res) loadState();
+        if (res) {
+          showToast('Đã cho vịt ăn!');
+          loadState();
+        }
       } else if (Date.now() - userData.eat_start_time >= 3600000) {
         const res = await fetchAPI('harvest', 'POST');
         if (res) {
@@ -858,25 +906,25 @@
     document.getElementById('buy-btn').addEventListener('click', async () => {
       if (userData.ducks >= 10) return;
       const res = await fetchAPI('buy-duck', 'POST');
-      if (res) { showAlert('🦆 Mua vịt thành công!'); loadState(); }
+      if (res) { showToast('🦆 Mua vịt thành công!'); loadState(); }
     });
 
     async function doUpgradeEggStorage() {
       const res = await fetchAPI('upgrade', 'POST', { type: 'egg' });
-      if (res) { showAlert('📦 Nâng cấp Kho Trứng thành công!'); loadState(); }
+      if (res) { showToast('📦 Nâng cấp Kho Trứng thành công!'); loadState(); }
     }
     async function doUpgradeFeedStorage() {
       const res = await fetchAPI('upgrade', 'POST', { type: 'feed' });
-      if (res) { showAlert('🌾 Nâng cấp Kho Lúa thành công!'); loadState(); }
+      if (res) { showToast('🌾 Nâng cấp Kho Lúa thành công!'); loadState(); }
     }
     async function doUpgradeRiceField() {
       const res = await fetchAPI('upgrade', 'POST', { type: 'rice' });
-      if (res) { showAlert('🌱 Nâng cấp Ruộng Lúa thành công!'); loadState(); }
+      if (res) { showToast('🌱 Nâng cấp Ruộng Lúa thành công!'); loadState(); }
     }
     async function sellAllEggs() {
-      if (userData.eggs <= 0) return showAlert('Không có trứng để bán!');
+      if (userData.eggs <= 0) return showToast('Không có trứng để bán!');
       const res = await fetchAPI('sell-eggs', 'POST');
-      if (res) { showAlert(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); }
+      if (res) { showToast(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); }
     }
 
     async function handleCheckin() {
@@ -887,14 +935,14 @@
       }
       
       if (lastCheckinStr === vnDate) {
-         return showAlert('Hôm nay bạn đã điểm danh rồi, hãy quay lại vào ngày mai nhé!');
+         return showToast('Hôm nay bạn đã điểm danh rồi, hãy quay lại vào ngày mai nhé!');
       }
 
       const adSuccess = await showAdSoft();
       if (!adSuccess) return;
 
       const res = await fetchAPI('checkin', 'POST');
-      if (res) { showAlert('✅ Điểm danh thành công! +25 💰'); loadState(); }
+      if (res) { showToast('✅ Điểm danh thành công! +25 💰'); loadState(); }
     }
     
     async function redeemCode() {
@@ -904,7 +952,7 @@
 
       const res = await fetchAPI('giftcode', 'POST', { code: code });
       if (res) {
-        showAlert("🎉 Nhận thành công " + res.message + "!");
+        showToast("🎉 Nhận thành công " + res.message + "!");
         input.value = '';
         loadState();
       }
@@ -929,7 +977,7 @@
 
       const res = await fetchAPI('withdraw', 'POST', { method, account, name, amount });
       if (res) {
-        showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt.");
+        showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt."); // Rút tiền vẫn giữ popup cho an toàn
         document.getElementById('bank-amount').value = '';
         document.getElementById('bank-specific-name').value = ''; 
         loadState();
@@ -974,7 +1022,6 @@
       }
     }
 
-    // ĐÃ SỬA: TẮT POPUP THÔNG BÁO KHI COPY LINK
     function copyInviteLink() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
       const userId = tg?.initDataUnsafe?.user?.id || 'guest';
@@ -982,11 +1029,10 @@
       
       if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(url).then(() => {
-              // Không hiện popup, chỉ rung nhẹ và hiện chữ bay lên
               if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-              showFloatingText('Đã sao chép link!', document.querySelector('.mission-card'));
+              showToast('Đã sao chép link mời!');
           }).catch(() => {
-              showAlert(`Link mời của bạn:\n${url}`); // Fallback nếu lỗi
+              showAlert(`Link mời của bạn:\n${url}`);
           });
       } else {
           showAlert(`Link mời của bạn:\n${url}`);
