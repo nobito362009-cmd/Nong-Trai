@@ -26,7 +26,7 @@ export function verifyTelegramInitData(initData, botToken) {
   const authDate = parseInt(params.get('auth_date'), 10);
   if (Math.floor(Date.now() / 1000) - authDate > 86400) return { valid: false, error: 'InitData expired' };
   const user = JSON.parse(params.get('user'));
-  return { valid: true, user };
+  return { valid: true, user, params };
 }
 
 export async function getUserFromRequest(req) {
@@ -45,6 +45,23 @@ export async function getUserFromRequest(req) {
       [tgIdStr, auth.user.username || null]
     );
     user = insertRes.rows[0];
+
+    // XỬ LÝ MỜI BẠN BÈ (REFERRAL)
+    const startParam = auth.params.get('start_param'); // Đọc mã ref từ initData
+    if (startParam && startParam.startsWith('ref_')) {
+      const inviterTgId = startParam.replace('ref_', '');
+      if (inviterTgId !== tgIdStr) {
+        try {
+          // Cộng 100 Xu + 5 Trứng cho người mời
+          await pool.query(
+            'UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1',
+            [inviterTgId]
+          );
+        } catch (error) {
+          console.error('Lỗi cộng tiền ref:', error);
+        }
+      }
+    }
   }
 
   if (user.is_banned) throw new Error('Tài khoản đã bị khóa');
