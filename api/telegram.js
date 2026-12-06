@@ -3,10 +3,8 @@ import { pool } from './_lib.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
-  // BẢO MẬT 1: KIỂM TRA SECRET TOKEN TỪ TELEGRAM (CHỐNG HACK WEBHOOK)
   const secretToken = req.headers['x-telegram-bot-api-secret-token'];
   if (secretToken !== process.env.TELEGRAM_WEBHOOK_SECRET) {
-    console.warn('Cảnh báo: Có người cố tình gọi API giả mạo!');
     return res.status(403).send('Unauthorized');
   }
 
@@ -43,23 +41,7 @@ export default async function handler(req, res) {
       const senderId = message.from.id.toString();
       
       if (text.startsWith('/start')) {
-        const parts = text.split(' ');
-        const payload = parts[1];
-        
-        if (payload?.startsWith('ref_')) {
-          const inviterTgId = payload.replace('ref_', '');
-          try {
-            const existCheck = await pool.query('SELECT id FROM users WHERE id = $1', [senderId]);
-            if (existCheck.rowCount === 0 && inviterTgId !== senderId) {
-              await pool.query(
-                'UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1',
-                [inviterTgId]
-              );
-            }
-          } catch (error) {
-            console.error('Ref error:', error.message);
-          }
-        }
+        // Đã xóa phần xử lý ref ở đây vì đã chuyển sang _lib.js
         return res.status(200).json({ ok: true });
       }
 
