@@ -96,7 +96,7 @@
     .nav-item.center-btn .nav-img{width:34px;height:34px;filter:grayscale(0%)}
     .nav-item.center-btn.active .nav-img-wrapper{transform:scale(1.05)}
 
-    /* CSS CHO NÚT CÚP VÀNG VÀ BẢNG XẾP HẠNG */
+    /* NÚT XẾP HẠNG GÓC TRÊN PHẢI */
     .trophy-btn {
       position: absolute;
       top: 10px;
@@ -119,6 +119,30 @@
     .trophy-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
     .trophy-text { font-size: 9px; font-weight: 900; color: #451a03; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
+    /* NÚT QC ADSGRAM GÓC DƯỚI PHẢI (MỚI) */
+    .bonus-ad-btn {
+      position: absolute;
+      top: 100px; /* Nằm ngay dưới nút Xếp Hạng */
+      right: 10px;
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      border: 2px solid #1e3a8a;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,.3);
+      z-index: 10;
+      animation: pulse-blue 2s infinite;
+    }
+    .bonus-ad-btn:active { transform: translateY(4px); box-shadow: none; }
+    @keyframes pulse-blue { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+    .bonus-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
+    .bonus-text { font-size: 9px; font-weight: 900; color: #fff; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+
+    /* MODAL BẢNG XẾP HẠNG */
     .leaderboard-modal {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
       background: rgba(0,0,0,0.8); z-index: 9999;
@@ -187,16 +211,22 @@
   <div class="views-container">
     <div class="view active" id="view-farm">
       
-      <!-- ĐÃ THÊM CHỮ BẢNG XẾP HẠNG VÀO ĐÂY -->
       <div class="trophy-btn" onclick="showLeaderboard()">
         <span class="trophy-icon">🏆</span>
         <span class="trophy-text">Xếp Hạng</span>
+      </div>
+
+      <!-- NÚT QC ADSGRAM (ĐÃ CHUYỂN LÊN ĐÂY) -->
+      <div class="bonus-ad-btn" onclick="handleBonusAd()">
+        <span class="bonus-icon">🎬</span>
+        <span class="bonus-text">QC Adsgram</span>
       </div>
       
       <div class="stats-bar">
         <span id="duck-count-text">🦆 Vịt: 1</span> | <span id="egg-rate-text">Tốc độ: 25 /h</span>
       </div>
       <div class="main-action-btn state-hungry" id="main-action-btn" onclick="handleMainAction()">🌾 CHO ĂN</div>
+
     </div>
 
     <div class="view" id="view-shop">
@@ -757,6 +787,19 @@
         const AdController = window.Adsgram.init({ blockId: "63554" });
         AdController.show().then(() => resolve(true)).catch(() => resolve(true));
       });
+    }
+
+    // HÀM XỬ LÝ XEM QUẢNG CÁO TỰ DO
+    async function handleBonusAd() {
+      const adSuccess = await showAdStrict();
+      if (!adSuccess) return;
+
+      const res = await fetchAPI('watch_bonus_ad', 'POST');
+      if (res) {
+        showFloatingText(res.message, document.querySelector('.bonus-ad-btn'));
+        showAlert(`🎉 Bạn nhận được ${res.message}!`);
+        loadState();
+      }
     }
 
     async function handleAdMission() {
