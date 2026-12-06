@@ -41,7 +41,6 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
-        // 1. LỆNH TOPADS
         if (text.startsWith('/topads')) {
           try {
             const topRes = await pool.query('SELECT username, id, total_ads_watched FROM users WHERE total_ads_watched > 0 ORDER BY total_ads_watched DESC LIMIT 10');
@@ -62,7 +61,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // 2. LỆNH THỐNG KÊ
         if (text.startsWith('/thongke')) {
           try {
             const userRes = await pool.query('SELECT COUNT(*) as total, COUNT(CASE WHEN is_banned = TRUE THEN 1 END) as banned, SUM(coins) as total_coins, SUM(total_ads_watched) as total_ads FROM users');
@@ -88,7 +86,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // CÁC LỆNH CŨ
         if (text.startsWith('/taocode')) {
           const parts = text.split(' ');
           const amount = parseInt(parts[1]) || 100;
