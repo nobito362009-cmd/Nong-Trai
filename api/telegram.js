@@ -172,7 +172,7 @@ export default async function handler(req, res) {
       const messageId = callback_query.message.message_id;
 
       if (senderId !== ADMIN_ID) {
-        await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Bạn không có quyền!', show_alert: true });
+        await callTg('answerCallbackQuery', { callback_query_id: callback.id, text: 'Bạn không có quyền!', show_alert: true });
         return res.status(200).json({ ok: true });
       }
 
@@ -188,8 +188,9 @@ export default async function handler(req, res) {
         const reqData = reqRes.rows[0];
 
         if (reqData) {
+          // ĐÃ SỬA: Bọc Number() để ép kiểu số trước khi format (tránh lỗi dính chữ)
           const channelMsg = `🎉 <b>Nông Trại Vịt 🦆</b>\n<b>ĐÃ THANH TOÁN THÀNH CÔNG</b>\n\n` +
-                             `💸 <b>Số tiền:</b> ${reqData.amount_vnd.toLocaleString('vi-VN')} VNĐ\n` +
+                             `💸 <b>Số tiền:</b> ${Number(reqData.amount_vnd).toLocaleString('vi-VN')} VNĐ\n` +
                              `🏦 <b>Ngân hàng:</b> ${reqData.method}\n` +
                              `👤 <b>Tên:</b> ${maskName(reqData.name)}\n` +
                              `💳 <b>STK:</b> ${maskAccount(reqData.account)}`;
@@ -208,7 +209,7 @@ export default async function handler(req, res) {
         await pool.query(`UPDATE users SET coins = coins + $1 WHERE id = $2`, [amountXu, userId]);
         await callTg('editMessageText', {
           chat_id: chatId, message_id: messageId,
-          text: callback_query.message.text + `\n\n❌ <b>ĐÃ TỪ CHỐI (Đã hoàn ${amountXu} Xu)</b>`,
+          text: callback_query.message.text + `\n\n❌ <b>ĐÃ TỪ CHỐI (Đã hoàn ${amountXu.toLocaleString('vi-VN')} Xu)</b>`,
           parse_mode: 'HTML'
         });
         await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã từ chối và hoàn Xu!' });
@@ -218,7 +219,7 @@ export default async function handler(req, res) {
         await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
         await callTg('editMessageText', {
           chat_id: chatId, message_id: messageId,
-          text: callback_query.message.text + `\n\n🔒 <b>ĐÃ KHÓA TÀI KHOẢN (Tịch thu ${amountXu} Xu)</b>`,
+          text: callback_query.message.text + `\n\n🔒 <b>ĐÃ KHÓA TÀI KHOẢN (Tịch thu ${amountXu.toLocaleString('vi-VN')} Xu)</b>`,
           parse_mode: 'HTML'
         });
         await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã khóa tài khoản!' });
