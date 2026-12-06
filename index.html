@@ -439,21 +439,14 @@
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
-    
-    // Hàm hiển thị lỗi nghiêm trọng (giữ nguyên popup)
     function showAlert(msg) { tg?.showAlert ? tg.showAlert(String(msg)) : alert(msg); }
 
-    // HÀM MỚI: HIỂN THỊ THÔNG BÁO NỔI (TOAST) - KHÔNG CẦN BẤM ĐÓNG
     function showToast(msg) {
         const toast = document.createElement('div');
         toast.className = 'toast-notification';
         toast.innerText = msg;
         document.body.appendChild(toast);
-        
-        // Hiệu ứng hiện ra
         setTimeout(() => toast.classList.add('show'), 10);
-        
-        // Tự động biến mất sau 2.5 giây
         setTimeout(() => {
             toast.classList.remove('show');
             setTimeout(() => toast.remove(), 300);
@@ -502,7 +495,7 @@
               <div class="lb-rank">${rankIcon}</div>
               <div class="lb-name">${displayName}</div>
               <div class="lb-stats">
-                <div style="color:#d97706;">💰 ${user.coins.toLocaleString('vi-VN')}</div>
+                <div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>
                 <div style="color:#6b7280; font-size:10px;">📺 ${user.total_ads_watched || 0} video</div>
               </div>
             </div>
@@ -546,7 +539,7 @@
         return data;
       } catch (error) {
         if (error.message !== 'Game đang bảo trì') {
-            showAlert(error.message); // Vẫn dùng popup cho lỗi kết nối/nghiêm trọng
+            showAlert(error.message);
         }
         return null;
       }
@@ -602,7 +595,8 @@
         return `
           <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding: 8px 0;">
             <div>
-              <div style="font-weight:900; color:#451a03;">- ${item.amount_xu.toLocaleString('vi-VN')} Xu</div>
+              <!-- ĐÃ SỬA: Bọc Number() để ép kiểu số -->
+              <div style="font-weight:900; color:#451a03;">- ${Number(item.amount_xu).toLocaleString('vi-VN')} Xu</div>
               <div style="color:#6b7280; font-size:10px;">${dateStr}</div>
             </div>
             <div style="font-weight:900; color:${statusColor}; align-self:center;">${statusText}</div>
@@ -623,8 +617,8 @@
     }
 
     function updateUI() {
-      document.getElementById('coins').innerText = userData.xu.toLocaleString('vi-VN');
-      document.getElementById('bank-coins').innerText = userData.xu.toLocaleString('vi-VN');
+      document.getElementById('coins').innerText = Number(userData.xu).toLocaleString('vi-VN');
+      document.getElementById('bank-coins').innerText = Number(userData.xu).toLocaleString('vi-VN');
       document.getElementById('bank-vnd').innerText = Math.floor(userData.xu * RATE_VND).toLocaleString('vi-VN');
 
       const maxEggs = 25 * userData.egg_storage_level;
@@ -977,7 +971,7 @@
 
       const res = await fetchAPI('withdraw', 'POST', { method, account, name, amount });
       if (res) {
-        showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt."); // Rút tiền vẫn giữ popup cho an toàn
+        showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt."); 
         document.getElementById('bank-amount').value = '';
         document.getElementById('bank-specific-name').value = ''; 
         loadState();
