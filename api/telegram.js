@@ -3,8 +3,10 @@ import { pool } from './_lib.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
+  // BẢO MẬT 1: KIỂM TRA SECRET TOKEN TỪ TELEGRAM (CHỐNG HACK WEBHOOK)
   const secretToken = req.headers['x-telegram-bot-api-secret-token'];
   if (secretToken !== process.env.TELEGRAM_WEBHOOK_SECRET) {
+    console.warn('Cảnh báo: Có người cố tình gọi API giả mạo!');
     return res.status(403).send('Unauthorized');
   }
 
@@ -41,11 +43,41 @@ export default async function handler(req, res) {
       const senderId = message.from.id.toString();
       
       if (text.startsWith('/start')) {
-        // Đã xóa phần xử lý ref ở đây vì đã chuyển sang _lib.js
         return res.status(200).json({ ok: true });
       }
 
       if (senderId === ADMIN_ID) {
+        
+        // LỆNH THỐNG KÊ (MỚI)
+        if (text.startsWith('/thongke')) {
+          try {
+            // Đếm tổng user và số user bị ban
+            const userRes = await pool.query('SELECT COUNT(*) as total, COUNT(CASE WHEN is_banned = TRUE THEN 1 END) as banned FROM users');
+            const totalUsers = parseInt(userRes.rows[0].total);
+            const bannedUsers = parseInt(userRes.rows[0].banned || 0);
+            
+            // Tính tổng số Xu đang lưu hành
+            const coinRes = await pool.query('SELECT SUM(coins) as total_coins FROM users');
+            const totalCoins = parseInt(coinRes.rows[0].total_coins || 0);
+            
+            // Đếm số lệnh rút đang chờ
+            const withdrawRes = await pool.query("SELECT COUNT(*) as pending FROM withdraw_requests WHERE status = 'pending'");
+            const pendingWithdraws = parseInt(withdrawRes.rows[0].pending);
+
+            const msg = `📊 <b>THỐNG KÊ HỆ THỐNG</b>\n\n` +
+                        `👥 Tổng người chơi: <b>${totalUsers.toLocaleString('vi-VN')}</b>\n` +
+                        `🔒 Tài khoản bị khóa: <b>${bannedUsers.toLocaleString('vi-VN')}</b>\n` +
+                        `💰 Tổng Xu đang lưu hành: <b>${totalCoins.toLocaleString('vi-VN')}</b>\n` +
+                        `💸 Yêu cầu rút đang chờ: <b>${pendingWithdraws.toLocaleString('vi-VN')}</b>`;
+            
+            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+          } catch (error) {
+             await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi khi lấy thống kê: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // CÁC LỆNH CŨ
         if (text.startsWith('/taocode')) {
           const parts = text.split(' ');
           const amount = parseInt(parts[1]) || 100;
