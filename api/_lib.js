@@ -36,13 +36,16 @@ export async function getUserFromRequest(req) {
   if (!auth.valid) throw new Error(auth.error || 'Unauthorized');
 
   const tgIdStr = auth.user.id.toString();
+  const currentUsername = auth.user.username || null; // Lấy username mới nhất từ Telegram
+
   let userRes = await pool.query('SELECT * FROM users WHERE id = $1', [tgIdStr]);
   let user = userRes.rows[0];
 
   if (!user) {
+    // Tạo user mới
     const insertRes = await pool.query(
       `INSERT INTO users (id, username) VALUES ($1, $2) RETURNING *`,
-      [tgIdStr, auth.user.username || null]
+      [tgIdStr, currentUsername]
     );
     user = insertRes.rows[0];
 
@@ -52,7 +55,6 @@ export async function getUserFromRequest(req) {
       const inviterTgId = startParam.replace('ref_', '');
       if (inviterTgId !== tgIdStr) {
         try {
-          // Cộng 100 Xu + 5 Trứng + 1 lượt mời cho người mời
           await pool.query(
             'UPDATE users SET coins = coins + 100, eggs = eggs + 5, invited_friends = invited_friends + 1 WHERE id = $1',
             [inviterTgId]
@@ -61,6 +63,15 @@ export async function getUserFromRequest(req) {
           console.error('Lỗi cộng tiền ref:', error);
         }
       }
+    }
+  } else {
+    // CẬP NHẬT USERNAME MỚI NẾU NGƯỜI DÙNG ĐÃ ĐỔI TÊN TRÊN TELEGRAM
+    if (user.username !== currentUsername) {
+      await pool.query(
+        'UPDATE users SET username = $1 WHERE id = $2',
+        [currentUsername, tgIdStr]
+      );
+      user.username = currentUsername; // Cập nhật lại biến local để dùng ngay
     }
   }
 
@@ -85,6 +96,6 @@ export function buildState(user) {
     ad_progress: user.ad_progress || 0,
     last_ad_watch_at: Number(user.last_ad_watch_at) || 0,
     joined_group: user.joined_group || false,
-    invited_friends: user.invited_friends || 0 // Đã thêm trường này
+    invited_friends: user.invited_friends || 0
   };
 }
