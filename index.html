@@ -96,7 +96,6 @@
     .nav-item.center-btn .nav-img{width:34px;height:34px;filter:grayscale(0%)}
     .nav-item.center-btn.active .nav-img-wrapper{transform:scale(1.05)}
 
-    /* CSS CHO NÚT CÚP VÀNG VÀ BẢNG XẾP HẠNG */
     .trophy-btn {
       position: absolute;
       top: 10px;
@@ -171,7 +170,6 @@
     <div class="water-ripple"></div>
   </div>
 
-  <!-- BẢNG XẾP HẠNG MODAL -->
   <div class="leaderboard-modal" id="leaderboard-modal">
     <div class="leaderboard-content">
       <div class="leaderboard-header">
@@ -180,14 +178,12 @@
       </div>
       <div style="text-align:center; font-size:12px; color:#6b7280; margin-bottom:10px;">Top 10 Đại Gia Nông Trại</div>
       <div class="leaderboard-list" id="leaderboard-list">
-        <!-- Nội dung sẽ được load bằng JS -->
       </div>
     </div>
   </div>
 
   <div class="views-container">
     <div class="view active" id="view-farm">
-      <!-- NÚT CÚP VÀNG -->
       <div class="trophy-btn" onclick="showLeaderboard()">🏆</div>
       
       <div class="stats-bar">
@@ -286,6 +282,8 @@
              <div class="mission-info">
                <span class="mission-title">Mời bạn bè</span>
                <span class="mission-reward">Phần thưởng: 100 💰 + 5 🥚</span>
+               <!-- Đã thêm dòng đếm số người mời ở đây -->
+               <span class="mission-stat" style="color:#3b82f6; font-weight:900;" id="invited-count-text">Đã mời: 0 người</span>
              </div>
           </div>
           <div class="mission-btn invite-btn" style="background:#3b82f6;border-color:#1e3a8a;box-shadow:0 3px 0 #172554;" onclick="shareLink()">Mời</div>
@@ -390,10 +388,10 @@
       ads_watched_today: 0,
       ad_progress: 0,
       last_ad_watch_at: 0,
-      joined_group: false
+      joined_group: false,
+      invited_friends: 0 // Khởi tạo biến mới
     };
 
-    // HÀM HIỂN THỊ BẢNG XẾP HẠNG
     async function showLeaderboard() {
       document.getElementById('leaderboard-modal').style.display = 'flex';
       const listContainer = document.getElementById('leaderboard-list');
@@ -556,6 +554,9 @@
       document.getElementById('max-eggs-val').innerText = maxEggs;
       document.getElementById('top-feeds-val').innerText = userData.feeds;
       document.getElementById('max-feeds-val').innerText = maxFeeds;
+
+      // Cập nhật hiển thị số người đã mời
+      document.getElementById('invited-count-text').innerText = `Đã mời: ${userData.invited_friends || 0} người`;
 
       document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${userData.ducks}`;
       document.getElementById('egg-rate-text').innerText = `Tốc độ: ${getEggRate(userData.ducks).toFixed(2)} /h`;
