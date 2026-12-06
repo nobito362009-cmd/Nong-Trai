@@ -3,10 +3,8 @@ import { pool } from './_lib.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
-  // BẢO MẬT 1: KIỂM TRA SECRET TOKEN TỪ TELEGRAM (CHỐNG HACK WEBHOOK)
   const secretToken = req.headers['x-telegram-bot-api-secret-token'];
   if (secretToken !== process.env.TELEGRAM_WEBHOOK_SECRET) {
-    console.warn('Cảnh báo: Có người cố tình gọi API giả mạo!');
     return res.status(403).send('Unauthorized');
   }
 
@@ -48,19 +46,37 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
-        // LỆNH THỐNG KÊ (MỚI)
+        // 1. LỆNH TOPADS (MỚI)
+        if (text.startsWith('/topads')) {
+          try {
+            const topRes = await pool.query('SELECT username, id, total_ads_watched FROM users WHERE total_ads_watched > 0 ORDER BY total_ads_watched DESC LIMIT 10');
+            
+            if (topRes.rows.length === 0) {
+              return callTg('sendMessage', { chat_id: chatId, text: 'Chưa có ai xem quảng cáo cả!' });
+            }
+
+            let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT</b>\n\n`;
+            topRes.rows.forEach((row, index) => {
+              const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
+              msg += `${index + 1}. ${name}: <b>${row.total_ads_watched}</b> lần\n`;
+            });
+
+            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+          } catch (error) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // 2. LỆNH THỐNG KÊ (CẬP NHẬT)
         if (text.startsWith('/thongke')) {
           try {
-            // Đếm tổng user và số user bị ban
-            const userRes = await pool.query('SELECT COUNT(*) as total, COUNT(CASE WHEN is_banned = TRUE THEN 1 END) as banned FROM users');
+            const userRes = await pool.query('SELECT COUNT(*) as total, COUNT(CASE WHEN is_banned = TRUE THEN 1 END) as banned, SUM(coins) as total_coins, SUM(total_ads_watched) as total_ads FROM users');
             const totalUsers = parseInt(userRes.rows[0].total);
             const bannedUsers = parseInt(userRes.rows[0].banned || 0);
+            const totalCoins = parseInt(userRes.rows[0].total_coins || 0);
+            const totalAds = parseInt(userRes.rows[0].total_ads || 0);
             
-            // Tính tổng số Xu đang lưu hành
-            const coinRes = await pool.query('SELECT SUM(coins) as total_coins FROM users');
-            const totalCoins = parseInt(coinRes.rows[0].total_coins || 0);
-            
-            // Đếm số lệnh rút đang chờ
             const withdrawRes = await pool.query("SELECT COUNT(*) as pending FROM withdraw_requests WHERE status = 'pending'");
             const pendingWithdraws = parseInt(withdrawRes.rows[0].pending);
 
@@ -68,6 +84,7 @@ export default async function handler(req, res) {
                         `👥 Tổng người chơi: <b>${totalUsers.toLocaleString('vi-VN')}</b>\n` +
                         `🔒 Tài khoản bị khóa: <b>${bannedUsers.toLocaleString('vi-VN')}</b>\n` +
                         `💰 Tổng Xu đang lưu hành: <b>${totalCoins.toLocaleString('vi-VN')}</b>\n` +
+                        `📺 Tổng lượt xem QC: <b>${totalAds.toLocaleString('vi-VN')}</b>\n` +
                         `💸 Yêu cầu rút đang chờ: <b>${pendingWithdraws.toLocaleString('vi-VN')}</b>`;
             
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
