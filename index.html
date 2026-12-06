@@ -416,52 +416,36 @@
     // ==========================================
     async function showIntegratedAd() {
       return new Promise(async (resolve) => {
-        // Random 50/50 chọn mạng quảng cáo
         const useAdsgramFirst = Math.random() < 0.5;
         let success = false;
 
-        // Hàm gọi Adsgram
         const playAdsgram = async () => {
           if (typeof window.Adsgram === 'undefined') return false;
           try {
             const AdController = window.Adsgram.init({ blockId: "63554" });
             await AdController.show();
             return true;
-          } catch (e) {
-            return false;
-          }
+          } catch (e) { return false; }
         };
 
-        // Hàm gọi Monetag
         const playMonetag = async () => {
           if (typeof window.show_12437608 === 'undefined') return false;
           try {
             await window.show_12437608();
             return true;
-          } catch (e) {
-            return false;
-          }
+          } catch (e) { return false; }
         };
 
         if (useAdsgramFirst) {
-          // Thử Adsgram trước
           success = await playAdsgram();
-          if (!success) {
-            // Nếu Adsgram lỗi/tắt, thử Monetag
-            success = await playMonetag();
-          }
+          if (!success) success = await playMonetag();
         } else {
-          // Thử Monetag trước
           success = await playMonetag();
-          if (!success) {
-            // Nếu Monetag lỗi/tắt, thử Adsgram
-            success = await playAdsgram();
-          }
+          if (!success) success = await playAdsgram();
         }
 
-        if (success) {
-          resolve(true);
-        } else {
+        if (success) resolve(true);
+        else {
           showToast('Không có quảng cáo nào khả dụng, vui lòng thử lại sau!');
           resolve(false);
         }
@@ -1050,6 +1034,22 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       setInterval(loadState, 30000);
+
+      // TỰ ĐỘNG HIỆN QUẢNG CÁO MONETAG SAU 3 GIÂY KHI VÀO GAME
+      if (!sessionStorage.getItem('entryAdShown')) {
+        setTimeout(async () => {
+          sessionStorage.setItem('entryAdShown', 'true'); 
+          
+          if (typeof window.show_12437608 !== 'undefined') {
+              try {
+                  await window.show_12437608();
+                  console.log('Đã hiện quảng cáo chào mừng!');
+              } catch (error) {
+                  console.log('Người chơi đã tắt quảng cáo chào mừng.');
+              }
+          }
+        }, 3000); // Đợi 3 giây
+      }
     });
   </script>
 </body>
