@@ -46,29 +46,28 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
-        // 1. LỆNH TOPADS (MỚI)
+        // 1. LỆNH TOPADS
         if (text.startsWith('/topads')) {
           try {
             const topRes = await pool.query('SELECT username, id, total_ads_watched FROM users WHERE total_ads_watched > 0 ORDER BY total_ads_watched DESC LIMIT 10');
             
             if (topRes.rows.length === 0) {
-              return callTg('sendMessage', { chat_id: chatId, text: 'Chưa có ai xem quảng cáo cả!' });
+              await callTg('sendMessage', { chat_id: chatId, text: 'Chưa có ai xem quảng cáo cả!' });
+            } else {
+              let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT</b>\n\n`;
+              topRes.rows.forEach((row, index) => {
+                const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
+                msg += `${index + 1}. ${name}: <b>${row.total_ads_watched}</b> lần\n`;
+              });
+              await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
             }
-
-            let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT</b>\n\n`;
-            topRes.rows.forEach((row, index) => {
-              const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
-              msg += `${index + 1}. ${name}: <b>${row.total_ads_watched}</b> lần\n`;
-            });
-
-            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
           } catch (error) {
             await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
           }
           return res.status(200).json({ ok: true });
         }
 
-        // 2. LỆNH THỐNG KÊ (CẬP NHẬT)
+        // 2. LỆNH THỐNG KÊ
         if (text.startsWith('/thongke')) {
           try {
             const userRes = await pool.query('SELECT COUNT(*) as total, COUNT(CASE WHEN is_banned = TRUE THEN 1 END) as banned, SUM(coins) as total_coins, SUM(total_ads_watched) as total_ads FROM users');
@@ -101,23 +100,34 @@ export default async function handler(req, res) {
           const maxUses = parseInt(parts[2]) || 100;
           const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
           
-          await pool.query('INSERT INTO giftcodes (code, amount, max_uses) VALUES ($1, $2, $3)', [newCode, amount, maxUses]);
-          await callTg('sendMessage', { 
-            chat_id: chatId, 
-            text: `🎁 <b>TẠO GIFTCODE THÀNH CÔNG!</b>\n\n🔑 Mã: <code>${newCode}</code>\n💰 Phần thưởng: ${amount} Xu\n👥 Giới hạn: ${maxUses} lượt nhập`,
-            parse_mode: 'HTML'
-          });
+          try {
+            await pool.query('INSERT INTO giftcodes (code, amount, max_uses) VALUES ($1, $2, $3)', [newCode, amount, maxUses]);
+            await callTg('sendMessage', { 
+              chat_id: chatId, 
+              text: `🎁 <b>TẠO GIFTCODE THÀNH CÔNG!</b>\n\n🔑 Mã: <code>${newCode}</code>\n💰 Phần thưởng: ${amount} Xu\n👥 Giới hạn: ${maxUses} lượt nhập`,
+              parse_mode: 'HTML'
+            });
+          } catch (err) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
+          }
           return res.status(200).json({ ok: true });
         }
 
         if (text.startsWith('/xoacode ')) {
           const codeToDelete = text.split(' ')[1].toUpperCase();
-          if (!codeToDelete) return callTg('sendMessage', { chat_id: chatId, text: `Vui lòng nhập mã cần xóa. VD: /xoacode NGAY05` });
-          const result = await pool.query('DELETE FROM giftcodes WHERE code = $1', [codeToDelete]);
-          if (result.rowCount > 0) {
-             await callTg('sendMessage', { chat_id: chatId, text: `🗑 Đã xóa vĩnh viễn mã: <code>${codeToDelete}</code>`, parse_mode: 'HTML' });
-          } else {
-             await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Không tìm thấy mã <code>${codeToDelete}</code>.`, parse_mode: 'HTML' });
+          if (!codeToDelete) {
+            await callTg('sendMessage', { chat_id: chatId, text: `Vui lòng nhập mã cần xóa. VD: /xoacode NGAY05` });
+            return res.status(200).json({ ok: true });
+          }
+          try {
+            const result = await pool.query('DELETE FROM giftcodes WHERE code = $1', [codeToDelete]);
+            if (result.rowCount > 0) {
+               await callTg('sendMessage', { chat_id: chatId, text: `🗑 Đã xóa vĩnh viễn mã: <code>${codeToDelete}</code>`, parse_mode: 'HTML' });
+            } else {
+               await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Không tìm thấy mã <code>${codeToDelete}</code>.`, parse_mode: 'HTML' });
+            }
+          } catch (err) {
+             await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
           }
           return res.status(200).json({ ok: true });
         }
@@ -125,8 +135,12 @@ export default async function handler(req, res) {
         if (text.startsWith('/unban ')) {
           const targetId = text.split(' ')[1];
           if (targetId) {
-            await pool.query(`UPDATE users SET is_banned = FALSE WHERE id = $1`, [targetId]);
-            await callTg('sendMessage', { chat_id: chatId, text: `🔓 Đã MỞ KHÓA tài khoản: ${targetId}` });
+            try {
+              await pool.query(`UPDATE users SET is_banned = FALSE WHERE id = $1`, [targetId]);
+              await callTg('sendMessage', { chat_id: chatId, text: `🔓 Đã MỞ KHÓA tài khoản: ${targetId}` });
+            } catch (err) {
+              await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
+            }
           }
           return res.status(200).json({ ok: true });
         }
@@ -135,20 +149,24 @@ export default async function handler(req, res) {
           const parts = text.split(' ');
           const action = parts[1];
           
-          if (action === 'on') {
-            await pool.query("UPDATE game_settings SET value = 'true' WHERE key = 'maintenance'");
-            await callTg('sendMessage', { chat_id: chatId, text: '🔧 Đã BẬT chế độ bảo trì.' });
-          } else if (action === 'off') {
-            await pool.query("UPDATE game_settings SET value = 'false' WHERE key = 'maintenance'");
-            await callTg('sendMessage', { chat_id: chatId, text: '✅ Đã TẮT chế độ bảo trì.' });
-          } else {
-            const result = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
-            const isOn = result.rows[0]?.value === 'true';
-            await callTg('sendMessage', { 
-              chat_id: chatId, 
-              text: `Trạng thái bảo trì: <b>${isOn ? 'ĐANG BẬT 🔴' : 'ĐANG TẮT 🟢'}</b>\n\nCách dùng:\n/baotri on\n/baotri off`,
-              parse_mode: 'HTML'
-            });
+          try {
+            if (action === 'on') {
+              await pool.query("UPDATE game_settings SET value = 'true' WHERE key = 'maintenance'");
+              await callTg('sendMessage', { chat_id: chatId, text: '🔧 Đã BẬT chế độ bảo trì.' });
+            } else if (action === 'off') {
+              await pool.query("UPDATE game_settings SET value = 'false' WHERE key = 'maintenance'");
+              await callTg('sendMessage', { chat_id: chatId, text: '✅ Đã TẮT chế độ bảo trì.' });
+            } else {
+              const result = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
+              const isOn = result.rows[0]?.value === 'true';
+              await callTg('sendMessage', { 
+                chat_id: chatId, 
+                text: `Trạng thái bảo trì: <b>${isOn ? 'ĐANG BẬT 🔴' : 'ĐANG TẮT 🟢'}</b>\n\nCách dùng:\n/baotri on\n/baotri off`,
+                parse_mode: 'HTML'
+              });
+            }
+          } catch (err) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
           }
           return res.status(200).json({ ok: true });
         }
