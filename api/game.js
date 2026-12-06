@@ -18,7 +18,6 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. LẤY BẢNG XẾP HẠNG
     if (req.method === 'GET' && action === 'leaderboard') {
       const result = await pool.query(
         'SELECT id, username, coins, total_ads_watched FROM users WHERE is_banned = FALSE ORDER BY coins DESC LIMIT 10'
@@ -26,7 +25,6 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 1. LẤY TRẠNG THÁI
     if (req.method === 'GET' && action === 'state') {
       const now = Date.now();
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -53,7 +51,6 @@ export default async function handler(req, res) {
       return res.status(200).json(buildState(user));
     }
 
-    // 2. CHO ĂN
     if (req.method === 'POST' && action === 'feed') {
       const cost = user.ducks * 5;
       if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
@@ -66,7 +63,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã cho ăn' });
     }
 
-    // 3. THU HOẠCH TRỨNG
     if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now();
       const startTime = Number(user.eat_start_time);
@@ -89,7 +85,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Thu hoạch thành công' });
     }
 
-    // 4. BÁN TRỨNG
     if (req.method === 'POST' && action === 'sell-eggs') {
       if (user.eggs <= 0) return res.status(400).json({ error: 'Không có trứng!' });
       const earned = user.eggs * 3;
@@ -98,7 +93,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `Bán thành công +${earned} xu` });
     }
 
-    // 5. MUA VỊT
     if (req.method === 'POST' && action === 'buy-duck') {
       const prices = [3000,16000,29000,42000,55000,68000,81000,94000,107000,120000];
       if (user.ducks >= 10) return res.status(400).json({ error: 'Đã đạt giới hạn' });
@@ -112,7 +106,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Mua vịt thành công' });
     }
 
-    // 6. NÂNG CẤP
     if (req.method === 'POST' && action === 'upgrade') {
       const { type } = body;
       let cost = 0, field = '';
@@ -129,7 +122,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nâng cấp thành công' });
     }
 
-    // 7. ĐIỂM DANH
     if (req.method === 'POST' && action === 'checkin') {
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
       let lastCheckinStr = '';
@@ -148,7 +140,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Điểm danh thành công' });
     }
 
-    // 8. THAM GIA NHÓM
     if (req.method === 'POST' && action === 'join_group') {
       if (user.joined_group) {
         return res.status(400).json({ error: 'Bạn đã nhận thưởng tham gia nhóm rồi!' });
@@ -175,7 +166,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // 9. GIFTCODE
     if (req.method === 'POST' && action === 'giftcode') {
       const { code } = body;
       if (!code) return res.status(400).json({ error: 'Chưa nhập mã' });
@@ -186,7 +176,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 10. RÚT TIỀN
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       
@@ -238,7 +227,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Gửi yêu cầu thành công', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 11. LỊCH SỬ RÚT TIỀN
     if (req.method === 'GET' && action === 'history') {
       const result = await pool.query(
         'SELECT id, amount_xu, amount_vnd, status, created_at FROM withdraw_requests WHERE tg_id = $1 ORDER BY created_at DESC LIMIT 10',
@@ -247,7 +235,6 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO
     if (req.method === 'POST' && action === 'watch_ad') {
       if ((user.ads_watched_today || 0) >= 20) {
         return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!' });
@@ -281,7 +268,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 13. NHIỆM VỤ: NHẬN THƯỞNG QUẢNG CÁO
     if (req.method === 'POST' && action === 'claim_ad_reward') {
       const result = await pool.query(
         'UPDATE users SET coins = coins + 25, ad_progress = 0 WHERE id = $1 AND ad_progress >= 3 RETURNING id',
