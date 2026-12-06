@@ -3,11 +3,6 @@ import { pool } from './_lib.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
-  const secretToken = req.headers['x-telegram-bot-api-secret-token'];
-  if (secretToken !== process.env.TELEGRAM_WEBHOOK_SECRET) {
-    return res.status(403).send('Unauthorized');
-  }
-
   const { message, callback_query } = req.body;
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
