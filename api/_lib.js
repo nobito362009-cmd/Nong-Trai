@@ -47,14 +47,14 @@ export async function getUserFromRequest(req) {
     user = insertRes.rows[0];
 
     // XỬ LÝ MỜI BẠN BÈ (REFERRAL)
-    const startParam = auth.params.get('start_param'); // Đọc mã ref từ initData
+    const startParam = auth.params.get('start_param');
     if (startParam && startParam.startsWith('ref_')) {
       const inviterTgId = startParam.replace('ref_', '');
       if (inviterTgId !== tgIdStr) {
         try {
-          // Cộng 100 Xu + 5 Trứng cho người mời
+          // Cộng 100 Xu + 5 Trứng + 1 lượt mời cho người mời
           await pool.query(
-            'UPDATE users SET coins = coins + 100, eggs = eggs + 5 WHERE id = $1',
+            'UPDATE users SET coins = coins + 100, eggs = eggs + 5, invited_friends = invited_friends + 1 WHERE id = $1',
             [inviterTgId]
           );
         } catch (error) {
@@ -84,6 +84,7 @@ export function buildState(user) {
     ads_watched_today: user.ads_watched_today || 0,
     ad_progress: user.ad_progress || 0,
     last_ad_watch_at: Number(user.last_ad_watch_at) || 0,
-    joined_group: user.joined_group || false
+    joined_group: user.joined_group || false,
+    invited_friends: user.invited_friends || 0 // Đã thêm trường này
   };
 }
