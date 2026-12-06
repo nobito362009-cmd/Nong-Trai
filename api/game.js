@@ -1,10 +1,9 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 30 * 1000; // Thời gian chờ xem quảng cáo (30 giây)
+const AD_COOLDOWN_MS = 30 * 1000; 
 
 export default async function handler(req, res) {
   try {
-    // KIỂM TRA BẢO TRÌ
     const settingRes = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
     if (settingRes.rows[0]?.value === 'true') {
         return res.status(503).json({ error: 'Hệ thống đang bảo trì để nâng cấp. Vui lòng quay lại sau ít phút!' });
@@ -19,13 +18,20 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
+    // 0. LẤY BẢNG XẾP HẠNG
+    if (req.method === 'GET' && action === 'leaderboard') {
+      const result = await pool.query(
+        'SELECT id, username, coins, total_ads_watched FROM users WHERE is_banned = FALSE ORDER BY coins DESC LIMIT 10'
+      );
+      return res.status(200).json(result.rows);
+    }
+
     // 1. LẤY TRẠNG THÁI
     if (req.method === 'GET' && action === 'state') {
       const now = Date.now();
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
 
-      // Reset quảng cáo nếu sang ngày mới
       if (lastAdStr !== vnDate && user.ads_watched_today > 0) {
         await pool.query('UPDATE users SET ads_watched_today = 0, ad_progress = 0, last_ad_watch_at = 0 WHERE id = $1', [user.id]);
         user.ads_watched_today = 0;
@@ -241,7 +247,7 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (ĐÃ CẬP NHẬT TOTAL_ADS_WATCHED)
+    // 12. NHIỆM VỤ: XEM QUẢNG CÁO
     if (req.method === 'POST' && action === 'watch_ad') {
       if ((user.ads_watched_today || 0) >= 20) {
         return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!' });
