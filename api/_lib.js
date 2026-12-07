@@ -36,20 +36,18 @@ export async function getUserFromRequest(req) {
   if (!auth.valid) throw new Error(auth.error || 'Unauthorized');
 
   const tgIdStr = auth.user.id.toString();
-  const currentUsername = auth.user.username || null; // Lấy username mới nhất từ Telegram
+  const currentUsername = auth.user.username || null; 
 
   let userRes = await pool.query('SELECT * FROM users WHERE id = $1', [tgIdStr]);
   let user = userRes.rows[0];
 
   if (!user) {
-    // Tạo user mới
     const insertRes = await pool.query(
       `INSERT INTO users (id, username) VALUES ($1, $2) RETURNING *`,
       [tgIdStr, currentUsername]
     );
     user = insertRes.rows[0];
 
-    // XỬ LÝ MỜI BẠN BÈ (REFERRAL)
     const startParam = auth.params.get('start_param');
     if (startParam && startParam.startsWith('ref_')) {
       const inviterTgId = startParam.replace('ref_', '');
@@ -65,13 +63,12 @@ export async function getUserFromRequest(req) {
       }
     }
   } else {
-    // CẬP NHẬT USERNAME MỚI NẾU NGƯỜI DÙNG ĐÃ ĐỔI TÊN TRÊN TELEGRAM
     if (user.username !== currentUsername) {
       await pool.query(
         'UPDATE users SET username = $1 WHERE id = $2',
         [currentUsername, tgIdStr]
       );
-      user.username = currentUsername; // Cập nhật lại biến local để dùng ngay
+      user.username = currentUsername; 
     }
   }
 
