@@ -411,9 +411,23 @@
       invited_friends: 0
     };
 
+    // BIẾN CHẶN SPAM QUẢNG CÁO (10 GIÂY)
+    let lastAdActionTime = 0;
+
+    // HÀM GỌI QUẢNG CÁO TÍCH HỢP (TỶ LỆ 60/40)
     async function showIntegratedAd() {
+      // Chặn spam 10 giây ở Client
+      const now = Date.now();
+      if (now - lastAdActionTime < 10000) {
+          const remain = Math.ceil((10000 - (now - lastAdActionTime)) / 1000);
+          showToast(`Vui lòng chờ ${remain} giây để xem quảng cáo tiếp theo!`);
+          return false;
+      }
+      lastAdActionTime = now; // Đánh dấu thời gian bấm
+
       return new Promise(async (resolve) => {
-        const useAdsgramFirst = Math.random() < 0.5;
+        // 60% Adsgram, 40% Monetag
+        const useAdsgramFirst = Math.random() < 0.6; 
         let success = false;
 
         const playAdsgram = async () => {
@@ -898,7 +912,6 @@
       if (res) { showToast('✅ Điểm danh thành công! +25 💰'); loadState(); }
     }
     
-    // ĐÃ CẬP NHẬT HÀM REDEEMCODE
     async function redeemCode() {
       const input = document.getElementById('giftcode-input');
       const code = input.value.trim().toUpperCase();
@@ -916,7 +929,6 @@
         const data = await res.json();
         
         if (!res.ok) {
-          // Dịch các mã lỗi từ Database sang tiếng Việt
           if (data.error === 'invalid_code') return showToast('Mã không tồn tại!');
           if (data.error === 'already_used') return showToast('Bạn đã sử dụng mã này rồi!');
           if (data.error === 'code_exhausted') return showToast('Mã này đã hết lượt sử dụng!');
@@ -1064,7 +1076,7 @@
                   console.log('Người chơi đã tắt quảng cáo chào mừng.');
               }
           }
-        }, 3000); // Đợi 3 giây
+        }, 3000);
       }
     });
   </script>
