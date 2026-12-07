@@ -6,10 +6,7 @@
   <meta name="theme-color" content="#87CEEB">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   
-  <!-- THƯ VIỆN ADSGRAM -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  
-  <!-- THƯ VIỆN MONETAG -->
   <script src="https://libtl.com/sdk.js" data-zone="12437608" data-sdk="show_12437608"></script>
   
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
@@ -411,22 +408,18 @@
       invited_friends: 0
     };
 
-    // BIẾN CHẶN SPAM QUẢNG CÁO (10 GIÂY)
     let lastAdActionTime = 0;
 
-    // HÀM GỌI QUẢNG CÁO TÍCH HỢP (TỶ LỆ 60/40)
     async function showIntegratedAd() {
-      // Chặn spam 10 giây ở Client
       const now = Date.now();
       if (now - lastAdActionTime < 10000) {
           const remain = Math.ceil((10000 - (now - lastAdActionTime)) / 1000);
           showToast(`Vui lòng chờ ${remain} giây để xem quảng cáo tiếp theo!`);
           return false;
       }
-      lastAdActionTime = now; // Đánh dấu thời gian bấm
+      lastAdActionTime = now;
 
       return new Promise(async (resolve) => {
-        // 60% Adsgram, 40% Monetag
         const useAdsgramFirst = Math.random() < 0.6; 
         let success = false;
 
@@ -486,6 +479,7 @@
           if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
           if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
 
+          // ĐÃ SỬA: Không hiển thị ID, chỉ hiện username hoặc ẩn danh
           const displayName = user.username ? `@${user.username}` : `Người chơi ẩn danh`;
           
           return `
@@ -870,10 +864,21 @@
       }
     }
 
-    document.getElementById('buy-btn').addEventListener('click', async () => {
-      if (userData.ducks >= 10) return;
+    // ĐÃ SỬA: Thêm chặn Spam Click (Double click) cho nút Mua Vịt
+    document.getElementById('buy-btn').addEventListener('click', async function() {
+      if (userData.ducks >= 10 || this.disabled) return;
+      
+      this.disabled = true;
+      this.innerText = 'Đang mua...';
+
       const res = await fetchAPI('buy-duck', 'POST');
-      if (res) { showToast('🦆 Mua vịt thành công!'); loadState(); }
+      if (res) { 
+        showToast('🦆 Mua vịt thành công!'); 
+        loadState(); 
+      }
+      
+      this.disabled = false;
+      this.innerText = 'Mua';
     });
 
     async function doUpgradeEggStorage() {
@@ -1062,7 +1067,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
-      setInterval(loadState, 30000);
+      // ĐÃ SỬA: Tăng lên 60 giây gọi 1 lần để đỡ tốn băng thông
+      setInterval(loadState, 60000);
 
       if (!sessionStorage.getItem('entryAdShown')) {
         setTimeout(async () => {
