@@ -479,7 +479,6 @@
           if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
           if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
 
-          // ĐÃ SỬA: Không hiển thị ID, chỉ hiện username hoặc ẩn danh
           const displayName = user.username ? `@${user.username}` : `Người chơi ẩn danh`;
           
           return `
@@ -488,7 +487,7 @@
               <div class="lb-name">${displayName}</div>
               <div class="lb-stats">
                 <div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>
-                <div style="color:#6b7280; font-size:10px;">📺 ${user.ads_today || 0} video</div>
+                <div style="color:#6b7280; font-size:10px;">📺 Hôm nay: ${user.ads_today || 0} video</div>
               </div>
             </div>
           `;
@@ -864,7 +863,6 @@
       }
     }
 
-    // ĐÃ SỬA: Thêm chặn Spam Click (Double click) cho nút Mua Vịt
     document.getElementById('buy-btn').addEventListener('click', async function() {
       if (userData.ducks >= 10 || this.disabled) return;
       
@@ -1067,7 +1065,6 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
-      // ĐÃ SỬA: Tăng lên 60 giây gọi 1 lần để đỡ tốn băng thông
       setInterval(loadState, 60000);
 
       if (!sessionStorage.getItem('entryAdShown')) {
