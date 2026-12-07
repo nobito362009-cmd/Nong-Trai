@@ -1,6 +1,6 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 30 * 1000; // Thời gian chờ xem quảng cáo nhiệm vụ (30 giây)
+const AD_COOLDOWN_MS = 30 * 1000; // Cooldown cho nhiệm vụ 3 video
 
 export default async function handler(req, res) {
   try {
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG (ĐÃ SỬA: Video reset hàng ngày)
+    // 0. BẢNG XẾP HẠNG
     if (req.method === 'GET' && action === 'leaderboard') {
       const result = await pool.query(
         `SELECT id, username, coins,
@@ -33,13 +33,12 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 1. LẤY TRẠNG THÁI
+    // 1. TRẠNG THÁI
     if (req.method === 'GET' && action === 'state') {
       const now = Date.now();
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
 
-      // Reset quảng cáo nếu sang ngày mới
       if (lastAdStr !== vnDate && user.ads_watched_today > 0) {
         await pool.query('UPDATE users SET ads_watched_today = 0, ad_progress = 0, last_ad_watch_at = 0 WHERE id = $1', [user.id]);
         user.ads_watched_today = 0;
@@ -305,10 +304,10 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const now = Date.now();
       const lastWatch = Number(user.last_ad_watch_at) || 0;
-      const COOLDOWN = 5 * 1000; // 5 giây chống spam API
+      const COOLDOWN = 10 * 1000; // ĐÃ SỬA: 10 giây chống spam API
 
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
-        return res.status(400).json({ error: 'Vui lòng chờ 5 giây để xem tiếp!' });
+        return res.status(400).json({ error: 'Vui lòng chờ 10 giây để xem tiếp!' });
       }
 
       const isCoin = Math.random() < 0.5;
