@@ -171,8 +171,9 @@ export default async function handler(req, res) {
       const chatId = callback_query.message.chat.id;
       const messageId = callback_query.message.message_id;
 
+      // ĐÃ SỬA LỖI: callback_query.id thay vì callback.id
       if (senderId !== ADMIN_ID) {
-        await callTg('answerCallbackQuery', { callback_query_id: callback.id, text: 'Bạn không có quyền!', show_alert: true });
+        await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Bạn không có quyền!', show_alert: true });
         return res.status(200).json({ ok: true });
       }
 
@@ -188,7 +189,6 @@ export default async function handler(req, res) {
         const reqData = reqRes.rows[0];
 
         if (reqData) {
-          // ĐÃ SỬA: Bọc Number() để ép kiểu số trước khi format (tránh lỗi dính chữ)
           const channelMsg = `🎉 <b>Nông Trại Vịt 🦆</b>\n<b>ĐÃ THANH TOÁN THÀNH CÔNG</b>\n\n` +
                              `💸 <b>Số tiền:</b> ${Number(reqData.amount_vnd).toLocaleString('vi-VN')} VNĐ\n` +
                              `🏦 <b>Ngân hàng:</b> ${reqData.method}\n` +
