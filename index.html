@@ -411,9 +411,6 @@
       invited_friends: 0
     };
 
-    // ==========================================
-    // HÀM GỌI QUẢNG CÁO TÍCH HỢP (NGẪU NHIÊN)
-    // ==========================================
     async function showIntegratedAd() {
       return new Promise(async (resolve) => {
         const useAdsgramFirst = Math.random() < 0.5;
@@ -483,7 +480,8 @@
               <div class="lb-name">${displayName}</div>
               <div class="lb-stats">
                 <div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>
-                <div style="color:#6b7280; font-size:10px;">📺 ${user.total_ads_watched || 0} video</div>
+                <!-- ĐÃ SỬA THÀNH ADS_TODAY -->
+                <div style="color:#6b7280; font-size:10px;">📺 ${user.ads_today || 0} video</div>
               </div>
             </div>
           `;
@@ -1035,7 +1033,6 @@
       loadState();
       setInterval(loadState, 30000);
 
-      // TỰ ĐỘNG HIỆN QUẢNG CÁO MONETAG SAU 3 GIÂY KHI VÀO GAME
       if (!sessionStorage.getItem('entryAdShown')) {
         setTimeout(async () => {
           sessionStorage.setItem('entryAdShown', 'true'); 
