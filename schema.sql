@@ -19,6 +19,12 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- BỔ SUNG CÁC CỘT CÒN THIẾU VÀO BẢNG USERS
+ALTER TABLE users ADD COLUMN IF NOT EXISTS joined_group BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_progress INT DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS total_ads_watched INT DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS invited_friends INT DEFAULT 0;
+
 CREATE TABLE IF NOT EXISTS withdraw_requests (
   id BIGSERIAL PRIMARY KEY,
   tg_id BIGINT NOT NULL,
@@ -48,6 +54,13 @@ CREATE TABLE IF NOT EXISTS giftcode_redemptions (
   redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (user_id, code)
 );
+
+-- BẢNG CÀI ĐẶT GAME (BẢO TRÌ)
+CREATE TABLE IF NOT EXISTS game_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+INSERT INTO game_settings (key, value) VALUES ('maintenance', 'false') ON CONFLICT DO NOTHING;
 
 CREATE OR REPLACE FUNCTION request_withdraw(
   p_user_id BIGINT, p_method TEXT, p_account TEXT, p_name TEXT,
