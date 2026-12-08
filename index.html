@@ -119,10 +119,9 @@
       border: 2px solid #1e3a8a; border-radius: 12px; padding: 8px 10px;
       display: flex; flex-direction: column; justify-content: center; align-items: center;
       cursor: pointer; box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,.3);
-      z-index: 10; animation: pulse-blue 2s infinite;
+      z-index: 10; transition: all 0.3s;
     }
     .bonus-ad-btn:active { transform: translateY(4px); box-shadow: none; }
-    @keyframes pulse-blue { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
     .bonus-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
     .bonus-text { font-size: 9px; font-weight: 900; color: #fff; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
@@ -182,9 +181,10 @@
         <span class="trophy-text">Xếp Hạng</span>
       </div>
 
-      <div class="bonus-ad-btn" onclick="handleBonusAd()">
+      <!-- NÚT XEM QC CÓ ĐỒNG HỒ ĐẾM NGƯỢC -->
+      <div class="bonus-ad-btn" id="bonus-ad-btn" onclick="handleBonusAd()">
         <span class="bonus-icon">🎬</span>
-        <span class="bonus-text">Xem QC</span>
+        <span class="bonus-text" id="bonus-ad-text">Xem QC</span>
       </div>
       
       <div class="stats-bar">
@@ -409,18 +409,47 @@
     };
 
     let lastAdActionTime = 0;
+    let adCooldownInterval = null;
 
+    // HÀM CẬP NHẬT ĐỒNG HỒ ĐẾM NGƯỢC TRÊN NÚT XEM QC
+    function startAdCooldownUI() {
+        const btn = document.getElementById('bonus-ad-btn');
+        const btnText = document.getElementById('bonus-ad-text');
+        
+        if (adCooldownInterval) clearInterval(adCooldownInterval);
+        
+        btn.style.filter = 'grayscale(100%)';
+        btn.style.opacity = '0.7';
+        
+        adCooldownInterval = setInterval(() => {
+            const now = Date.now();
+            const remaining = 15 - Math.floor((now - lastAdActionTime) / 1000);
+            
+            if (remaining > 0) {
+                btnText.innerText = `Chờ ${remaining}s`;
+            } else {
+                btnText.innerText = 'Xem QC';
+                btn.style.filter = 'none';
+                btn.style.opacity = '1';
+                clearInterval(adCooldownInterval);
+            }
+        }, 1000);
+    }
+
+    // HÀM GỌI QUẢNG CÁO TÍCH HỢP (TỶ LỆ 70/30)
     async function showIntegratedAd() {
       const now = Date.now();
-      if (now - lastAdActionTime < 10000) {
-          const remain = Math.ceil((10000 - (now - lastAdActionTime)) / 1000);
+      if (now - lastAdActionTime < 15000) {
+          const remain = Math.ceil((15000 - (now - lastAdActionTime)) / 1000);
           showToast(`Vui lòng chờ ${remain} giây để xem quảng cáo tiếp theo!`);
           return false;
       }
       lastAdActionTime = now;
+      startAdCooldownUI(); // Kích hoạt đếm ngược
 
       return new Promise(async (resolve) => {
-        const useAdsgramFirst = Math.random() < 0.6; 
+        // 70% Monetag, 30% Adsgram
+        const preferMonetag = Math.random() < 0.7; 
         let success = false;
 
         const playAdsgram = async () => {
@@ -440,12 +469,12 @@
           } catch (e) { return false; }
         };
 
-        if (useAdsgramFirst) {
-          success = await playAdsgram();
-          if (!success) success = await playMonetag();
-        } else {
+        if (preferMonetag) {
           success = await playMonetag();
           if (!success) success = await playAdsgram();
+        } else {
+          success = await playAdsgram();
+          if (!success) success = await playMonetag();
         }
 
         if (success) resolve(true);
@@ -1067,6 +1096,7 @@
       loadState();
       setInterval(loadState, 60000);
 
+      // TỰ ĐỘNG HIỆN QUẢNG CÁO CHÀO MỪNG SAU 3 GIÂY
       if (!sessionStorage.getItem('entryAdShown')) {
         setTimeout(async () => {
           sessionStorage.setItem('entryAdShown', 'true'); 
