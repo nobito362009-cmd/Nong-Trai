@@ -113,18 +113,29 @@
     .trophy-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
     .trophy-text { font-size: 9px; font-weight: 900; color: #451a03; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
+    /* 🔥 NÚT XEM QUẢNG CÁO MỚI CỰC BẮT MẮT 🔥 */
     .bonus-ad-btn {
       position: absolute; top: 100px; right: 10px;
-      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-      border: 2px solid #1e3a8a; border-radius: 12px; padding: 8px 10px;
+      background: linear-gradient(135deg, #ff8a00, #e52e71);
+      border: 3px solid #fff;
+      border-radius: 16px; padding: 10px 12px;
       display: flex; flex-direction: column; justify-content: center; align-items: center;
-      cursor: pointer; box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,.3);
-      z-index: 10; animation: pulse-blue 2s infinite;
+      cursor: pointer; box-shadow: 0 4px 15px rgba(229, 46, 113, 0.6);
+      z-index: 10; transition: all 0.3s ease;
+      animation: bounce-glow 1.5s infinite alternate;
     }
-    .bonus-ad-btn:active { transform: translateY(4px); box-shadow: none; }
-    @keyframes pulse-blue { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
-    .bonus-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
-    .bonus-text { font-size: 9px; font-weight: 900; color: #fff; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+    .bonus-ad-btn:active { transform: scale(0.9); box-shadow: none; }
+    @keyframes bounce-glow {
+      0% { transform: translateY(0) scale(1); box-shadow: 0 4px 15px rgba(229, 46, 113, 0.5); }
+      100% { transform: translateY(-8px) scale(1.05); box-shadow: 0 10px 25px rgba(255, 138, 0, 0.8); }
+    }
+    .bonus-icon { font-size: 26px; line-height: 1; margin-bottom: 2px; animation: rotate-gift 2s infinite; }
+    @keyframes rotate-gift {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-15deg) scale(1.1); }
+      75% { transform: rotate(15deg) scale(1.1); }
+    }
+    .bonus-text { font-size: 10px; font-weight: 900; color: #fff; text-transform: uppercase; line-height: 1.2; text-shadow: 1px 1px 3px rgba(0,0,0,0.6); letter-spacing: 0.5px; }
 
     .leaderboard-modal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 9999; display: none; justify-content: center; align-items: center; }
     .leaderboard-content { background: #fef3c7; width: 90%; max-width: 350px; border-radius: 20px; border: 4px solid #78350f; padding: 15px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
@@ -182,9 +193,10 @@
         <span class="trophy-text">Xếp Hạng</span>
       </div>
 
+      <!-- 🔥 NÚT XEM QUẢNG CÁO MỚI ĐÃ THAY ĐỔI ICON VÀ TEXT 🔥 -->
       <div class="bonus-ad-btn" onclick="handleBonusAd()">
-        <span class="bonus-icon">🎬</span>
-        <span class="bonus-text">Xem QC</span>
+        <span class="bonus-icon">🎁</span>
+        <span class="bonus-text">Nhận Quà</span>
       </div>
       
       <div class="stats-bar">
@@ -471,12 +483,16 @@
           if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
           if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
 
-          // HIỂN THỊ TÊN TELEGRAM NẾU KHÔNG CÓ USERNAME
-          let displayName = 'Người chơi ẩn danh';
+          // HIỂN THỊ TÊN TELEGRAM HOẶC ID NẾU KHÔNG CÓ TÊN
+          let displayName = '';
           if (user.username) {
             displayName = `@${user.username}`;
-          } else if (user.first_name) {
+          } else if (user.first_name && user.first_name !== 'Người chơi') {
             displayName = user.first_name;
+          } else {
+            // Nếu không có tên, hiện ID Telegram được ẩn bớt (VD: Người chơi #12***89)
+            const idStr = String(user.id);
+            displayName = `Người chơi #${idStr.slice(0, 3)}***${idStr.slice(-2)}`;
           }
           
           return `
@@ -1121,7 +1137,7 @@
                   console.log('Người chơi đã tắt quảng cáo chào mừng.');
               }
           }
-        }, 3000);
+        }, 5000);
       }
     });
   </script>
