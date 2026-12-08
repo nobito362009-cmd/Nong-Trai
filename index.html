@@ -409,6 +409,8 @@
       invited_friends: 0
     };
 
+    let isActionProcessing = false; // BIẾN KHÓA CHỐNG SPAM CLICK NÚT CHÍNH
+
     async function showIntegratedAd() {
       const useAdsgramFirst = Math.random() < 0.6; 
       let success = false;
@@ -516,7 +518,6 @@
             throw new Error('Game đang bảo trì');
         }
 
-        // BẮT LỖI 500 TỪ SERVER (Nếu Vercel trả về HTML thay vì JSON)
         const contentType = res.headers.get("content-type");
         if (!contentType || !contentType.includes("application/json")) {
             throw new Error('Lỗi máy chủ (500). Vui lòng kiểm tra lại Database hoặc liên hệ Admin!');
@@ -855,26 +856,43 @@
     }
 
     async function handleMainAction() {
+      if (isActionProcessing) return; // KHÓA CHỐNG SPAM CLICK
+
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
         
-        const adSuccess = await showIntegratedAd(); 
-        if (!adSuccess) {
-          showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
-          return;
-        }
+        isActionProcessing = true;
+        const btn = document.getElementById('main-action-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = 'ĐANG TẢI...';
 
-        const res = await fetchAPI('feed', 'POST');
-        if (res) {
-          showToast('Đã cho vịt ăn!');
-          loadState();
+        try {
+          const adSuccess = await showIntegratedAd(); 
+          if (!adSuccess) {
+            showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
+            return;
+          }
+
+          const res = await fetchAPI('feed', 'POST');
+          if (res) {
+            showToast('Đã cho vịt ăn!');
+            await loadState();
+          }
+        } finally {
+          isActionProcessing = false;
+          if (btn.innerHTML === 'ĐANG TẢI...') btn.innerHTML = originalText;
         }
       } else if (Date.now() - userData.eat_start_time >= 3600000) {
-        const res = await fetchAPI('harvest', 'POST');
-        if (res) {
-          showFloatingText(`+${Math.floor(getEggRate(userData.ducks))} 🥚`, document.getElementById('main-action-btn'));
-          loadState();
+        isActionProcessing = true;
+        try {
+          const res = await fetchAPI('harvest', 'POST');
+          if (res) {
+            showFloatingText(`+${Math.floor(getEggRate(userData.ducks))} 🥚`, document.getElementById('main-action-btn'));
+            await loadState();
+          }
+        } finally {
+          isActionProcessing = false;
         }
       }
     }
