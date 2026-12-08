@@ -9,11 +9,19 @@ export default async function handler(req, res) {
   const BANK_CHANNEL = '@nongtraivitbank'; 
 
   async function callTg(method, payload) {
-    return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) console.error(`Telegram API Error (${method}):`, data.description);
+      return data;
+    } catch (e) {
+      console.error(`Fetch Error (${method}):`, e.message);
+      return { ok: false, error: e.message };
+    }
   }
 
   try {
@@ -41,39 +49,17 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
-        // LỆNH /topads (ĐÃ SỬA: CHỈ TÍNH HÔM NAY)
         if (text.startsWith('/topads')) {
           try {
-            const topRes = await pool.query('SELECT username, id, ads_watched_today FROM users WHERE ads_watched_today > 0 ORDER BY ads_watched_today DESC LIMIT 10');
+            const topRes = await pool.query('SELECT username, id, total_ads_watched FROM users WHERE total_ads_watched > 0 ORDER BY total_ads_watched DESC LIMIT 10');
             
             if (topRes.rows.length === 0) {
-              await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem quảng cáo cả!' });
+              await callTg('sendMessage', { chat_id: chatId, text: 'Chưa có ai xem quảng cáo cả!' });
             } else {
-              let msg = `🏆 <b>TOP 10 XEM QUẢNG CÁO HÔM NAY</b>\n\n`;
+              let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT</b>\n\n`;
               topRes.rows.forEach((row, index) => {
                 const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
-                msg += `${index + 1}. ${name}: <b>${row.ads_watched_today}</b> lần\n`;
-              });
-              await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
-            }
-          } catch (error) {
-            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
-          }
-          return res.status(200).json({ ok: true });
-        }
-
-        // LỆNH MỚI: /topadstuan (TỔNG HỢP TRONG TUẦN)
-        if (text.startsWith('/topadstuan')) {
-          try {
-            const topRes = await pool.query('SELECT username, id, ads_watched_week FROM users WHERE ads_watched_week > 0 ORDER BY ads_watched_week DESC LIMIT 10');
-            
-            if (topRes.rows.length === 0) {
-              await callTg('sendMessage', { chat_id: chatId, text: 'Tuần này chưa có ai xem quảng cáo cả!' });
-            } else {
-              let msg = `👑 <b>TOP 10 XEM QUẢNG CÁO TUẦN NÀY</b>\n\n`;
-              topRes.rows.forEach((row, index) => {
-                const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
-                msg += `${index + 1}. ${name}: <b>${row.ads_watched_week}</b> lần\n`;
+                msg += `${index + 1}. ${name}: <b>${row.total_ads_watched}</b> lần\n`;
               });
               await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
             }
@@ -205,7 +191,14 @@ export default async function handler(req, res) {
       const amountXu = parseInt(parts[3]);
 
       if (action === 'approve') {
-        await pool.query(`UPDATE withdraw_requests SET status = 'approved', updated_at = NOW() WHERE id = $1`, [reqId]);
+        // SỬA LỖI: Chỉ update nếu trạng thái đang là pending (chống double-click)
+        const updateRes = await pool.query(`UPDATE withdraw_requests SET status = 'approved', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING id`, [reqId]);
+        
+        if (updateRes.rowCount === 0) {
+          await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Yêu cầu này đã được xử lý rồi!', show_alert: true });
+          return res.status(200).json({ ok: true });
+        }
+
         const reqRes = await pool.query('SELECT method, account, name, amount_vnd FROM withdraw_requests WHERE id = $1', [reqId]);
         const reqData = reqRes.rows[0];
 
@@ -226,7 +219,14 @@ export default async function handler(req, res) {
         await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã duyệt!' });
 
       } else if (action === 'reject') {
-        await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
+        // SỬA LỖI: Chỉ update nếu trạng thái đang là pending
+        const updateRes = await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING id`, [reqId]);
+        
+        if (updateRes.rowCount === 0) {
+          await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Yêu cầu này đã được xử lý rồi!', show_alert: true });
+          return res.status(200).json({ ok: true });
+        }
+
         await pool.query(`UPDATE users SET coins = coins + $1 WHERE id = $2`, [amountXu, userId]);
         await callTg('editMessageText', {
           chat_id: chatId, message_id: messageId,
@@ -236,8 +236,15 @@ export default async function handler(req, res) {
         await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã từ chối và hoàn Xu!' });
 
       } else if (action === 'ban') {
+        // SỬA LỖI: Chỉ update nếu trạng thái đang là pending
+        const updateRes = await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING id`, [reqId]);
+        
+        if (updateRes.rowCount === 0) {
+          await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Yêu cầu này đã được xử lý rồi!', show_alert: true });
+          return res.status(200).json({ ok: true });
+        }
+
         await pool.query(`UPDATE users SET is_banned = TRUE WHERE id = $1`, [userId]);
-        await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [reqId]);
         await callTg('editMessageText', {
           chat_id: chatId, message_id: messageId,
           text: callback_query.message.text + `\n\n🔒 <b>ĐÃ KHÓA TÀI KHOẢN (Tịch thu ${amountXu.toLocaleString('vi-VN')} Xu)</b>`,
