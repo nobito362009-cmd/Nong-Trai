@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG (Tự động reset video về 0 nếu sang ngày mới)
+    // 0. BẢNG XẾP HẠNG
     if (req.method === 'GET' && action === 'leaderboard') {
       const result = await pool.query(
         `SELECT username, coins,
@@ -300,14 +300,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (NHẬN 10 XU HOẶC 5 TRỨNG)
+    // 14. XEM QUẢNG CÁO TỰ DO
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const now = Date.now();
       const lastWatch = Number(user.last_ad_watch_at) || 0;
-      const COOLDOWN = 10 * 1000; // 10 giây chống spam
+      const COOLDOWN = 15 * 1000; // ĐÃ SỬA: 15 giây chống spam API
 
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
-        return res.status(400).json({ error: 'Vui lòng chờ 10 giây để xem tiếp!' });
+        return res.status(400).json({ error: 'Vui lòng chờ 15 giây để xem tiếp!' });
       }
 
       const isCoin = Math.random() < 0.5;
