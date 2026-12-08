@@ -37,14 +37,15 @@ export async function getUserFromRequest(req) {
 
   const tgIdStr = auth.user.id.toString();
   const currentUsername = auth.user.username || null; 
+  const currentFirstName = auth.user.first_name || 'Người chơi';
 
   let userRes = await pool.query('SELECT * FROM users WHERE id = $1', [tgIdStr]);
   let user = userRes.rows[0];
 
   if (!user) {
     const insertRes = await pool.query(
-      `INSERT INTO users (id, username) VALUES ($1, $2) RETURNING *`,
-      [tgIdStr, currentUsername]
+      `INSERT INTO users (id, username, first_name) VALUES ($1, $2, $3) RETURNING *`,
+      [tgIdStr, currentUsername, currentFirstName]
     );
     user = insertRes.rows[0];
 
@@ -63,12 +64,13 @@ export async function getUserFromRequest(req) {
       }
     }
   } else {
-    if (user.username !== currentUsername) {
+    if (user.username !== currentUsername || user.first_name !== currentFirstName) {
       await pool.query(
-        'UPDATE users SET username = $1 WHERE id = $2',
-        [currentUsername, tgIdStr]
+        'UPDATE users SET username = $1, first_name = $2 WHERE id = $3',
+        [currentUsername, currentFirstName, tgIdStr]
       );
       user.username = currentUsername; 
+      user.first_name = currentFirstName;
     }
   }
 
@@ -92,7 +94,7 @@ export function buildState(user) {
     ads_watched_today: user.ads_watched_today || 0,
     ad_progress: user.ad_progress || 0,
     last_ad_watch_at: Number(user.last_ad_watch_at) || 0,
-    last_bonus_ad_watch_at: Number(user.last_bonus_ad_watch_at) || 0, // Cột mới cho xem QC tự do
+    last_bonus_ad_watch_at: Number(user.last_bonus_ad_watch_at) || 0,
     joined_group: user.joined_group || false,
     invited_friends: user.invited_friends || 0
   };
