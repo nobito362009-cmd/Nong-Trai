@@ -191,7 +191,6 @@ export default async function handler(req, res) {
       const amountXu = parseInt(parts[3]);
 
       if (action === 'approve') {
-        // SỬA LỖI: Chỉ update nếu trạng thái đang là pending (chống double-click)
         const updateRes = await pool.query(`UPDATE withdraw_requests SET status = 'approved', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING id`, [reqId]);
         
         if (updateRes.rowCount === 0) {
@@ -219,7 +218,6 @@ export default async function handler(req, res) {
         await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã duyệt!' });
 
       } else if (action === 'reject') {
-        // SỬA LỖI: Chỉ update nếu trạng thái đang là pending
         const updateRes = await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING id`, [reqId]);
         
         if (updateRes.rowCount === 0) {
@@ -236,7 +234,6 @@ export default async function handler(req, res) {
         await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Đã từ chối và hoàn Xu!' });
 
       } else if (action === 'ban') {
-        // SỬA LỖI: Chỉ update nếu trạng thái đang là pending
         const updateRes = await pool.query(`UPDATE withdraw_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING id`, [reqId]);
         
         if (updateRes.rowCount === 0) {
