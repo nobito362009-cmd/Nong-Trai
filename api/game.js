@@ -1,7 +1,7 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 30 * 1000;       // Nhiệm vụ 3 video: 30s
-const BONUS_AD_COOLDOWN_MS = 30 * 1000; // Xem tự do: 30s
+const AD_COOLDOWN_MS = 30 * 1000;
+const BONUS_AD_COOLDOWN_MS = 30 * 1000;
 
 export default async function handler(req, res) {
   try {
@@ -19,10 +19,10 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG
+    // 0. BẢNG XẾP HẠNG (Lấy thêm first_name)
     if (req.method === 'GET' && action === 'leaderboard') {
       const result = await pool.query(
-        `SELECT username, coins,
+        `SELECT username, first_name, coins,
                 CASE 
                     WHEN last_ad_date = (NOW() + INTERVAL '7 hours')::date THEN ads_watched_today
                     ELSE 0
@@ -267,7 +267,7 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (3 video → 25 xu)
+    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (3 video)
     if (req.method === 'POST' && action === 'watch_ad') {
       if ((user.ads_watched_today || 0) >= 20) {
         return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!' });
@@ -301,7 +301,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 13. NHIỆM VỤ: NHẬN THƯỞNG QUẢNG CÁO (sau 3 video)
+    // 13. NHẬN THƯỞNG QUẢNG CÁO (sau 3 video)
     if (req.method === 'POST' && action === 'claim_ad_reward') {
       const result = await pool.query(
         'UPDATE users SET coins = coins + 25, ad_progress = 0 WHERE id = $1 AND ad_progress >= 3 RETURNING id',
@@ -313,7 +313,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO — COOLDOWN 30S, DÙNG CỘT RIÊNG
+    // 14. XEM QUẢNG CÁO TỰ DO
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const now = Date.now();
       const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
