@@ -18,14 +18,10 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG (ĐÃ THÊM TOP MỜI BẠN)
+    // 0. BẢNG XẾP HẠNG (ĐÃ TỐI ƯU CÂU QUERY)
     if (req.method === 'GET' && action === 'leaderboard') {
       const result = await pool.query(
-        `SELECT username, coins,
-                CASE 
-                    WHEN last_ad_date = (NOW() + INTERVAL '7 hours')::date THEN ads_watched_today
-                    ELSE 0
-                END as ads_today
+        `SELECT username, coins, ads_watched_today as ads_today
          FROM users 
          WHERE is_banned = FALSE 
          ORDER BY coins DESC LIMIT 10`
