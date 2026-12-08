@@ -25,14 +25,6 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_progress INT DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS total_ads_watched INT DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS invited_friends INT DEFAULT 0;
 
--- THÊM CỘT THỐNG KÊ XEM QUẢNG CÁO THEO TUẦN
-ALTER TABLE users ADD COLUMN IF NOT EXISTS ads_watched_week INT DEFAULT 0;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS last_ad_week VARCHAR(10);
-
--- TẠO INDEX TĂNG TỐC ĐỘ TRUY VẤN BẢNG XẾP HẠNG
-CREATE INDEX IF NOT EXISTS idx_users_ads_today ON users(ads_watched_today DESC);
-CREATE INDEX IF NOT EXISTS idx_users_ads_week ON users(ads_watched_week DESC);
-
 CREATE TABLE IF NOT EXISTS withdraw_requests (
   id BIGSERIAL PRIMARY KEY,
   tg_id BIGINT NOT NULL,
@@ -70,21 +62,38 @@ CREATE TABLE IF NOT EXISTS game_settings (
 );
 INSERT INTO game_settings (key, value) VALUES ('maintenance', 'false') ON CONFLICT DO NOTHING;
 
+-- CẬP NHẬT HÀM RÚT TIỀN (THÊM CHECK HẠN MỨC ATOMIC VÀO TRONG DB)
 CREATE OR REPLACE FUNCTION request_withdraw(
   p_user_id BIGINT, p_method TEXT, p_account TEXT, p_name TEXT,
   p_amount_xu BIGINT, p_amount_vnd BIGINT
 ) RETURNS JSONB LANGUAGE plpgsql AS $$
-DECLARE v_user users; v_id BIGINT;
+DECLARE 
+  v_user users; 
+  v_id BIGINT;
+  v_today_total BIGINT;
+  v_today DATE := (NOW() + INTERVAL '7 hours')::date;
 BEGIN
+  -- Kiểm tra hạn mức rút trong ngày (Tính cả pending và approved)
+  SELECT COALESCE(SUM(amount_xu), 0) INTO v_today_total 
+  FROM withdraw_requests 
+  WHERE tg_id = p_user_id AND status IN ('pending', 'approved') AND created_at >= v_today;
+
+  IF v_today_total + p_amount_xu > 50000 THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Vượt hạn mức rút trong ngày (Tối đa 50.000 Xu/ngày)!');
+  END IF;
+
   SELECT * INTO v_user FROM users WHERE id = p_user_id FOR UPDATE;
   IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'error', 'user_not_found'); END IF;
   IF v_user.coins < p_amount_xu THEN
     RETURN jsonb_build_object('ok', false, 'error', 'insufficient_balance');
   END IF;
+  
   UPDATE users SET coins = coins - p_amount_xu WHERE id = p_user_id;
+  
   INSERT INTO withdraw_requests (tg_id, username, method, account, name, amount_xu, amount_vnd)
   VALUES (p_user_id, v_user.username, p_method, p_account, p_name, p_amount_xu, p_amount_vnd)
   RETURNING id INTO v_id;
+  
   RETURN jsonb_build_object('ok', true, 'req_id', v_id);
 END $$;
 
