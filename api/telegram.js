@@ -41,17 +41,39 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
+        // LỆNH /topads (ĐÃ SỬA: CHỈ TÍNH HÔM NAY)
         if (text.startsWith('/topads')) {
           try {
-            const topRes = await pool.query('SELECT username, id, total_ads_watched FROM users WHERE total_ads_watched > 0 ORDER BY total_ads_watched DESC LIMIT 10');
+            const topRes = await pool.query('SELECT username, id, ads_watched_today FROM users WHERE ads_watched_today > 0 ORDER BY ads_watched_today DESC LIMIT 10');
             
             if (topRes.rows.length === 0) {
-              await callTg('sendMessage', { chat_id: chatId, text: 'Chưa có ai xem quảng cáo cả!' });
+              await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem quảng cáo cả!' });
             } else {
-              let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT</b>\n\n`;
+              let msg = `🏆 <b>TOP 10 XEM QUẢNG CÁO HÔM NAY</b>\n\n`;
               topRes.rows.forEach((row, index) => {
                 const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
-                msg += `${index + 1}. ${name}: <b>${row.total_ads_watched}</b> lần\n`;
+                msg += `${index + 1}. ${name}: <b>${row.ads_watched_today}</b> lần\n`;
+              });
+              await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+            }
+          } catch (error) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // LỆNH MỚI: /topadstuan (TỔNG HỢP TRONG TUẦN)
+        if (text.startsWith('/topadstuan')) {
+          try {
+            const topRes = await pool.query('SELECT username, id, ads_watched_week FROM users WHERE ads_watched_week > 0 ORDER BY ads_watched_week DESC LIMIT 10');
+            
+            if (topRes.rows.length === 0) {
+              await callTg('sendMessage', { chat_id: chatId, text: 'Tuần này chưa có ai xem quảng cáo cả!' });
+            } else {
+              let msg = `👑 <b>TOP 10 XEM QUẢNG CÁO TUẦN NÀY</b>\n\n`;
+              topRes.rows.forEach((row, index) => {
+                const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
+                msg += `${index + 1}. ${name}: <b>${row.ads_watched_week}</b> lần\n`;
               });
               await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
             }
@@ -171,7 +193,6 @@ export default async function handler(req, res) {
       const chatId = callback_query.message.chat.id;
       const messageId = callback_query.message.message_id;
 
-      // ĐÃ SỬA LỖI: callback_query.id thay vì callback.id
       if (senderId !== ADMIN_ID) {
         await callTg('answerCallbackQuery', { callback_query_id: callback_query.id, text: 'Bạn không có quyền!', show_alert: true });
         return res.status(200).json({ ok: true });
