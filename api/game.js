@@ -2,6 +2,15 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000; // Cooldown cho nhiệm vụ 3 video
 
+// Hàm lấy chuỗi tuần hiện tại (VD: "2024-W20")
+function getWeekString(d) {
+    d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
 export default async function handler(req, res) {
   try {
     const settingRes = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
@@ -18,7 +27,7 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG (ĐÃ TỐI ƯU CÂU QUERY)
+    // 0. BẢNG XẾP HẠNG
     if (req.method === 'GET' && action === 'leaderboard') {
       const result = await pool.query(
         `SELECT username, coins, ads_watched_today as ads_today
@@ -29,7 +38,7 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // MỚI: API LẤY TOP MỜI BẠN BÈ
+    // API LẤY TOP MỜI BẠN BÈ
     if (req.method === 'GET' && action === 'top_inviters') {
       const result = await pool.query(
         `SELECT username, invited_friends
@@ -280,16 +289,19 @@ export default async function handler(req, res) {
       }
 
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const currentWeek = getWeekString(new Date(now + 7 * 3600 * 1000));
       
       await pool.query(
         `UPDATE users SET 
            ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+           ads_watched_week = CASE WHEN last_ad_week = $4 THEN ads_watched_week + 1 ELSE 1 END,
            ad_progress = CASE WHEN last_ad_date = $2 THEN ad_progress + 1 ELSE 1 END,
            total_ads_watched = total_ads_watched + 1,
            last_ad_date = $2,
+           last_ad_week = $4,
            last_ad_watch_at = $3
          WHERE id = $1`,
-        [user.id, vnDate, now]
+        [user.id, vnDate, now, currentWeek]
       );
       
       return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
@@ -320,6 +332,7 @@ export default async function handler(req, res) {
       const isCoin = Math.random() < 0.5;
       const rewardMsg = isCoin ? '+10 Xu' : '+5 Trứng';
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const currentWeek = getWeekString(new Date(now + 7 * 3600 * 1000));
       
       if (isCoin) {
         await pool.query(
@@ -327,10 +340,12 @@ export default async function handler(req, res) {
              coins = coins + 10, 
              total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
+             ads_watched_week = CASE WHEN last_ad_week = $4 THEN ads_watched_week + 1 ELSE 1 END,
              last_ad_date = $1,
+             last_ad_week = $4,
              last_ad_watch_at = $2 
            WHERE id = $3`, 
-          [vnDate, now, user.id]
+          [vnDate, now, user.id, currentWeek]
         );
       } else {
         await pool.query(
@@ -338,10 +353,12 @@ export default async function handler(req, res) {
              eggs = eggs + 5, 
              total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
+             ads_watched_week = CASE WHEN last_ad_week = $4 THEN ads_watched_week + 1 ELSE 1 END,
              last_ad_date = $1,
+             last_ad_week = $4,
              last_ad_watch_at = $2 
            WHERE id = $3`, 
-          [vnDate, now, user.id]
+          [vnDate, now, user.id, currentWeek]
         );
       }
 
