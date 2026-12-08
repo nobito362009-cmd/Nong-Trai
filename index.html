@@ -409,10 +409,9 @@
       invited_friends: 0
     };
 
-    let isActionProcessing = false; // BIẾN KHÓA CHỐNG SPAM CLICK NÚT CHÍNH
+    let isActionProcessing = false; // Khóa chống spam click
 
     async function showIntegratedAd() {
-      const useAdsgramFirst = Math.random() < 0.6; 
       let success = false;
 
       const playAdsgram = async () => {
@@ -438,12 +437,12 @@
         }
       };
 
-      if (useAdsgramFirst) {
+      // ƯU TIÊN MONETAG TRƯỚC
+      success = await playMonetag();
+      
+      // Nếu Monetag thất bại mới gọi Adsgram dự phòng
+      if (!success) {
         success = await playAdsgram();
-        if (!success) success = await playMonetag();
-      } else {
-        success = await playMonetag();
-        if (!success) success = await playAdsgram();
       }
 
       return success;
