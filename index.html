@@ -119,23 +119,17 @@
       border: 2px solid #1e3a8a; border-radius: 12px; padding: 8px 10px;
       display: flex; flex-direction: column; justify-content: center; align-items: center;
       cursor: pointer; box-shadow: 0 4px 0 #172554, 0 6px 10px rgba(0,0,0,.3);
-      z-index: 10; transition: all 0.3s;
+      z-index: 10; animation: pulse-blue 2s infinite;
     }
     .bonus-ad-btn:active { transform: translateY(4px); box-shadow: none; }
+    @keyframes pulse-blue { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
     .bonus-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
     .bonus-text { font-size: 9px; font-weight: 900; color: #fff; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
-    /* LEADERBOARD MODAL */
     .leaderboard-modal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 9999; display: none; justify-content: center; align-items: center; }
     .leaderboard-content { background: #fef3c7; width: 90%; max-width: 350px; border-radius: 20px; border: 4px solid #78350f; padding: 15px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-    .leaderboard-header { text-align: center; font-size: 20px; font-weight: 900; color: #451a03; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .leaderboard-header { text-align: center; font-size: 20px; font-weight: 900; color: #451a03; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
     .leaderboard-close { color: #ef4444; cursor: pointer; font-size: 24px; padding: 0 10px; }
-    
-    /* TABS BXH */
-    .lb-tabs { display: flex; gap: 10px; margin-bottom: 15px; width: 100%; }
-    .lb-tab { flex: 1; padding: 8px; border: 2px solid #d97706; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 900; color: #78350f; cursor: pointer; text-align: center; transition: all 0.2s; }
-    .lb-tab.active { background: #f59e0b; color: #fff; box-shadow: 0 2px 0 #78350f; }
-
     .leaderboard-list { overflow-y: auto; flex-grow: 1; }
     .lb-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 2px solid #d97706; box-shadow: 0 2px 0 #451a03; }
     .lb-item.top1 { background: #fef08a; border-color: #ca8a04; }
@@ -175,12 +169,7 @@
         🏆 BẢNG XẾP HẠNG
         <span class="leaderboard-close" onclick="closeLeaderboard()">✖</span>
       </div>
-      
-      <div class="lb-tabs">
-        <div class="lb-tab active" id="tab-coin" onclick="switchLbTab('coin')">💰 Đại Gia</div>
-        <div class="lb-tab" id="tab-invite" onclick="switchLbTab('invite')">🤝 Mời Bạn</div>
-      </div>
-
+      <div style="text-align:center; font-size:12px; color:#6b7280; margin-bottom:10px;">Top 10 Đại Gia Nông Trại</div>
       <div class="leaderboard-list" id="leaderboard-list"></div>
     </div>
   </div>
@@ -193,9 +182,9 @@
         <span class="trophy-text">Xếp Hạng</span>
       </div>
 
-      <div class="bonus-ad-btn" id="bonus-ad-btn" onclick="handleBonusAd()">
+      <div class="bonus-ad-btn" onclick="handleBonusAd()">
         <span class="bonus-icon">🎬</span>
-        <span class="bonus-text" id="bonus-ad-text">Xem QC</span>
+        <span class="bonus-text">Xem QC</span>
       </div>
       
       <div class="stats-bar">
@@ -415,182 +404,93 @@
       ads_watched_today: 0,
       ad_progress: 0,
       last_ad_watch_at: 0,
+      last_bonus_ad_watch_at: 0,
       joined_group: false,
       invited_friends: 0
     };
 
-    let lastAdActionTime = 0;
-    let adCooldownInterval = null;
-
-    function startAdCooldownUI() {
-        const btn = document.getElementById('bonus-ad-btn');
-        const btnText = document.getElementById('bonus-ad-text');
-        
-        if (adCooldownInterval) clearInterval(adCooldownInterval);
-        
-        btn.style.filter = 'grayscale(100%)';
-        btn.style.opacity = '0.7';
-        
-        adCooldownInterval = setInterval(() => {
-            const now = Date.now();
-            const remaining = 15 - Math.floor((now - lastAdActionTime) / 1000);
-            
-            if (remaining > 0) {
-                btnText.innerText = `Chờ ${remaining}s`;
-            } else {
-                btnText.innerText = 'Xem QC';
-                btn.style.filter = 'none';
-                btn.style.opacity = '1';
-                clearInterval(adCooldownInterval);
-            }
-        }, 1000);
-    }
-
     async function showIntegratedAd() {
-      const now = Date.now();
-      if (now - lastAdActionTime < 15000) {
-          const remain = Math.ceil((15000 - (now - lastAdActionTime)) / 1000);
-          showToast(`Vui lòng chờ ${remain} giây để xem quảng cáo tiếp theo!`);
-          return false;
-      }
-      lastAdActionTime = now;
-      startAdCooldownUI(); 
+      const useAdsgramFirst = Math.random() < 0.6; 
+      let success = false;
 
-      return new Promise(async (resolve) => {
-        const preferMonetag = Math.random() < 0.7; 
-        let success = false;
-
-        const playAdsgram = async () => {
-          if (typeof window.Adsgram === 'undefined') return false;
-          try {
-            const AdController = window.Adsgram.init({ blockId: "63554" });
-            await AdController.show();
-            return true;
-          } catch (e) { return false; }
-        };
-
-        const playMonetag = async () => {
-          if (typeof window.show_12437608 === 'undefined') return false;
-          try {
-            await window.show_12437608();
-            return true;
-          } catch (e) { return false; }
-        };
-
-        if (preferMonetag) {
-          success = await playMonetag();
-          if (!success) success = await playAdsgram();
-        } else {
-          success = await playAdsgram();
-          if (!success) success = await playMonetag();
+      const playAdsgram = async () => {
+        if (typeof window.Adsgram === 'undefined') return false;
+        try {
+          const AdController = window.Adsgram.init({ blockId: "63554" });
+          const result = await AdController.show();
+          return !result?.error && result !== false;
+        } catch (e) { 
+          console.log('Adsgram failed:', e);
+          return false; 
         }
+      };
 
-        if (success) resolve(true);
-        else {
-          showToast('Không có quảng cáo nào khả dụng, vui lòng thử lại sau!');
-          resolve(false);
+      const playMonetag = async () => {
+        if (typeof window.show_12437608 === 'undefined') return false;
+        try {
+          const result = await window.show_12437608();
+          return result !== false && result !== null;
+        } catch (e) { 
+          console.log('Monetag failed:', e);
+          return false; 
         }
-      });
-    }
+      };
 
-    // --- LOGIC BẢNG XẾP HẠNG ĐÃ ĐƯỢC TỐI ƯU CACHE ---
-    let currentLbTab = 'coin';
-    let lbCache = { coin: null, invite: null };
-    let lbLastFetch = { coin: 0, invite: 0 };
-
-    function switchLbTab(type) {
-      currentLbTab = type;
-      document.getElementById('tab-coin').classList.remove('active');
-      document.getElementById('tab-invite').classList.remove('active');
-      
-      if (type === 'coin') {
-        document.getElementById('tab-coin').classList.add('active');
+      if (useAdsgramFirst) {
+        success = await playAdsgram();
+        if (!success) success = await playMonetag();
       } else {
-        document.getElementById('tab-invite').classList.add('active');
+        success = await playMonetag();
+        if (!success) success = await playAdsgram();
       }
-      fetchLeaderboardData();
+
+      return success;
     }
 
     async function showLeaderboard() {
       document.getElementById('leaderboard-modal').style.display = 'flex';
-      // Nếu đã có cache thì hiện luôn, nếu chưa thì mới tải
-      if (lbCache[currentLbTab] && Date.now() - lbLastFetch[currentLbTab] < 60000) {
-          renderLeaderboard(lbCache[currentLbTab]);
-      } else {
-          fetchLeaderboardData();
-      }
-    }
-
-    async function fetchLeaderboardData() {
       const listContainer = document.getElementById('leaderboard-list');
-      const now = Date.now();
-
-      // 1. Kiểm tra Cache (Nếu vừa tải xong dưới 60 giây thì dùng luôn, không gọi API)
-      if (lbCache[currentLbTab] && now - lbLastFetch[currentLbTab] < 60000) {
-          renderLeaderboard(lbCache[currentLbTab]);
-          return;
-      }
-
-      // 2. Nếu chưa có cache hoặc quá 60s, hiện chữ Đang tải và gọi API
-      listContainer.innerHTML = '<div style="text-align:center; font-weight:bold; padding: 20px; color:#d97706;">Đang tải...</div>';
-
-      const action = currentLbTab === 'coin' ? 'leaderboard' : 'top_inviters';
+      listContainer.innerHTML = '<div style="text-align:center; font-weight:bold;">Đang tải...</div>';
 
       try {
-        const res = await fetch(`/api/game?action=${action}`, {
+        const res = await fetch('/api/game?action=leaderboard', {
           headers: { 'X-Telegram-Init-Data': tg?.initData || '' }
         });
         const data = await res.json();
         
-        // Lưu vào Cache
-        lbCache[currentLbTab] = data;
-        lbLastFetch[currentLbTab] = now;
-
-        renderLeaderboard(data);
-      } catch (e) {
-        listContainer.innerHTML = '<div style="text-align:center; color:red; padding: 20px;">Lỗi tải dữ liệu!</div>';
-      }
-    }
-
-    function renderLeaderboard(data) {
-      const listContainer = document.getElementById('leaderboard-list');
-      
-      if (!data || data.length === 0) {
-        listContainer.innerHTML = '<div style="text-align:center; padding: 20px; color:#6b7280; font-weight:bold;">Chưa có dữ liệu.</div>';
-        return;
-      }
-
-      listContainer.innerHTML = data.map((user, index) => {
-        let rankIcon = index + 1;
-        let itemClass = '';
-        if (index === 0) { rankIcon = '🥇'; itemClass = 'top1'; }
-        if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
-        if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
-
-        const displayName = user.username ? `@${user.username}` : `Người chơi ẩn danh`;
-        
-        let statHtml = '';
-        if (currentLbTab === 'coin') {
-           statHtml = `<div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>
-                       <div style="color:#6b7280; font-size:10px;">📺 Hôm nay: ${user.ads_today || 0} video</div>`;
-        } else {
-           statHtml = `<div style="color:#3b82f6; font-weight: 900;">🤝 ${user.invited_friends} bạn bè</div>`;
+        if (!data || data.length === 0) {
+          listContainer.innerHTML = '<div style="text-align:center;">Chưa có dữ liệu.</div>';
+          return;
         }
 
-        return `
-          <div class="lb-item ${itemClass}">
-            <div class="lb-rank">${rankIcon}</div>
-            <div class="lb-name">${displayName}</div>
-            <div class="lb-stats">${statHtml}</div>
-          </div>
-        `;
-      }).join('');
+        listContainer.innerHTML = data.map((user, index) => {
+          let rankIcon = index + 1;
+          let itemClass = '';
+          if (index === 0) { rankIcon = '🥇'; itemClass = 'top1'; }
+          if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
+          if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
+
+          const displayName = user.username ? `@${user.username}` : `Người chơi ẩn danh`;
+          
+          return `
+            <div class="lb-item ${itemClass}">
+              <div class="lb-rank">${rankIcon}</div>
+              <div class="lb-name">${displayName}</div>
+              <div class="lb-stats">
+                <div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>
+                <div style="color:#6b7280; font-size:10px;">📺 Hôm nay: ${user.ads_today || 0} video</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        listContainer.innerHTML = '<div style="text-align:center; color:red;">Lỗi tải dữ liệu!</div>';
+      }
     }
 
     function closeLeaderboard() {
       document.getElementById('leaderboard-modal').style.display = 'none';
     }
-    // ------------------------------------------------
 
     function toggleBankInput() {
       const method = document.getElementById('bank-method').value;
@@ -883,8 +783,21 @@
     setInterval(updateMainButton, 1000);
 
     async function handleBonusAd() {
+      const now = Date.now();
+      const lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
+      const BONUS_COOLDOWN = 30 * 1000;
+      
+      if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_COOLDOWN) {
+        const remain = Math.ceil((BONUS_COOLDOWN - (now - lastBonusWatch)) / 1000);
+        showToast(`Vui lòng chờ ${remain} giây để xem tiếp!`);
+        return;
+      }
+
       const adSuccess = await showIntegratedAd(); 
-      if (!adSuccess) return;
+      if (!adSuccess) {
+        showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
+        return;
+      }
 
       const res = await fetchAPI('watch_bonus_ad', 'POST');
       if (res) {
@@ -923,7 +836,10 @@
       }
 
       const adSuccess = await showIntegratedAd(); 
-      if (!adSuccess) return;
+      if (!adSuccess) {
+        showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
+        return;
+      }
 
       const res = await fetchAPI('watch_ad', 'POST');
       if (res) {
@@ -938,7 +854,10 @@
         if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
         
         const adSuccess = await showIntegratedAd(); 
-        if (!adSuccess) return; 
+        if (!adSuccess) {
+          showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
+          return;
+        }
 
         const res = await fetchAPI('feed', 'POST');
         if (res) {
@@ -1000,7 +919,10 @@
       }
 
       const adSuccess = await showIntegratedAd(); 
-      if (!adSuccess) return;
+      if (!adSuccess) {
+        showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
+        return;
+      }
 
       const res = await fetchAPI('checkin', 'POST');
       if (res) { showToast('✅ Điểm danh thành công! +25 💰'); loadState(); }
@@ -1157,6 +1079,21 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       setInterval(loadState, 60000);
+
+      if (!sessionStorage.getItem('entryAdShown')) {
+        setTimeout(async () => {
+          sessionStorage.setItem('entryAdShown', 'true'); 
+          
+          if (typeof window.show_12437608 !== 'undefined') {
+              try {
+                  await window.show_12437608();
+                  console.log('Đã hiện quảng cáo chào mừng!');
+              } catch (error) {
+                  console.log('Người chơi đã tắt quảng cáo chào mừng.');
+              }
+          }
+        }, 3000);
+      }
     });
   </script>
 </body>
