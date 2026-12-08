@@ -181,7 +181,6 @@
         <span class="trophy-text">Xếp Hạng</span>
       </div>
 
-      <!-- NÚT XEM QC CÓ ĐỒNG HỒ ĐẾM NGƯỢC -->
       <div class="bonus-ad-btn" id="bonus-ad-btn" onclick="handleBonusAd()">
         <span class="bonus-icon">🎬</span>
         <span class="bonus-text" id="bonus-ad-text">Xem QC</span>
@@ -411,7 +410,6 @@
     let lastAdActionTime = 0;
     let adCooldownInterval = null;
 
-    // HÀM CẬP NHẬT ĐỒNG HỒ ĐẾM NGƯỢC TRÊN NÚT XEM QC
     function startAdCooldownUI() {
         const btn = document.getElementById('bonus-ad-btn');
         const btnText = document.getElementById('bonus-ad-text');
@@ -436,7 +434,6 @@
         }, 1000);
     }
 
-    // HÀM GỌI QUẢNG CÁO TÍCH HỢP (TỶ LỆ 70/30)
     async function showIntegratedAd() {
       const now = Date.now();
       if (now - lastAdActionTime < 15000) {
@@ -445,10 +442,9 @@
           return false;
       }
       lastAdActionTime = now;
-      startAdCooldownUI(); // Kích hoạt đếm ngược
+      startAdCooldownUI(); 
 
       return new Promise(async (resolve) => {
-        // 70% Monetag, 30% Adsgram
         const preferMonetag = Math.random() < 0.7; 
         let success = false;
 
@@ -1095,22 +1091,6 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       setInterval(loadState, 60000);
-
-      // TỰ ĐỘNG HIỆN QUẢNG CÁO CHÀO MỪNG SAU 3 GIÂY
-      if (!sessionStorage.getItem('entryAdShown')) {
-        setTimeout(async () => {
-          sessionStorage.setItem('entryAdShown', 'true'); 
-          
-          if (typeof window.show_12437608 !== 'undefined') {
-              try {
-                  await window.show_12437608();
-                  console.log('Đã hiện quảng cáo chào mừng!');
-              } catch (error) {
-                  console.log('Người chơi đã tắt quảng cáo chào mừng.');
-              }
-          }
-        }, 3000);
-      }
     });
   </script>
 </body>
