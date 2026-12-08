@@ -1,6 +1,7 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 30 * 1000; // Cooldown cho nhiệm vụ 3 video
+const AD_COOLDOWN_MS = 30 * 1000;       // Nhiệm vụ 3 video: 30s
+const BONUS_AD_COOLDOWN_MS = 30 * 1000; // Xem tự do: 30s
 
 export default async function handler(req, res) {
   try {
@@ -40,10 +41,11 @@ export default async function handler(req, res) {
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
 
       if (lastAdStr !== vnDate && user.ads_watched_today > 0) {
-        await pool.query('UPDATE users SET ads_watched_today = 0, ad_progress = 0, last_ad_watch_at = 0 WHERE id = $1', [user.id]);
+        await pool.query('UPDATE users SET ads_watched_today = 0, ad_progress = 0, last_ad_watch_at = 0, last_bonus_ad_watch_at = 0 WHERE id = $1', [user.id]);
         user.ads_watched_today = 0;
         user.ad_progress = 0;
         user.last_ad_watch_at = 0;
+        user.last_bonus_ad_watch_at = 0;
       }
 
       const rate = 40 + (user.rice_field_level - 1) * 10;
@@ -54,7 +56,6 @@ export default async function handler(req, res) {
         const maxFeeds = 180 * user.feed_storage_level;
         const newFeeds = Math.min(maxFeeds, user.feeds + gained);
         
-        // SỬA LỖI: Xử lý Race Condition nếu 2 request state được gọi cùng lúc
         const updateRes = await pool.query(
           'UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3 AND last_feed_collect_at = $4', 
           [newFeeds, now, user.id, lastCollect]
@@ -64,7 +65,6 @@ export default async function handler(req, res) {
           user.feeds = newFeeds;
           user.last_feed_collect_at = now;
         } else {
-          // Nếu update thất bại, lấy lại data mới nhất từ DB
           const freshUser = await pool.query('SELECT * FROM users WHERE id = $1', [user.id]);
           if (freshUser.rows[0]) user = freshUser.rows[0];
         }
@@ -177,7 +177,6 @@ export default async function handler(req, res) {
         const tgData = await tgRes.json();
 
         if (tgData.ok && ['member', 'administrator', 'creator'].includes(tgData.result?.status)) {
-          // SỬA LỖI: Thêm điều kiện joined_group = FALSE để chống spam click 2 lần
           const result = await pool.query(
             'UPDATE users SET joined_group = TRUE, coins = coins + 50, eggs = eggs + 10 WHERE id = $1 AND joined_group = FALSE RETURNING id',
             [user.id]
@@ -203,7 +202,6 @@ export default async function handler(req, res) {
       
       if (!data.ok) return res.status(400).json({ error: data.error });
       
-      // Tối ưu query: Cộng thẳng tiền vào object user thay vì gọi lại getUserFromRequest
       user.coins = Number(user.coins) + Number(data.amount);
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(user) });
     }
@@ -218,9 +216,7 @@ export default async function handler(req, res) {
       if (amount < 2500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
 
       const DAILY_LIMIT = 50000;
-      // SỬA LỖI: Tính đúng múi giờ VN (+7h)
       const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-      // SỬA LỖI: Phải tính cả trạng thái 'pending' để chống lách hạn mức
       const todayWithdrawals = await pool.query(
           "SELECT SUM(amount_xu) as total FROM withdraw_requests WHERE tg_id = $1 AND status IN ('pending', 'approved') AND created_at >= $2",
           [user.id, today]
@@ -271,7 +267,7 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO
+    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (3 video → 25 xu)
     if (req.method === 'POST' && action === 'watch_ad') {
       if ((user.ads_watched_today || 0) >= 20) {
         return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!' });
@@ -305,7 +301,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 13. NHIỆM VỤ: NHẬN THƯỞNG QUẢNG CÁO
+    // 13. NHIỆM VỤ: NHẬN THƯỞNG QUẢNG CÁO (sau 3 video)
     if (req.method === 'POST' && action === 'claim_ad_reward') {
       const result = await pool.query(
         'UPDATE users SET coins = coins + 25, ad_progress = 0 WHERE id = $1 AND ad_progress >= 3 RETURNING id',
@@ -317,14 +313,17 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (NHẬN 10 XU HOẶC 5 TRỨNG)
+    // 14. XEM QUẢNG CÁO TỰ DO — COOLDOWN 30S, DÙNG CỘT RIÊNG
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const now = Date.now();
-      const lastWatch = Number(user.last_ad_watch_at) || 0;
-      const COOLDOWN = 10 * 1000; // 10 giây chống spam
+      const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
 
-      if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
-        return res.status(400).json({ error: 'Vui lòng chờ 10 giây để xem tiếp!' });
+      if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_AD_COOLDOWN_MS) {
+        const remain = Math.ceil((BONUS_AD_COOLDOWN_MS - (now - lastBonusWatch)) / 1000);
+        return res.status(400).json({ 
+          error: `Vui lòng chờ ${remain} giây để xem tiếp!`,
+          cooldown_remaining: remain
+        });
       }
 
       const isCoin = Math.random() < 0.5;
@@ -338,7 +337,7 @@ export default async function handler(req, res) {
              total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
              last_ad_date = $1,
-             last_ad_watch_at = $2 
+             last_bonus_ad_watch_at = $2 
            WHERE id = $3`, 
           [vnDate, now, user.id]
         );
@@ -349,7 +348,7 @@ export default async function handler(req, res) {
              total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
              last_ad_date = $1,
-             last_ad_watch_at = $2 
+             last_bonus_ad_watch_at = $2 
            WHERE id = $3`, 
           [vnDate, now, user.id]
         );
