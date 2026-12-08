@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG
+    // 0. BẢNG XẾP HẠNG (ĐÃ THÊM TOP MỜI BẠN)
     if (req.method === 'GET' && action === 'leaderboard') {
       const result = await pool.query(
         `SELECT username, coins,
@@ -29,6 +29,17 @@ export default async function handler(req, res) {
          FROM users 
          WHERE is_banned = FALSE 
          ORDER BY coins DESC LIMIT 10`
+      );
+      return res.status(200).json(result.rows);
+    }
+
+    // MỚI: API LẤY TOP MỜI BẠN BÈ
+    if (req.method === 'GET' && action === 'top_inviters') {
+      const result = await pool.query(
+        `SELECT username, invited_friends
+         FROM users 
+         WHERE is_banned = FALSE AND invited_friends > 0
+         ORDER BY invited_friends DESC LIMIT 10`
       );
       return res.status(200).json(result.rows);
     }
@@ -304,7 +315,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const now = Date.now();
       const lastWatch = Number(user.last_ad_watch_at) || 0;
-      const COOLDOWN = 15 * 1000; // ĐÃ SỬA: 15 giây chống spam API
+      const COOLDOWN = 15 * 1000; // 15 giây chống spam
 
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
         return res.status(400).json({ error: 'Vui lòng chờ 15 giây để xem tiếp!' });
