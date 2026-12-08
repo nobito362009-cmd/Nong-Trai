@@ -25,6 +25,14 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_progress INT DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS total_ads_watched INT DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS invited_friends INT DEFAULT 0;
 
+-- THÊM CỘT THỐNG KÊ XEM QUẢNG CÁO THEO TUẦN
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ads_watched_week INT DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_ad_week VARCHAR(10);
+
+-- TẠO INDEX TĂNG TỐC ĐỘ TRUY VẤN BẢNG XẾP HẠNG
+CREATE INDEX IF NOT EXISTS idx_users_ads_today ON users(ads_watched_today DESC);
+CREATE INDEX IF NOT EXISTS idx_users_ads_week ON users(ads_watched_week DESC);
+
 CREATE TABLE IF NOT EXISTS withdraw_requests (
   id BIGSERIAL PRIMARY KEY,
   tg_id BIGINT NOT NULL,
