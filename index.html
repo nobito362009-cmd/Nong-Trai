@@ -471,7 +471,13 @@
           if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
           if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
 
-          const displayName = user.username ? `@${user.username}` : `Người chơi ẩn danh`;
+          // HIỂN THỊ TÊN TELEGRAM NẾU KHÔNG CÓ USERNAME
+          let displayName = 'Người chơi ẩn danh';
+          if (user.username) {
+            displayName = `@${user.username}`;
+          } else if (user.first_name) {
+            displayName = user.first_name;
+          }
           
           return `
             <div class="lb-item ${itemClass}">
