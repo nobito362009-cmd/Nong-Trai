@@ -131,7 +131,7 @@
     .leaderboard-header { text-align: center; font-size: 20px; font-weight: 900; color: #451a03; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
     .leaderboard-close { color: #ef4444; cursor: pointer; font-size: 24px; padding: 0 10px; }
     
-    /* TABS BXH MỚI */
+    /* TABS BXH */
     .lb-tabs { display: flex; gap: 10px; margin-bottom: 15px; width: 100%; }
     .lb-tab { flex: 1; padding: 8px; border: 2px solid #d97706; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 900; color: #78350f; cursor: pointer; text-align: center; transition: all 0.2s; }
     .lb-tab.active { background: #f59e0b; color: #fff; box-shadow: 0 2px 0 #78350f; }
@@ -176,7 +176,6 @@
         <span class="leaderboard-close" onclick="closeLeaderboard()">✖</span>
       </div>
       
-      <!-- TABS CHUYỂN ĐỔI BXH -->
       <div class="lb-tabs">
         <div class="lb-tab active" id="tab-coin" onclick="switchLbTab('coin')">💰 Đại Gia</div>
         <div class="lb-tab" id="tab-invite" onclick="switchLbTab('invite')">🤝 Mời Bạn</div>
@@ -494,7 +493,10 @@
       });
     }
 
+    // --- LOGIC BẢNG XẾP HẠNG ĐÃ ĐƯỢC TỐI ƯU CACHE ---
     let currentLbTab = 'coin';
+    let lbCache = { coin: null, invite: null };
+    let lbLastFetch = { coin: 0, invite: 0 };
 
     function switchLbTab(type) {
       currentLbTab = type;
@@ -511,12 +513,26 @@
 
     async function showLeaderboard() {
       document.getElementById('leaderboard-modal').style.display = 'flex';
-      fetchLeaderboardData();
+      // Nếu đã có cache thì hiện luôn, nếu chưa thì mới tải
+      if (lbCache[currentLbTab] && Date.now() - lbLastFetch[currentLbTab] < 60000) {
+          renderLeaderboard(lbCache[currentLbTab]);
+      } else {
+          fetchLeaderboardData();
+      }
     }
 
     async function fetchLeaderboardData() {
       const listContainer = document.getElementById('leaderboard-list');
-      listContainer.innerHTML = '<div style="text-align:center; font-weight:bold; padding: 20px;">Đang tải...</div>';
+      const now = Date.now();
+
+      // 1. Kiểm tra Cache (Nếu vừa tải xong dưới 60 giây thì dùng luôn, không gọi API)
+      if (lbCache[currentLbTab] && now - lbLastFetch[currentLbTab] < 60000) {
+          renderLeaderboard(lbCache[currentLbTab]);
+          return;
+      }
+
+      // 2. Nếu chưa có cache hoặc quá 60s, hiện chữ Đang tải và gọi API
+      listContainer.innerHTML = '<div style="text-align:center; font-weight:bold; padding: 20px; color:#d97706;">Đang tải...</div>';
 
       const action = currentLbTab === 'coin' ? 'leaderboard' : 'top_inviters';
 
@@ -526,44 +542,55 @@
         });
         const data = await res.json();
         
-        if (!data || data.length === 0) {
-          listContainer.innerHTML = '<div style="text-align:center; padding: 20px;">Chưa có dữ liệu.</div>';
-          return;
-        }
+        // Lưu vào Cache
+        lbCache[currentLbTab] = data;
+        lbLastFetch[currentLbTab] = now;
 
-        listContainer.innerHTML = data.map((user, index) => {
-          let rankIcon = index + 1;
-          let itemClass = '';
-          if (index === 0) { rankIcon = '🥇'; itemClass = 'top1'; }
-          if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
-          if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
-
-          const displayName = user.username ? `@${user.username}` : `Người chơi ẩn danh`;
-          
-          let statHtml = '';
-          if (currentLbTab === 'coin') {
-             statHtml = `<div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>
-                         <div style="color:#6b7280; font-size:10px;">📺 Hôm nay: ${user.ads_today || 0} video</div>`;
-          } else {
-             statHtml = `<div style="color:#3b82f6; font-weight: 900;">🤝 ${user.invited_friends} bạn bè</div>`;
-          }
-
-          return `
-            <div class="lb-item ${itemClass}">
-              <div class="lb-rank">${rankIcon}</div>
-              <div class="lb-name">${displayName}</div>
-              <div class="lb-stats">${statHtml}</div>
-            </div>
-          `;
-        }).join('');
+        renderLeaderboard(data);
       } catch (e) {
         listContainer.innerHTML = '<div style="text-align:center; color:red; padding: 20px;">Lỗi tải dữ liệu!</div>';
       }
     }
 
+    function renderLeaderboard(data) {
+      const listContainer = document.getElementById('leaderboard-list');
+      
+      if (!data || data.length === 0) {
+        listContainer.innerHTML = '<div style="text-align:center; padding: 20px; color:#6b7280; font-weight:bold;">Chưa có dữ liệu.</div>';
+        return;
+      }
+
+      listContainer.innerHTML = data.map((user, index) => {
+        let rankIcon = index + 1;
+        let itemClass = '';
+        if (index === 0) { rankIcon = '🥇'; itemClass = 'top1'; }
+        if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
+        if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
+
+        const displayName = user.username ? `@${user.username}` : `Người chơi ẩn danh`;
+        
+        let statHtml = '';
+        if (currentLbTab === 'coin') {
+           statHtml = `<div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>
+                       <div style="color:#6b7280; font-size:10px;">📺 Hôm nay: ${user.ads_today || 0} video</div>`;
+        } else {
+           statHtml = `<div style="color:#3b82f6; font-weight: 900;">🤝 ${user.invited_friends} bạn bè</div>`;
+        }
+
+        return `
+          <div class="lb-item ${itemClass}">
+            <div class="lb-rank">${rankIcon}</div>
+            <div class="lb-name">${displayName}</div>
+            <div class="lb-stats">${statHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function closeLeaderboard() {
       document.getElementById('leaderboard-modal').style.display = 'none';
     }
+    // ------------------------------------------------
 
     function toggleBankInput() {
       const method = document.getElementById('bank-method').value;
