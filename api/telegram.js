@@ -49,7 +49,37 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
-        // 1. LỆNH QUÉT VÀ KHÓA TỰ ĐỘNG (Chỉ khóa những người vượt 500 QC/ngày)
+        // LỆNH BAN TÀI KHOẢN
+        if (text.startsWith('/ban ')) {
+          const targetId = text.split(' ')[1];
+          if (targetId) {
+            try {
+              await pool.query(`UPDATE users SET is_banned = TRUE WHERE id = $1`, [targetId]);
+              await callTg('sendMessage', { chat_id: chatId, text: `🔒 Đã KHÓA tài khoản: ${targetId}` });
+            } catch (err) {
+              await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
+            }
+          } else {
+            await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Vui lòng nhập ID cần khóa. VD: /ban 123456789` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // LỆNH UNBAN TÀI KHOẢN
+        if (text.startsWith('/unban ')) {
+          const targetId = text.split(' ')[1];
+          if (targetId) {
+            try {
+              await pool.query(`UPDATE users SET is_banned = FALSE WHERE id = $1`, [targetId]);
+              await callTg('sendMessage', { chat_id: chatId, text: `🔓 Đã MỞ KHÓA tài khoản: ${targetId}` });
+            } catch (err) {
+              await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
+            }
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // 1. LỆNH QUÉT VÀ KHÓA TỰ ĐỘNG
         if (text.startsWith('/quétqc') || text.startsWith('/quetqc')) {
           const parts = text.split(' ');
           const totalValidMonetag = parseInt(parts[1]);
@@ -75,9 +105,7 @@ export default async function handler(req, res) {
 
             users.forEach(u => {
               totalGameAds += u.ads_watched_today;
-              
-              // THUẬT TOÁN MỚI: Chỉ khóa nếu người chơi xem > 500 QC trong 1 ngày
-              // (Vì đã set giới hạn code là 500, ai vượt 500 chắc chắn là dùng Tool hack)
+              // THUẬT TOÁN: Chỉ khóa nếu xem > 500 QC/ngày (vượt giới hạn)
               const isSuspicious = (u.ads_watched_today > 500);
                                    
               if (isSuspicious) {
@@ -104,7 +132,7 @@ export default async function handler(req, res) {
               msg += `└ Xem hôm nay: <b>${u.ads_watched_today}</b> QC\n\n`;
             }
 
-            msg += `<i>*Tài khoản đã bị khóa tự động vì xem vượt mức 500 QC/ngày. Bạn có thể dùng lệnh /unban [ID] để mở nếu khóa nhầm.</i>`;
+            msg += `<i>*Đã khóa tự động. Dùng /unban [ID] để mở.</i>`;
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
 
           } catch (error) {
@@ -149,7 +177,7 @@ export default async function handler(req, res) {
             msg += `\n📊 <b>TỔNG HỢP ĐỐI SOÁT:</b>\n`;
             msg += `- Tổng Top 10: <b>${sumTop10.toLocaleString('vi-VN')}</b> QC\n`;
             msg += `- <b>Tổng TẤT CẢ người chơi: ${totalAllUsers.toLocaleString('vi-VN')} QC</b>\n\n`;
-            msg += `<i>(Hãy đối soát con số "Tổng TẤT CẢ" này với Monetag để quyết định có khóa hay không)</i>`;
+            msg += `<i>(Đối soát với Monetag để quyết định khóa)</i>`;
             
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
           } catch (error) {
@@ -284,19 +312,6 @@ export default async function handler(req, res) {
             }
           } catch (err) {
              await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
-          }
-          return res.status(200).json({ ok: true });
-        }
-
-        if (text.startsWith('/unban ')) {
-          const targetId = text.split(' ')[1];
-          if (targetId) {
-            try {
-              await pool.query(`UPDATE users SET is_banned = FALSE WHERE id = $1`, [targetId]);
-              await callTg('sendMessage', { chat_id: chatId, text: `🔓 Đã MỞ KHÓA tài khoản: ${targetId}` });
-            } catch (err) {
-              await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
-            }
           }
           return res.status(200).json({ ok: true });
         }
