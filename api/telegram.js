@@ -153,18 +153,25 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /topads (Tổng cả đời)
+        // LỆNH /topads (CẬP NHẬT: Reset 0h hàng ngày)
         if (text.startsWith('/topads')) {
           try {
-            const topRes = await pool.query('SELECT username, id, total_ads_watched FROM users WHERE total_ads_watched > 0 ORDER BY total_ads_watched DESC LIMIT 10');
+            // Lấy những người xem quảng cáo HÔM NAY (last_ad_date phải là ngày hôm nay)
+            const topRes = await pool.query(
+              `SELECT username, id, first_name, ads_watched_today 
+               FROM users 
+               WHERE ads_watched_today > 0 
+                 AND last_ad_date = (NOW() + INTERVAL '7 hours')::date 
+               ORDER BY ads_watched_today DESC LIMIT 10`
+            );
             
             if (topRes.rows.length === 0) {
-              await callTg('sendMessage', { chat_id: chatId, text: 'Chưa có ai xem quảng cáo cả!' });
+              await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem quảng cáo!' });
             } else {
-              let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT (CẢ ĐỜI)</b>\n\n`;
+              let msg = `🏆 <b>TOP 10 XEM QUẢNG CÁO HÔM NAY</b>\n<i>(Tự động reset vào 0h hàng ngày)</i>\n\n`;
               topRes.rows.forEach((row, index) => {
-                const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
-                msg += `${index + 1}. ${name}: <b>${row.total_ads_watched}</b> lần\n`;
+                const name = getDisplayName(row);
+                msg += `${index + 1}. ${name} (ID: <code>${row.id}</code>): <b>${row.ads_watched_today}</b> lần\n`;
               });
               await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
             }
