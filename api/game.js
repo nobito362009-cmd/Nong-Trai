@@ -1,8 +1,6 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 30 * 1000;
-const BONUS_AD_COOLDOWN_MS = 30 * 1000;
-const MAX_BONUS_ADS_PER_DAY = 500;
+const AD_COOLDOWN_MS = 30 * 1000; // Cooldown cho nhiệm vụ 3 video
 
 // Hàm lấy ngày Thứ 2 của tuần hiện tại (định dạng YYYY-MM-DD)
 function getStartOfWeek() {
@@ -86,19 +84,9 @@ export default async function handler(req, res) {
       if (gained > 0) {
         const maxFeeds = 180 * user.feed_storage_level;
         const newFeeds = Math.min(maxFeeds, user.feeds + gained);
-        
-        const updateRes = await pool.query(
-          'UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3 AND last_feed_collect_at = $4', 
-          [newFeeds, now, user.id, lastCollect]
-        );
-        
-        if (updateRes.rowCount > 0) {
-          user.feeds = newFeeds;
-          user.last_feed_collect_at = now;
-        } else {
-          const freshUser = await pool.query('SELECT * FROM users WHERE id = $1', [user.id]);
-          if (freshUser.rows[0]) user = freshUser.rows[0];
-        }
+        await pool.query('UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3 AND last_feed_collect_at = $4', [newFeeds, now, user.id, lastCollect]);
+        user.feeds = newFeeds;
+        user.last_feed_collect_at = now;
       }
       return res.status(200).json(buildState(user));
     }
@@ -200,6 +188,10 @@ export default async function handler(req, res) {
 
     // 8. THAM GIA NHÓM
     if (req.method === 'POST' && action === 'join_group') {
+      if (user.joined_group) {
+        return res.status(400).json({ error: 'Bạn đã nhận thưởng tham gia nhóm rồi!' });
+      }
+
       const BOT_TOKEN = process.env.BOT_TOKEN;
       const GROUP_USERNAME = '@nongtraivitchat'; 
       
@@ -208,14 +200,11 @@ export default async function handler(req, res) {
         const tgData = await tgRes.json();
 
         if (tgData.ok && ['member', 'administrator', 'creator'].includes(tgData.result?.status)) {
-          const result = await pool.query(
-            'UPDATE users SET joined_group = TRUE, coins = coins + 50, eggs = eggs + 10 WHERE id = $1 AND joined_group = FALSE RETURNING id',
+          await pool.query(
+            'UPDATE users SET joined_group = TRUE, coins = coins + 50, eggs = eggs + 10 WHERE id = $1',
             [user.id]
           );
-          if (result.rowCount === 0) {
-            return res.status(400).json({ error: 'Bạn đã nhận thưởng tham gia nhóm rồi!' });
-          }
-          return res.status(200).json({ message: 'Tham gia thành công! +50 Xu và +10 Trứng', state: buildState(await getUserFromRequest(req)) });
+          return res.status(200).json({ message: 'Tham gia thành công! +50 Xu và +10 Trứng' });
         } else {
           return res.status(400).json({ error: 'Bạn chưa tham gia nhóm hoặc đã out nhóm!' });
         }
@@ -232,9 +221,7 @@ export default async function handler(req, res) {
       const data = result.rows[0].res;
       
       if (!data.ok) return res.status(400).json({ error: data.error });
-      
-      user.coins = Number(user.coins) + Number(data.amount);
-      return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(user) });
+      return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
     // 10. RÚT TIỀN
@@ -244,12 +231,12 @@ export default async function handler(req, res) {
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
       if (!/^[a-zA-Z0-9\s()À-ỹ]+$/.test(name)) return res.status(400).json({ error: 'Tên chủ tài khoản không hợp lệ' });
       if (!/^[0-9]+$/.test(account)) return res.status(400).json({ error: 'Số tài khoản chỉ được chứa số' });
-      if (amount < 7500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 7.500 (Tương đương 6.000 VNĐ)' });
+      if (amount < 2500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
 
       const DAILY_LIMIT = 50000;
-      const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const today = new Date().toISOString().slice(0, 10);
       const todayWithdrawals = await pool.query(
-          "SELECT SUM(amount_xu) as total FROM withdraw_requests WHERE tg_id = $1 AND status IN ('pending', 'approved') AND created_at >= $2",
+          "SELECT SUM(amount_xu) as total FROM withdraw_requests WHERE tg_id = $1 AND status = 'approved' AND created_at >= $2",
           [user.id, today]
       );
       const totalToday = Number(todayWithdrawals.rows[0].total || 0);
@@ -298,7 +285,7 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (3 video)
+    // 12. NHIỆM VỤ: XEM QUẢNG CÁO
     if (req.method === 'POST' && action === 'watch_ad') {
       if ((user.ads_watched_today || 0) >= 20) {
         return res.status(400).json({ error: 'Đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!' });
@@ -335,7 +322,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 13. NHẬN THƯỞNG QUẢNG CÁO (sau 3 video)
+    // 13. NHIỆM VỤ: NHẬN THƯỞNG QUẢNG CÁO
     if (req.method === 'POST' && action === 'claim_ad_reward') {
       const result = await pool.query(
         'UPDATE users SET coins = coins + 25, ad_progress = 0 WHERE id = $1 AND ad_progress >= 3 RETURNING id',
@@ -347,60 +334,46 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (Giới hạn 500 lần/ngày, Random 1-10 Xu hoặc 1-5 Trứng)
+    // 14. XEM QUẢNG CÁO TỰ DO (NHẬN 10 XU HOẶC 5 TRỨNG)
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
-      if ((user.ads_watched_today || 0) >= MAX_BONUS_ADS_PER_DAY) {
-        return res.status(400).json({ error: `Bạn đã đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt xem quảng cáo tự do hôm nay!` });
-      }
-
       const now = Date.now();
-      const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
+      const lastWatch = Number(user.last_ad_watch_at) || 0;
+      const COOLDOWN = 10 * 1000; // 10 giây chống spam
 
-      if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_AD_COOLDOWN_MS) {
-        const remain = Math.ceil((BONUS_AD_COOLDOWN_MS - (now - lastBonusWatch)) / 1000);
-        return res.status(400).json({ 
-          error: `Vui lòng chờ ${remain} giây để xem tiếp!`,
-          cooldown_remaining: remain
-        });
+      if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
+        return res.status(400).json({ error: 'Vui lòng chờ 10 giây để xem tiếp!' });
       }
 
       const isCoin = Math.random() < 0.5;
-      let rewardAmount = 0;
-      let rewardMsg = '';
+      const rewardMsg = isCoin ? '+10 Xu' : '+5 Trứng';
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       const startOfWeek = getStartOfWeek();
       
       if (isCoin) {
-        rewardAmount = Math.floor(Math.random() * 10) + 1;
-        rewardMsg = `+${rewardAmount} Xu`;
-        
         await pool.query(
           `UPDATE users SET 
-             coins = coins + $1, 
+             coins = coins + 10, 
              total_ads_watched = total_ads_watched + 1, 
-             ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+             ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
              weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
              last_week_reset = $4,
-             last_ad_date = $2,
-             last_bonus_ad_watch_at = $3 
-           WHERE id = $5`, 
-          [rewardAmount, vnDate, now, startOfWeek, user.id]
+             last_ad_date = $1,
+             last_ad_watch_at = $2 
+           WHERE id = $3`, 
+          [vnDate, now, user.id, startOfWeek]
         );
       } else {
-        rewardAmount = Math.floor(Math.random() * 5) + 1;
-        rewardMsg = `+${rewardAmount} Trứng`;
-        
         await pool.query(
           `UPDATE users SET 
-             eggs = eggs + $1, 
+             eggs = eggs + 5, 
              total_ads_watched = total_ads_watched + 1, 
-             ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+             ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
              weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
              last_week_reset = $4,
-             last_ad_date = $2,
-             last_bonus_ad_watch_at = $3 
-           WHERE id = $5`, 
-          [rewardAmount, vnDate, now, startOfWeek, user.id]
+             last_ad_date = $1,
+             last_ad_watch_at = $2 
+           WHERE id = $3`, 
+          [vnDate, now, user.id, startOfWeek]
         );
       }
 
