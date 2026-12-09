@@ -2,7 +2,15 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000;
 const BONUS_AD_COOLDOWN_MS = 30 * 1000;
-const MAX_BONUS_ADS_PER_DAY = 500; // ĐÃ SỬA: Giới hạn 500 lần xem tự do/ngày
+const MAX_BONUS_ADS_PER_DAY = 500;
+
+// Hàm lấy ngày Thứ 2 của tuần hiện tại (định dạng YYYY-MM-DD)
+function getStartOfWeek() {
+  const now = new Date(Date.now() + 7 * 3600 * 1000); // Múi giờ VN
+  const day = now.getUTCDay() || 7; // 1 là Thứ 2, 7 là Chủ Nhật
+  now.setUTCDate(now.getUTCDate() - day + 1); // Lùi về Thứ 2
+  return now.toISOString().slice(0, 10);
+}
 
 export default async function handler(req, res) {
   try {
@@ -20,7 +28,7 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG (Hỗ trợ 3 mục: coins, invites, ads - Tính theo ngày)
+    // 0. BẢNG XẾP HẠNG
     if (req.method === 'GET' && action === 'leaderboard') {
       const type = url.searchParams.get('type') || 'coins';
       let orderBy = 'coins DESC';
@@ -29,10 +37,12 @@ export default async function handler(req, res) {
         orderBy = 'invited_friends DESC';
       } else if (type === 'ads') {
         orderBy = `CASE WHEN last_ad_date = (NOW() + INTERVAL '7 hours')::date THEN ads_watched_today ELSE 0 END DESC`;
+      } else if (type === 'weekly') {
+        orderBy = 'weekly_ads DESC'; // Xếp hạng theo tuần
       }
 
       const result = await pool.query(
-        `SELECT username, first_name, id, coins, invited_friends, total_ads_watched,
+        `SELECT username, first_name, id, coins, invited_friends, total_ads_watched, weekly_ads,
                 CASE 
                     WHEN last_ad_date = (NOW() + INTERVAL '7 hours')::date THEN ads_watched_today
                     ELSE 0
@@ -48,14 +58,25 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'state') {
       const now = Date.now();
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const startOfWeek = getStartOfWeek();
+      
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
+      let lastWeekResetStr = user.last_week_reset ? new Date(user.last_week_reset).toISOString().slice(0, 10) : '';
 
+      // Reset ngày
       if (lastAdStr !== vnDate && user.ads_watched_today > 0) {
         await pool.query('UPDATE users SET ads_watched_today = 0, ad_progress = 0, last_ad_watch_at = 0, last_bonus_ad_watch_at = 0 WHERE id = $1', [user.id]);
         user.ads_watched_today = 0;
         user.ad_progress = 0;
         user.last_ad_watch_at = 0;
         user.last_bonus_ad_watch_at = 0;
+      }
+
+      // Reset tuần (Nếu tuần hiện tại khác tuần lưu trong DB)
+      if (lastWeekResetStr !== startOfWeek) {
+        await pool.query('UPDATE users SET weekly_ads = 0, last_week_reset = $1 WHERE id = $2', [startOfWeek, user.id]);
+        user.weekly_ads = 0;
+        user.last_week_reset = startOfWeek;
       }
 
       const rate = 40 + (user.rice_field_level - 1) * 10;
@@ -296,16 +317,19 @@ export default async function handler(req, res) {
       }
 
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const startOfWeek = getStartOfWeek();
       
       await pool.query(
         `UPDATE users SET 
            ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
            ad_progress = CASE WHEN last_ad_date = $2 THEN ad_progress + 1 ELSE 1 END,
            total_ads_watched = total_ads_watched + 1,
+           weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
+           last_week_reset = $4,
            last_ad_date = $2,
            last_ad_watch_at = $3
          WHERE id = $1`,
-        [user.id, vnDate, now]
+        [user.id, vnDate, now, startOfWeek]
       );
       
       return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
@@ -344,6 +368,7 @@ export default async function handler(req, res) {
       let rewardAmount = 0;
       let rewardMsg = '';
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const startOfWeek = getStartOfWeek();
       
       if (isCoin) {
         rewardAmount = Math.floor(Math.random() * 10) + 1;
@@ -354,10 +379,12 @@ export default async function handler(req, res) {
              coins = coins + $1, 
              total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+             weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
+             last_week_reset = $4,
              last_ad_date = $2,
              last_bonus_ad_watch_at = $3 
-           WHERE id = $4`, 
-          [rewardAmount, vnDate, now, user.id]
+           WHERE id = $5`, 
+          [rewardAmount, vnDate, now, startOfWeek, user.id]
         );
       } else {
         rewardAmount = Math.floor(Math.random() * 5) + 1;
@@ -368,10 +395,12 @@ export default async function handler(req, res) {
              eggs = eggs + $1, 
              total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+             weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
+             last_week_reset = $4,
              last_ad_date = $2,
              last_bonus_ad_watch_at = $3 
-           WHERE id = $4`, 
-          [rewardAmount, vnDate, now, user.id]
+           WHERE id = $5`, 
+          [rewardAmount, vnDate, now, startOfWeek, user.id]
         );
       }
 
