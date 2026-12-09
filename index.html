@@ -1196,9 +1196,15 @@
       loadState();
       setInterval(loadState, 60000);
 
-      if (!sessionStorage.getItem('entryAdShown')) {
+      // Lấy ngày hôm nay theo múi giờ VN (định dạng YYYY-MM-DD)
+      const todayStr = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      const lastEntryAdDate = localStorage.getItem('lastEntryAdDate');
+
+      // Nếu hôm nay CHƯA xem quảng cáo chào mừng thì mới hiện
+      if (lastEntryAdDate !== todayStr) {
         setTimeout(async () => {
-          sessionStorage.setItem('entryAdShown', 'true'); 
+          // Lưu lại ngày hôm nay vào bộ nhớ máy người chơi
+          localStorage.setItem('lastEntryAdDate', todayStr); 
           
           if (typeof window.show_12437608 !== 'undefined') {
               try {
@@ -1208,7 +1214,7 @@
                   console.log('Người chơi đã tắt quảng cáo chào mừng.');
               }
           }
-        }, 5000);
+        }, 5000); // Đợi 5 giây sau khi vào game mới hiện
       }
     });
   </script>
