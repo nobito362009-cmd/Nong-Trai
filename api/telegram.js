@@ -49,13 +49,13 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
-        // 1. LỆNH QUÉT VÀ KHÓA TỰ ĐỘNG
+        // 1. LỆNH QUÉT VÀ KHÓA TỰ ĐỘNG (Chỉ khóa những người vượt 500 QC/ngày)
         if (text.startsWith('/quétqc') || text.startsWith('/quetqc')) {
           const parts = text.split(' ');
           const totalValidMonetag = parseInt(parts[1]);
           
           if (isNaN(totalValidMonetag)) {
-            await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Vui lòng nhập tổng số QC hợp lệ trên Monetag hôm nay.\nVD: /quétqc 1500` });
+            await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Vui lòng nhập tổng số QC hợp lệ trên Monetag hôm nay.\nVD: /quétqc 1810` });
             return res.status(200).json({ ok: true });
           }
 
@@ -75,8 +75,10 @@ export default async function handler(req, res) {
 
             users.forEach(u => {
               totalGameAds += u.ads_watched_today;
-              const isSuspicious = (u.ads_watched_today > totalValidMonetag * 0.2) || 
-                                   (totalGameAds > totalValidMonetag && u.ads_watched_today > 50);
+              
+              // THUẬT TOÁN MỚI: Chỉ khóa nếu người chơi xem > 500 QC trong 1 ngày
+              // (Vì đã set giới hạn code là 500, ai vượt 500 chắc chắn là dùng Tool hack)
+              const isSuspicious = (u.ads_watched_today > 500);
                                    
               if (isSuspicious) {
                 flaggedUsers.push(u);
@@ -86,7 +88,7 @@ export default async function handler(req, res) {
             if (flaggedUsers.length === 0) {
               await callTg('sendMessage', { 
                 chat_id: chatId, 
-                text: `✅ <b>KẾT QUẢ QUÉT</b>\n\nTổng QC Game: <b>${totalGameAds}</b>\nQC Monetag: <b>${totalValidMonetag}</b>\n\nKhông phát hiện tài khoản nào bất thường!`,
+                text: `✅ <b>KẾT QUẢ QUÉT</b>\n\nTổng QC Game: <b>${totalGameAds}</b>\nQC Monetag: <b>${totalValidMonetag}</b>\n\nKhông phát hiện tài khoản nào vượt mức 500 QC/ngày!`,
                 parse_mode: 'HTML'
               });
               return res.status(200).json({ ok: true });
@@ -102,7 +104,7 @@ export default async function handler(req, res) {
               msg += `└ Xem hôm nay: <b>${u.ads_watched_today}</b> QC\n\n`;
             }
 
-            msg += `<i>*Tài khoản đã bị khóa tự động. Bạn có thể dùng lệnh /unban [ID] để mở nếu khóa nhầm.</i>`;
+            msg += `<i>*Tài khoản đã bị khóa tự động vì xem vượt mức 500 QC/ngày. Bạn có thể dùng lệnh /unban [ID] để mở nếu khóa nhầm.</i>`;
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
 
           } catch (error) {
@@ -111,12 +113,11 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // 2. LỆNH XEM TOP NGHI VẤN (Đã tính tổng TẤT CẢ người chơi)
+        // 2. LỆNH XEM TOP NGHI VẤN
         if (text.startsWith('/topcheat')) {
           try {
             const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
             
-            // Lấy top 10
             const resTop = await pool.query(
               `SELECT id, username, first_name, ads_watched_today 
                FROM users 
@@ -125,7 +126,6 @@ export default async function handler(req, res) {
               [today]
             );
 
-            // Lấy tổng QC của TOÀN BỘ người chơi trong ngày
             const resTotal = await pool.query(
               `SELECT SUM(ads_watched_today) as total FROM users WHERE last_ad_date = $1`,
               [today]
@@ -196,7 +196,7 @@ export default async function handler(req, res) {
                         `- Tổng lượt xem: <b>${user.total_ads_watched || 0}</b>\n` +
                         `- Xem hôm nay: <b>${user.ads_watched_today || 0}</b>\n` +
                         `- Ngày xem gần nhất: ${lastAdDateStr}\n\n` +
-                        `<i>(Hãy đối soát số "Xem hôm nay" với Dashboard Monetag để biết người chơi có dùng Tool hay không)</i>`;
+                        `<i>(Hãy đối soát số "Xem hôm nay" với Dashboard Monetag)</i>`;
 
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
           } catch (error) {
