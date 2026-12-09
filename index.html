@@ -357,8 +357,9 @@
           <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Tên chủ tài khoản:</div>
           <input type="text" id="bank-name" class="gift-input" placeholder="VD: NGUYEN VAN A" style="width: 100%; margin-bottom: 10px; text-transform: uppercase;">
 
-          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Số Xu muốn rút (Tối thiểu 2.500):</div>
-          <input type="number" id="bank-amount" class="gift-input" placeholder="VD: 5000" style="width: 100%; margin-bottom: 15px;">
+          <!-- ĐÃ SỬA TEXT HIỂN THỊ MIN RÚT -->
+          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Số Xu muốn rút (Tối thiểu 7.500 Xu = 6.000 VNĐ):</div>
+          <input type="number" id="bank-amount" class="gift-input" placeholder="VD: 7500" style="width: 100%; margin-bottom: 15px;">
 
           <div class="action-btn sell-btn" onclick="requestWithdraw()">Gửi Yêu Cầu Rút</div>
           
@@ -1018,7 +1019,9 @@
       const amount = parseInt(document.getElementById('bank-amount').value);
 
       if (!account || !name || !amount) return showAlert('Vui lòng nhập đầy đủ thông tin!');
-      if (amount < 2500) return showAlert('Số Xu rút tối thiểu là 2.500!');
+      
+      // ĐÃ SỬA: MIN RÚT LÀ 7500 XU
+      if (amount < 7500) return showAlert('Số Xu rút tối thiểu là 7.500 (Tương đương 6.000 VNĐ)!');
       if (amount > userData.xu) return showAlert('Số dư của bạn không đủ!');
 
       const res = await fetchAPI('withdraw', 'POST', { method, account, name, amount });
