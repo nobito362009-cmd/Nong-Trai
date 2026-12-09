@@ -60,7 +60,6 @@ export default async function handler(req, res) {
           }
 
           try {
-            // Lấy danh sách user xem QC hôm nay, sắp xếp từ cao xuống thấp
             const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
             const resUsers = await pool.query(
               `SELECT id, username, first_name, ads_watched_today 
@@ -76,10 +75,6 @@ export default async function handler(req, res) {
 
             users.forEach(u => {
               totalGameAds += u.ads_watched_today;
-              
-              // THUẬT TOÁN PHÁT HIỆN GIAN LẬN:
-              // 1. Nếu 1 người xem > 20% tổng số QC hợp lệ của Monetag (quá bất thường)
-              // 2. Hoặc nếu tổng QC trong game > QC Monetag mà 1 người chiếm > 50 lượt xem (nghi vấn)
               const isSuspicious = (u.ads_watched_today > totalValidMonetag * 0.2) || 
                                    (totalGameAds > totalValidMonetag && u.ads_watched_today > 50);
                                    
@@ -97,7 +92,6 @@ export default async function handler(req, res) {
               return res.status(200).json({ ok: true });
             }
 
-            // Tự động KHÓA những tài khoản bất thường
             let msg = `🚨 <b>PHÁT HIỆN GIAN LẬN - ĐÃ TỰ ĐỘNG KHÓA!</b>\n\n`;
             msg += `Tổng QC Game: <b>${totalGameAds}</b> | Monetag: <b>${totalValidMonetag}</b>\n\n`;
             
@@ -117,10 +111,12 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // 2. LỆNH XEM TOP NGHI VẤN (Không khóa)
+        // 2. LỆNH XEM TOP NGHI VẤN (Đã tính tổng TẤT CẢ người chơi)
         if (text.startsWith('/topcheat')) {
           try {
             const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+            
+            // Lấy top 10
             const resTop = await pool.query(
               `SELECT id, username, first_name, ads_watched_today 
                FROM users 
@@ -129,18 +125,32 @@ export default async function handler(req, res) {
               [today]
             );
 
+            // Lấy tổng QC của TOÀN BỘ người chơi trong ngày
+            const resTotal = await pool.query(
+              `SELECT SUM(ads_watched_today) as total FROM users WHERE last_ad_date = $1`,
+              [today]
+            );
+            const totalAllUsers = parseInt(resTotal.rows[0].total || 0);
+
             if (resTop.rows.length === 0) {
               await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem QC.' });
               return res.status(200).json({ ok: true });
             }
 
             let msg = `🕵️‍♂️ <b>TOP 10 NGHI VẤN XEM QC NHIỀU NHẤT HÔM NAY</b>\n\n`;
+            let sumTop10 = 0;
+
             resTop.rows.forEach((row, index) => {
+              sumTop10 += row.ads_watched_today;
               const name = row.username ? `@${row.username}` : (row.first_name || 'Không tên');
               msg += `${index + 1}. <b>${name}</b> (ID: <code>${row.id}</code>): <b>${row.ads_watched_today}</b> QC\n`;
             });
             
-            msg += `\n<i>(Hãy đối soát với Monetag để quyết định có khóa hay không)</i>`;
+            msg += `\n📊 <b>TỔNG HỢP ĐỐI SOÁT:</b>\n`;
+            msg += `- Tổng Top 10: <b>${sumTop10.toLocaleString('vi-VN')}</b> QC\n`;
+            msg += `- <b>Tổng TẤT CẢ người chơi: ${totalAllUsers.toLocaleString('vi-VN')} QC</b>\n\n`;
+            msg += `<i>(Hãy đối soát con số "Tổng TẤT CẢ" này với Monetag để quyết định có khóa hay không)</i>`;
+            
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
           } catch (error) {
             await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
