@@ -206,14 +206,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(user) });
     }
 
-    // 10. RÚT TIỀN
+    // 10. RÚT TIỀN (SỬA MIN THÀNH 7500 XU)
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
       if (!/^[a-zA-Z0-9\s()À-ỹ]+$/.test(name)) return res.status(400).json({ error: 'Tên chủ tài khoản không hợp lệ' });
       if (!/^[0-9]+$/.test(account)) return res.status(400).json({ error: 'Số tài khoản chỉ được chứa số' });
-      if (amount < 2500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 2.500' });
+      
+      // ĐÃ SỬA: 7500 Xu tương đương 6.000 VNĐ
+      if (amount < 7500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 7.500 (Tương đương 6.000 VNĐ)' });
 
       const DAILY_LIMIT = 50000;
       const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
