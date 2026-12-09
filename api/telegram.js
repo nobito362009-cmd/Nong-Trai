@@ -24,6 +24,28 @@ export default async function handler(req, res) {
     });
   }
 
+  // Hàm gửi tin nhắn dài (tự động cắt nhỏ nếu quá 4000 ký tự)
+  async function sendLongMessage(chatId, text) {
+    const MAX_LEN = 4000;
+    if (text.length <= MAX_LEN) {
+      await callTg('sendMessage', { chat_id: chatId, text: text, parse_mode: 'HTML' });
+      return;
+    }
+    let currentText = '';
+    const lines = text.split('\n');
+    for (const line of lines) {
+      if ((currentText + line).length > MAX_LEN) {
+        await callTg('sendMessage', { chat_id: chatId, text: currentText, parse_mode: 'HTML' });
+        currentText = line + '\n';
+      } else {
+        currentText += line + '\n';
+      }
+    }
+    if (currentText.trim()) {
+      await callTg('sendMessage', { chat_id: chatId, text: currentText, parse_mode: 'HTML' });
+    }
+  }
+
   try {
     function maskName(name) {
       if (!name) return '***';
@@ -69,8 +91,8 @@ export default async function handler(req, res) {
           }
 
           let msg = `🏆 <b>THỐNG KÊ TOÀN BỘ XEM QC (TUẦN NÀY)</b>\n\n`;
-          msg += `Tổng toàn Server: <b>${totalAllUsers.toLocaleString('vi-VN')}</b> QC\n`;
-          msg += `Tổng số người đã xem: <b>${resAll.rows.length}</b> người\n\n`;
+          msg += `📺 Tổng toàn Server: <b>${totalAllUsers.toLocaleString('vi-VN')}</b> QC\n`;
+          msg += `👥 Tổng số người đã xem: <b>${resAll.rows.length}</b> người\n\n`;
 
           resAll.rows.forEach((row, index) => {
             const name = getDisplayName(row);
@@ -79,7 +101,7 @@ export default async function handler(req, res) {
           
           msg += `\n<i>(Tự động reset vào 0h Thứ 2 hàng tuần)</i>`;
           
-          await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+          await sendLongMessage(chatId, msg);
         } catch (error) {
           await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi database: ${error.message}` });
         }
@@ -91,25 +113,37 @@ export default async function handler(req, res) {
       // =======================================================
       if (senderId === ADMIN_ID) {
         
-        // LỆNH /topcheat
+        // LỆNH /topcheat (CẬP NHẬT: Hiển thị TẤT CẢ + Tổng QC)
         if (text.startsWith('/topcheat')) {
           try {
             const topRes = await pool.query(
               `SELECT username, id, first_name, ads_watched_today 
                FROM users 
                WHERE ads_watched_today > 0 
-               ORDER BY ads_watched_today DESC LIMIT 20`
+                 AND last_ad_date = (NOW() + INTERVAL '7 hours')::date 
+               ORDER BY ads_watched_today DESC`
             );
             
+            const totalRes = await pool.query(
+              `SELECT SUM(ads_watched_today) as total_qc FROM users 
+               WHERE last_ad_date = (NOW() + INTERVAL '7 hours')::date`
+            );
+            const totalQC = parseInt(totalRes.rows[0].total_qc || 0);
+
             if (topRes.rows.length === 0) {
               await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem quảng cáo.' });
             } else {
-              let msg = `🕵️‍♂️ <b>TOP XEM QC HÔM NAY (CHECK CHEAT)</b>\n\n`;
+              let msg = `🕵️‍♂️ <b>TOP XEM QC HÔM NAY (CHECK CHEAT)</b>\n`;
+              msg += `<i>(Tự động reset vào 0h hàng ngày)</i>\n\n`;
+              msg += `📺 Tổng toàn Server: <b>${totalQC.toLocaleString('vi-VN')}</b> lượt QC\n`;
+              msg += `👥 Tổng số người xem: <b>${topRes.rows.length}</b> người\n\n`;
+
               topRes.rows.forEach((row, index) => {
                 const name = getDisplayName(row);
                 msg += `${index + 1}. ${name} (ID: <code>${row.id}</code>): <b>${row.ads_watched_today}</b> lượt\n`;
               });
-              await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+              
+              await sendLongMessage(chatId, msg);
             }
           } catch (error) {
             await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
@@ -145,7 +179,7 @@ export default async function handler(req, res) {
                 const name = getDisplayName(r);
                 msg += `- ${name} (ID: <code>${r.id}</code>): <b>${r.ads_watched_today}</b> lượt\n`;
               });
-              await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+              await sendLongMessage(chatId, msg);
             }
           } catch (error) {
             await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
@@ -153,27 +187,37 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /topads (CẬP NHẬT: Reset 0h hàng ngày)
+        // LỆNH /topads (Hiển thị TẤT CẢ người xem hôm nay + Tổng QC)
         if (text.startsWith('/topads')) {
           try {
-            // Lấy những người xem quảng cáo HÔM NAY (last_ad_date phải là ngày hôm nay)
             const topRes = await pool.query(
               `SELECT username, id, first_name, ads_watched_today 
                FROM users 
                WHERE ads_watched_today > 0 
                  AND last_ad_date = (NOW() + INTERVAL '7 hours')::date 
-               ORDER BY ads_watched_today DESC LIMIT 10`
+               ORDER BY ads_watched_today DESC`
             );
             
+            const totalRes = await pool.query(
+              `SELECT SUM(ads_watched_today) as total_qc FROM users 
+               WHERE last_ad_date = (NOW() + INTERVAL '7 hours')::date`
+            );
+            const totalQC = parseInt(totalRes.rows[0].total_qc || 0);
+
             if (topRes.rows.length === 0) {
               await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem quảng cáo!' });
             } else {
-              let msg = `🏆 <b>TOP 10 XEM QUẢNG CÁO HÔM NAY</b>\n<i>(Tự động reset vào 0h hàng ngày)</i>\n\n`;
+              let msg = `🏆 <b>THỐNG KÊ XEM QC HÔM NAY</b>\n`;
+              msg += `<i>(Tự động reset vào 0h hàng ngày)</i>\n\n`;
+              msg += `📺 Tổng toàn Server: <b>${totalQC.toLocaleString('vi-VN')}</b> lượt QC\n`;
+              msg += `👥 Tổng số người xem: <b>${topRes.rows.length}</b> người\n\n`;
+
               topRes.rows.forEach((row, index) => {
                 const name = getDisplayName(row);
                 msg += `${index + 1}. ${name} (ID: <code>${row.id}</code>): <b>${row.ads_watched_today}</b> lần\n`;
               });
-              await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+              
+              await sendLongMessage(chatId, msg);
             }
           } catch (error) {
             await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
