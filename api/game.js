@@ -19,17 +19,22 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG (Lấy thêm first_name)
+    // 0. BẢNG XẾP HẠNG (Hỗ trợ 3 mục: coins, invites, ads)
     if (req.method === 'GET' && action === 'leaderboard') {
+      const type = url.searchParams.get('type') || 'coins';
+      let orderBy = 'coins DESC';
+      if (type === 'invites') orderBy = 'invited_friends DESC';
+      if (type === 'ads') orderBy = 'total_ads_watched DESC';
+
       const result = await pool.query(
-        `SELECT username, first_name, coins,
+        `SELECT username, first_name, id, coins, invited_friends, total_ads_watched,
                 CASE 
                     WHEN last_ad_date = (NOW() + INTERVAL '7 hours')::date THEN ads_watched_today
                     ELSE 0
                 END as ads_today
          FROM users 
          WHERE is_banned = FALSE 
-         ORDER BY coins DESC LIMIT 10`
+         ORDER BY ${orderBy} LIMIT 10`
       );
       return res.status(200).json(result.rows);
     }
@@ -206,15 +211,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(user) });
     }
 
-    // 10. RÚT TIỀN (SỬA MIN THÀNH 7500 XU)
+    // 10. RÚT TIỀN
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Vui lòng nhập đủ thông tin' });
       if (!/^[a-zA-Z0-9\s()À-ỹ]+$/.test(name)) return res.status(400).json({ error: 'Tên chủ tài khoản không hợp lệ' });
       if (!/^[0-9]+$/.test(account)) return res.status(400).json({ error: 'Số tài khoản chỉ được chứa số' });
-      
-      // ĐÃ SỬA: 7500 Xu tương đương 6.000 VNĐ
       if (amount < 7500) return res.status(400).json({ error: 'Số Xu rút tối thiểu là 7.500 (Tương đương 6.000 VNĐ)' });
 
       const DAILY_LIMIT = 50000;
