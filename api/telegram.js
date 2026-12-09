@@ -49,7 +49,105 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
-        // LỆNH KIỂM TRA QUẢNG CÁO CỦA NGƯỜI CHƠI
+        // 1. LỆNH QUÉT VÀ KHÓA TỰ ĐỘNG
+        if (text.startsWith('/quétqc') || text.startsWith('/quetqc')) {
+          const parts = text.split(' ');
+          const totalValidMonetag = parseInt(parts[1]);
+          
+          if (isNaN(totalValidMonetag)) {
+            await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Vui lòng nhập tổng số QC hợp lệ trên Monetag hôm nay.\nVD: /quétqc 1500` });
+            return res.status(200).json({ ok: true });
+          }
+
+          try {
+            // Lấy danh sách user xem QC hôm nay, sắp xếp từ cao xuống thấp
+            const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+            const resUsers = await pool.query(
+              `SELECT id, username, first_name, ads_watched_today 
+               FROM users 
+               WHERE last_ad_date = $1 AND ads_watched_today > 0 
+               ORDER BY ads_watched_today DESC`,
+              [today]
+            );
+
+            const users = resUsers.rows;
+            let flaggedUsers = [];
+            let totalGameAds = 0;
+
+            users.forEach(u => {
+              totalGameAds += u.ads_watched_today;
+              
+              // THUẬT TOÁN PHÁT HIỆN GIAN LẬN:
+              // 1. Nếu 1 người xem > 20% tổng số QC hợp lệ của Monetag (quá bất thường)
+              // 2. Hoặc nếu tổng QC trong game > QC Monetag mà 1 người chiếm > 50 lượt xem (nghi vấn)
+              const isSuspicious = (u.ads_watched_today > totalValidMonetag * 0.2) || 
+                                   (totalGameAds > totalValidMonetag && u.ads_watched_today > 50);
+                                   
+              if (isSuspicious) {
+                flaggedUsers.push(u);
+              }
+            });
+
+            if (flaggedUsers.length === 0) {
+              await callTg('sendMessage', { 
+                chat_id: chatId, 
+                text: `✅ <b>KẾT QUẢ QUÉT</b>\n\nTổng QC Game: <b>${totalGameAds}</b>\nQC Monetag: <b>${totalValidMonetag}</b>\n\nKhông phát hiện tài khoản nào bất thường!`,
+                parse_mode: 'HTML'
+              });
+              return res.status(200).json({ ok: true });
+            }
+
+            // Tự động KHÓA những tài khoản bất thường
+            let msg = `🚨 <b>PHÁT HIỆN GIAN LẬN - ĐÃ TỰ ĐỘNG KHÓA!</b>\n\n`;
+            msg += `Tổng QC Game: <b>${totalGameAds}</b> | Monetag: <b>${totalValidMonetag}</b>\n\n`;
+            
+            for (let u of flaggedUsers) {
+              await pool.query('UPDATE users SET is_banned = TRUE WHERE id = $1', [u.id]);
+              const name = u.username ? `@${u.username}` : (u.first_name || 'Không tên');
+              msg += `🔒 <b>${name}</b> (ID: <code>${u.id}</code>)\n`;
+              msg += `└ Xem hôm nay: <b>${u.ads_watched_today}</b> QC\n\n`;
+            }
+
+            msg += `<i>*Tài khoản đã bị khóa tự động. Bạn có thể dùng lệnh /unban [ID] để mở nếu khóa nhầm.</i>`;
+            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+
+          } catch (error) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // 2. LỆNH XEM TOP NGHI VẤN (Không khóa)
+        if (text.startsWith('/topcheat')) {
+          try {
+            const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+            const resTop = await pool.query(
+              `SELECT id, username, first_name, ads_watched_today 
+               FROM users 
+               WHERE last_ad_date = $1 AND ads_watched_today > 0 
+               ORDER BY ads_watched_today DESC LIMIT 10`,
+              [today]
+            );
+
+            if (resTop.rows.length === 0) {
+              await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem QC.' });
+              return res.status(200).json({ ok: true });
+            }
+
+            let msg = `🕵️‍♂️ <b>TOP 10 NGHI VẤN XEM QC NHIỀU NHẤT HÔM NAY</b>\n\n`;
+            resTop.rows.forEach((row, index) => {
+              const name = row.username ? `@${row.username}` : (row.first_name || 'Không tên');
+              msg += `${index + 1}. <b>${name}</b> (ID: <code>${row.id}</code>): <b>${row.ads_watched_today}</b> QC\n`;
+            });
+            
+            msg += `\n<i>(Hãy đối soát với Monetag để quyết định có khóa hay không)</i>`;
+            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+          } catch (error) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
         if (text.startsWith('/checkqc')) {
           const parts = text.split(' ');
           const targetId = parts[1];
@@ -73,8 +171,6 @@ export default async function handler(req, res) {
             }
 
             const nameStr = user.username ? `@${user.username}` : (user.first_name || 'Không tên');
-            
-            // Format ngày tháng
             let lastAdDateStr = 'Chưa từng xem';
             if (user.last_ad_date) {
               lastAdDateStr = new Date(user.last_ad_date).toLocaleDateString('vi-VN');
@@ -309,6 +405,6 @@ export default async function handler(req, res) {
     if (BOT_TOKEN && chatId) {
         await callTg('sendMessage', { chat_id: chatId, text: `🚨 <b>LỖI HỆ THỐNG BOT:</b>\n<code>${error.message}</code>`, parse_mode: 'HTML' }).catch(()=>{});
     }
-    return res.status(200).json({ error: error.message });
+    return res.status(200).json({ ok: true });
   }
 }
