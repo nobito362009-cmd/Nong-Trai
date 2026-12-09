@@ -2,7 +2,7 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000;
 const BONUS_AD_COOLDOWN_MS = 30 * 1000;
-const MAX_BONUS_ADS_PER_DAY = 1000; // Giới hạn 1000 lần xem tự do/ngày
+const MAX_BONUS_ADS_PER_DAY = 500; // ĐÃ SỬA: Giới hạn 500 lần xem tự do/ngày
 
 export default async function handler(req, res) {
   try {
@@ -323,7 +323,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (Giới hạn 1000 lần/ngày, Random 1-10 Xu hoặc 1-5 Trứng)
+    // 14. XEM QUẢNG CÁO TỰ DO (Giới hạn 500 lần/ngày, Random 1-10 Xu hoặc 1-5 Trứng)
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       if ((user.ads_watched_today || 0) >= MAX_BONUS_ADS_PER_DAY) {
         return res.status(400).json({ error: `Bạn đã đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt xem quảng cáo tự do hôm nay!` });
