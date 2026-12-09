@@ -2,6 +2,7 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000;
 const BONUS_AD_COOLDOWN_MS = 30 * 1000;
+const MAX_BONUS_ADS_PER_DAY = 1000; // Giới hạn 1000 lần xem tự do/ngày
 
 export default async function handler(req, res) {
   try {
@@ -19,12 +20,16 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) {}
     }
 
-    // 0. BẢNG XẾP HẠNG (Hỗ trợ 3 mục: coins, invites, ads)
+    // 0. BẢNG XẾP HẠNG (Hỗ trợ 3 mục: coins, invites, ads - Tính theo ngày)
     if (req.method === 'GET' && action === 'leaderboard') {
       const type = url.searchParams.get('type') || 'coins';
       let orderBy = 'coins DESC';
-      if (type === 'invites') orderBy = 'invited_friends DESC';
-      if (type === 'ads') orderBy = 'total_ads_watched DESC';
+      
+      if (type === 'invites') {
+        orderBy = 'invited_friends DESC';
+      } else if (type === 'ads') {
+        orderBy = `CASE WHEN last_ad_date = (NOW() + INTERVAL '7 hours')::date THEN ads_watched_today ELSE 0 END DESC`;
+      }
 
       const result = await pool.query(
         `SELECT username, first_name, id, coins, invited_friends, total_ads_watched,
@@ -318,8 +323,12 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO
+    // 14. XEM QUẢNG CÁO TỰ DO (Giới hạn 1000 lần/ngày, Random 1-10 Xu hoặc 1-5 Trứng)
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
+      if ((user.ads_watched_today || 0) >= MAX_BONUS_ADS_PER_DAY) {
+        return res.status(400).json({ error: `Bạn đã đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt xem quảng cáo tự do hôm nay!` });
+      }
+
       const now = Date.now();
       const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
 
@@ -332,30 +341,37 @@ export default async function handler(req, res) {
       }
 
       const isCoin = Math.random() < 0.5;
-      const rewardMsg = isCoin ? '+10 Xu' : '+5 Trứng';
+      let rewardAmount = 0;
+      let rewardMsg = '';
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       
       if (isCoin) {
+        rewardAmount = Math.floor(Math.random() * 10) + 1;
+        rewardMsg = `+${rewardAmount} Xu`;
+        
         await pool.query(
           `UPDATE users SET 
-             coins = coins + 10, 
+             coins = coins + $1, 
              total_ads_watched = total_ads_watched + 1, 
-             ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
-             last_ad_date = $1,
-             last_bonus_ad_watch_at = $2 
-           WHERE id = $3`, 
-          [vnDate, now, user.id]
+             ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+             last_ad_date = $2,
+             last_bonus_ad_watch_at = $3 
+           WHERE id = $4`, 
+          [rewardAmount, vnDate, now, user.id]
         );
       } else {
+        rewardAmount = Math.floor(Math.random() * 5) + 1;
+        rewardMsg = `+${rewardAmount} Trứng`;
+        
         await pool.query(
           `UPDATE users SET 
-             eggs = eggs + 5, 
+             eggs = eggs + $1, 
              total_ads_watched = total_ads_watched + 1, 
-             ads_watched_today = CASE WHEN last_ad_date = $1 THEN ads_watched_today + 1 ELSE 1 END,
-             last_ad_date = $1,
-             last_bonus_ad_watch_at = $2 
-           WHERE id = $3`, 
-          [vnDate, now, user.id]
+             ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+             last_ad_date = $2,
+             last_bonus_ad_watch_at = $3 
+           WHERE id = $4`, 
+          [rewardAmount, vnDate, now, user.id]
         );
       }
 
