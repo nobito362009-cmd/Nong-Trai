@@ -49,6 +49,56 @@ export default async function handler(req, res) {
 
       if (senderId === ADMIN_ID) {
         
+        // LỆNH KIỂM TRA QUẢNG CÁO CỦA NGƯỜI CHƠI
+        if (text.startsWith('/checkqc')) {
+          const parts = text.split(' ');
+          const targetId = parts[1];
+          
+          if (!targetId || isNaN(parseInt(targetId))) {
+            await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Vui lòng nhập ID Telegram của người chơi.\nVD: /checkqc 123456789` });
+            return res.status(200).json({ ok: true });
+          }
+
+          try {
+            const userRes = await pool.query(
+              `SELECT username, first_name, coins, eggs, total_ads_watched, ads_watched_today, last_ad_date, is_banned, joined_group 
+               FROM users WHERE id = $1`, 
+              [targetId]
+            );
+            
+            const user = userRes.rows[0];
+            if (!user) {
+              await callTg('sendMessage', { chat_id: chatId, text: `❌ Không tìm thấy người chơi có ID: <code>${targetId}</code>`, parse_mode: 'HTML' });
+              return res.status(200).json({ ok: true });
+            }
+
+            const nameStr = user.username ? `@${user.username}` : (user.first_name || 'Không tên');
+            
+            // Format ngày tháng
+            let lastAdDateStr = 'Chưa từng xem';
+            if (user.last_ad_date) {
+              lastAdDateStr = new Date(user.last_ad_date).toLocaleDateString('vi-VN');
+            }
+
+            const msg = `🕵️‍♂️ <b>THÔNG TIN NGƯỜI CHƠI</b>\n\n` +
+                        `🆔 ID: <code>${targetId}</code>\n` +
+                        `👤 Tên: <b>${nameStr}</b>\n` +
+                        `💰 Xu: <b>${Number(user.coins).toLocaleString('vi-VN')}</b> | 🥚 Trứng: <b>${user.eggs}</b>\n` +
+                        `🚫 Bị khóa: <b>${user.is_banned ? 'CÓ 🔴' : 'KHÔNG 🟢'}</b>\n` +
+                        `👥 Tham gia nhóm: <b>${user.joined_group ? 'Rồi' : 'Chưa'}</b>\n\n` +
+                        `📺 <b>THỐNG KÊ QUẢNG CÁO</b>\n` +
+                        `- Tổng lượt xem: <b>${user.total_ads_watched || 0}</b>\n` +
+                        `- Xem hôm nay: <b>${user.ads_watched_today || 0}</b>\n` +
+                        `- Ngày xem gần nhất: ${lastAdDateStr}\n\n` +
+                        `<i>(Hãy đối soát số "Xem hôm nay" với Dashboard Monetag để biết người chơi có dùng Tool hay không)</i>`;
+
+            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+          } catch (error) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
         if (text.startsWith('/topads')) {
           try {
             const topRes = await pool.query('SELECT username, id, total_ads_watched FROM users WHERE total_ads_watched > 0 ORDER BY total_ads_watched DESC LIMIT 10');
@@ -56,7 +106,7 @@ export default async function handler(req, res) {
             if (topRes.rows.length === 0) {
               await callTg('sendMessage', { chat_id: chatId, text: 'Chưa có ai xem quảng cáo cả!' });
             } else {
-              let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT</b>\n\n`;
+              let msg = `🏆 <b>TOP 10 NGƯỜI XEM QUẢNG CÁO NHIỀU NHẤT (CẢ ĐỜI)</b>\n\n`;
               topRes.rows.forEach((row, index) => {
                 const name = row.username ? `@${row.username}` : `ID: ${row.id}`;
                 msg += `${index + 1}. ${name}: <b>${row.total_ads_watched}</b> lần\n`;
