@@ -113,7 +113,7 @@ export default async function handler(req, res) {
       // =======================================================
       if (senderId === ADMIN_ID) {
         
-        // LỆNH /topcheat (CẬP NHẬT: Hiển thị TẤT CẢ + Tổng QC)
+        // LỆNH /topcheat (Hiển thị TẤT CẢ + Tổng QC)
         if (text.startsWith('/topcheat')) {
           try {
             const topRes = await pool.query(
@@ -151,7 +151,40 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /quetqc [Tổng_Monetag]
+        // LỆNH /checkqc [ID] (MỚI: Xem thông tin của 1 người chơi cụ thể)
+        if (text.startsWith('/checkqc')) {
+          const parts = text.split(' ');
+          const targetId = parts[1];
+
+          if (!targetId) {
+            await callTg('sendMessage', { chat_id: chatId, text: '⚠️ Vui lòng nhập ID người chơi cần check. VD: <code>/checkqc 8271929809</code>', parse_mode: 'HTML' });
+            return res.status(200).json({ ok: true });
+          }
+
+          try {
+            const res = await pool.query('SELECT id, username, first_name, ads_watched_today, total_ads_watched, coins, is_banned FROM users WHERE id = $1', [targetId]);
+            
+            if (res.rows.length === 0) {
+              await callTg('sendMessage', { chat_id: chatId, text: `❌ Không tìm thấy người chơi có ID: <code>${targetId}</code>`, parse_mode: 'HTML' });
+            } else {
+              const u = res.rows[0];
+              let msg = `🕵️‍♂️ <b>THÔNG TIN NGƯỜI CHƠI</b>\n\n`;
+              msg += `👤 Tên: <b>${u.first_name || 'N/A'}</b> (@${u.username || 'N/A'})\n`;
+              msg += `🆔 ID: <code>${u.id}</code>\n`;
+              msg += `📺 Xem hôm nay: <b>${u.ads_watched_today || 0}</b> lượt\n`;
+              msg += `📺 Xem tổng cả đời: <b>${u.total_ads_watched || 0}</b> lượt\n`;
+              msg += `💰 Số Xu hiện tại: <b>${Number(u.coins).toLocaleString('vi-VN')}</b>\n`;
+              msg += `🔒 Trạng thái: <b>${u.is_banned ? 'ĐANG BỊ KHÓA 🔴' : 'Bình thường 🟢'}</b>\n`;
+              
+              await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+            }
+          } catch (error) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // LỆNH /quetqc [Tổng_Monetag] (Tự động khóa acc > 20%)
         if (text.startsWith('/quetqc') || text.startsWith('/quétqc')) {
           const parts = text.split(' ');
           const totalMonetag = parseInt(parts[1]) || 0;
