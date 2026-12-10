@@ -560,12 +560,17 @@
 
     function getEggRate(ducks) { return 25 + (ducks - 1) * 12.5; }
 
+    // HÀM ĐẾM NGƯỢC THỜI GIAN NGẪU NHIÊN (30-60S)
     function updateBonusTimer() {
       const timerEl = document.getElementById('bonus-timer'), btnEl = document.getElementById('bonus-ad-btn');
       if (!timerEl || !btnEl) return;
-      const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0, BONUS_COOLDOWN = 30 * 1000;
-      if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_COOLDOWN) {
-        timerEl.innerText = `Chờ ${Math.ceil((BONUS_COOLDOWN - (now - lastBonusWatch)) / 1000)}s`;
+      
+      const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
+      let cooldownMs = 30 * 1000;
+      if (lastBonusWatch > 0) cooldownMs = (30 + (lastBonusWatch % 31)) * 1000;
+
+      if (lastBonusWatch > 0 && (now - lastBonusWatch) < cooldownMs) {
+        timerEl.innerText = `Chờ ${Math.ceil((cooldownMs - (now - lastBonusWatch)) / 1000)}s`;
         btnEl.style.filter = 'grayscale(100%)'; btnEl.style.opacity = '0.8';
       } else {
         timerEl.innerText = `Sẵn sàng`; btnEl.style.filter = 'none'; btnEl.style.opacity = '1';
@@ -684,10 +689,16 @@
     }
     setInterval(updateMainButton, 1000);
 
-    // ĐÃ TÍCH HỢP VÉ VÀO HÀM NHẬN QUÀ
+    // ĐÃ CẬP NHẬT: TÍNH TOÁN COOLDOWN NGẪU NHIÊN (30-60S)
     async function handleBonusAd() {
-      const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0, BONUS_COOLDOWN = 30 * 1000;
-      if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_COOLDOWN) return showToast(`Vui lòng chờ ${Math.ceil((BONUS_COOLDOWN - (now - lastBonusWatch)) / 1000)} giây để xem tiếp!`);
+      const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
+      
+      let cooldownMs = 30 * 1000;
+      if (lastBonusWatch > 0) cooldownMs = (30 + (lastBonusWatch % 31)) * 1000;
+
+      if (lastBonusWatch > 0 && (now - lastBonusWatch) < cooldownMs) {
+        return showToast(`Vui lòng chờ ${Math.ceil((cooldownMs - (now - lastBonusWatch)) / 1000)} giây để xem tiếp!`);
+      }
 
       const ticketRes = await fetchAPI('get_ad_ticket');
       if (!ticketRes || !ticketRes.ticket) return showToast('Lỗi xác thực máy chủ!');
@@ -699,7 +710,6 @@
       if (res) { showFloatingText(res.message, document.querySelector('.bonus-ad-btn')); showToast(`🎉 Bạn nhận được ${res.message}!`); loadState(); }
     }
 
-    // ĐÃ TÍCH HỢP VÉ VÀO HÀM NHIỆM VỤ XEM QC
     async function handleAdMission() {
       const totalWatched = userData.ads_watched_today || 0, progress = userData.ad_progress || 0;
       if (totalWatched >= 20) return showToast('Bạn đã đạt giới hạn hôm nay (20 lần)!');
