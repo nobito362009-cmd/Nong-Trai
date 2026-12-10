@@ -1,8 +1,15 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 30 * 1000;
-const BONUS_AD_COOLDOWN_MS = 30 * 1000;
-const MAX_BONUS_ADS_PER_DAY = 50; // ĐÃ GIẢM TỪ 500 XUỐNG 50
+const AD_COOLDOWN_MS = 30 * 1000; 
+const MAX_BONUS_ADS_PER_DAY = 50; 
+
+// Hàm tính thời gian chờ ngẫu nhiên từ 30s đến 60s dựa vào mốc thời gian
+function getBonusCooldown(lastWatchTime) {
+  if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
+  // Lấy số dư của timestamp chia cho 31 để ra số từ 0-30, cộng với 30 => từ 30-60s
+  const randomSecs = 30 + (Number(lastWatchTime) % 31);
+  return randomSecs * 1000;
+}
 
 function getStartOfWeek() {
   const now = new Date(Date.now() + 7 * 3600 * 1000); 
@@ -256,7 +263,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (CHECK VÉ)
+    // 14. XEM QUẢNG CÁO TỰ DO (CHECK VÉ + NGẪU NHIÊN 30-60S)
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
@@ -266,8 +273,17 @@ export default async function handler(req, res) {
       await pool.query(`UPDATE ad_tickets SET is_used = TRUE WHERE id = $1`, [ticketCheck.rows[0].id]);
 
       if ((user.ads_watched_today || 0) >= MAX_BONUS_ADS_PER_DAY) return res.status(400).json({ error: `Đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt/ngày!` });
+      
       const now = Date.now();
-      if (Number(user.last_bonus_ad_watch_at) > 0 && (now - Number(user.last_bonus_ad_watch_at)) < BONUS_AD_COOLDOWN_MS) return res.status(400).json({ error: 'Chờ chút để xem tiếp!' });
+      const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
+      
+      // TÍNH TOÁN COOLDOWN NGẪU NHIÊN TỪ 30-60 GIÂY
+      if (lastBonusWatch > 0) {
+        const requiredCooldown = getBonusCooldown(lastBonusWatch);
+        if ((now - lastBonusWatch) < requiredCooldown) {
+          return res.status(400).json({ error: 'Chưa hết thời gian chờ!' });
+        }
+      }
 
       const isCoin = Math.random() < 0.5;
       const rewardAmount = isCoin ? (Math.floor(Math.random() * 10) + 1) : (Math.floor(Math.random() * 5) + 1);
