@@ -113,7 +113,6 @@
     .trophy-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
     .trophy-text { font-size: 9px; font-weight: 900; color: #451a03; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 
-    /* 🔥 NÚT XEM QUẢNG CÁO CÓ ĐẾM NGƯỢC 🔥 */
     .bonus-ad-btn {
       position: absolute; top: 100px; right: 10px;
       background: linear-gradient(135deg, #ff8a00, #e52e71);
@@ -138,17 +137,10 @@
     }
     .bonus-text { font-size: 10px; font-weight: 900; color: #fff; text-transform: uppercase; line-height: 1.2; text-shadow: 1px 1px 3px rgba(0,0,0,0.6); letter-spacing: 0.5px; }
     
-    /* Đồng hồ đếm ngược */
     .bonus-timer {
-      font-size: 10px;
-      font-weight: 900;
-      color: #fcd34d;
-      background: rgba(0,0,0,0.5);
-      padding: 3px 8px;
-      border-radius: 10px;
-      margin-top: 5px;
-      width: 100%;
-      text-align: center;
+      font-size: 10px; font-weight: 900; color: #fcd34d;
+      background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 10px;
+      margin-top: 5px; width: 100%; text-align: center;
       box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
     }
 
@@ -156,11 +148,9 @@
     .leaderboard-content { background: #fef3c7; width: 90%; max-width: 350px; border-radius: 20px; border: 4px solid #78350f; padding: 15px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
     .leaderboard-header { text-align: center; font-size: 20px; font-weight: 900; color: #451a03; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
     .leaderboard-close { color: #ef4444; cursor: pointer; font-size: 24px; padding: 0 10px; }
-    
     .lb-tabs { display: flex; gap: 5px; margin-bottom: 12px; background: #fff; padding: 5px; border-radius: 10px; border: 2px solid #d97706; }
     .lb-tab { flex: 1; text-align: center; font-size: 11px; font-weight: 900; color: #6b7280; padding: 8px 0; border-radius: 6px; cursor: pointer; transition: 0.2s; }
     .lb-tab.active { background: #fef3c7; color: #d97706; box-shadow: 0 2px 0 #d97706; transform: translateY(-1px); }
-
     .leaderboard-list { overflow-y: auto; flex-grow: 1; }
     .lb-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 2px solid #d97706; box-shadow: 0 2px 0 #451a03; }
     .lb-item.top1 { background: #fef08a; border-color: #ca8a04; }
@@ -200,26 +190,22 @@
         🏆 BẢNG XẾP HẠNG
         <span class="leaderboard-close" onclick="closeLeaderboard()">✖</span>
       </div>
-      
       <div class="lb-tabs">
         <div class="lb-tab active" onclick="switchLbTab('coins', this)">💰 Đại Gia</div>
         <div class="lb-tab" onclick="switchLbTab('invites', this)">👥 Mời Bạn</div>
         <div class="lb-tab" onclick="switchLbTab('ads', this)">📺 Xem QC</div>
       </div>
-
       <div class="leaderboard-list" id="leaderboard-list"></div>
     </div>
   </div>
 
   <div class="views-container">
     <div class="view active" id="view-farm">
-      
       <div class="trophy-btn" onclick="showLeaderboard('coins')">
         <span class="trophy-icon">🏆</span>
         <span class="trophy-text">Xếp Hạng</span>
       </div>
 
-      <!-- NÚT XEM QUẢNG CÁO CÓ ĐẾM NGƯỢC -->
       <div class="bonus-ad-btn" id="bonus-ad-btn" onclick="handleBonusAd()">
         <span class="bonus-icon">🎁</span>
         <span class="bonus-text">Nhận Quà</span>
@@ -230,7 +216,6 @@
         <span id="duck-count-text">🦆 Vịt: 1</span> | <span id="egg-rate-text">Tốc độ: 25 /h</span>
       </div>
       <div class="main-action-btn state-hungry" id="main-action-btn" onclick="handleMainAction()">🌾 CHO ĂN</div>
-
     </div>
 
     <div class="view" id="view-shop">
@@ -391,9 +376,7 @@
           
           <div style="margin-top: 20px; text-align: left; width: 100%;">
             <div style="font-size: 14px; font-weight: 900; color: #451a03; margin-bottom: 8px; text-align: center;">Lịch sử rút tiền</div>
-            <div id="withdraw-history" style="background: #fff; border-radius: 10px; padding: 10px; border: 2px solid #d97706; font-size: 12px; min-height: 50px;">
-              Đang tải...
-            </div>
+            <div id="withdraw-history" style="background: #fff; border-radius: 10px; padding: 10px; border: 2px solid #d97706; font-size: 12px; min-height: 50px;">Đang tải...</div>
           </div>
         </div>
       </div>
@@ -436,49 +419,33 @@
     }
 
     let userData = {
-      xu: 0, eggs: 0, feeds: 0, ducks: 1,
-      eat_start_time: 0,
+      xu: 0, eggs: 0, feeds: 0, ducks: 1, eat_start_time: 0,
       egg_storage_level: 1, feed_storage_level: 1, rice_field_level: 1,
       last_feed_collect_at: Date.now(), last_checkin: null,
-      ads_watched_today: 0,
-      ad_progress: 0,
-      last_ad_watch_at: 0,
-      last_bonus_ad_watch_at: 0,
-      joined_group: false,
-      invited_friends: 0
+      ads_watched_today: 0, ad_progress: 0, last_ad_watch_at: 0, last_bonus_ad_watch_at: 0,
+      joined_group: false, invited_friends: 0
     };
 
     let isActionProcessing = false;
 
     async function showIntegratedAd() {
       let success = false;
-
       const playAdsgram = async () => {
         if (typeof window.Adsgram === 'undefined') return false;
         try {
           const AdController = window.Adsgram.init({ blockId: "63554" });
           const result = await AdController.show();
           return !result?.error && result !== false;
-        } catch (e) { 
-          console.log('Adsgram failed:', e);
-          return false; 
-        }
+        } catch (e) { return false; }
       };
-
       const playMonetag = async () => {
         if (typeof window.show_12437608 === 'undefined') return false;
         try {
           const result = await window.show_12437608();
           return result !== false && result !== null;
-        } catch (e) { 
-          console.log('Monetag failed:', e);
-          return false; 
-        }
+        } catch (e) { return false; }
       };
-
-      // TỶ LỆ 80% MONETAG - 20% ADSGRAM
       const useMonetagFirst = Math.random() < 0.8;
-
       if (useMonetagFirst) {
         success = await playMonetag();
         if (!success) success = await playAdsgram();
@@ -486,7 +453,6 @@
         success = await playAdsgram();
         if (!success) success = await playMonetag();
       }
-
       return success;
     }
 
@@ -506,188 +472,103 @@
       listContainer.innerHTML = '<div style="text-align:center; font-weight:bold;">Đang tải...</div>';
 
       try {
-        const res = await fetch(`/api/game?action=leaderboard&type=${type}`, {
-          headers: { 'X-Telegram-Init-Data': tg?.initData || '' }
-        });
+        const res = await fetch(`/api/game?action=leaderboard&type=${type}`, { headers: { 'X-Telegram-Init-Data': tg?.initData || '' } });
         const data = await res.json();
-        
-        if (!data || data.length === 0) {
-          listContainer.innerHTML = '<div style="text-align:center;">Chưa có dữ liệu.</div>';
-          return;
-        }
+        if (!data || data.length === 0) { listContainer.innerHTML = '<div style="text-align:center;">Chưa có dữ liệu.</div>'; return; }
 
         listContainer.innerHTML = data.map((user, index) => {
-          let rankIcon = index + 1;
-          let itemClass = '';
+          let rankIcon = index + 1, itemClass = '';
           if (index === 0) { rankIcon = '🥇'; itemClass = 'top1'; }
           if (index === 1) { rankIcon = '🥈'; itemClass = 'top2'; }
           if (index === 2) { rankIcon = '🥉'; itemClass = 'top3'; }
 
           let displayName = '';
-          if (user.username) {
-            displayName = `@${user.username}`;
-          } else if (user.first_name && user.first_name !== 'Người chơi') {
-            displayName = user.first_name;
-          } else {
-            const idStr = String(user.id);
-            displayName = `Người chơi #${idStr.slice(0, 3)}***${idStr.slice(-2)}`;
-          }
+          if (user.username) displayName = `@${user.username}`;
+          else if (user.first_name && user.first_name !== 'Người chơi') displayName = user.first_name;
+          else displayName = `Người chơi #${String(user.id).slice(0,3)}***${String(user.id).slice(-2)}`;
 
           let statHtml = '';
-          if (type === 'coins') {
-            statHtml = `<div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>`;
-          } else if (type === 'invites') {
-            statHtml = `<div style="color:#10b981;">👥 ${user.invited_friends || 0} người</div>`;
-          } else if (type === 'ads') {
-            statHtml = `<div style="color:#3b82f6;">📺 ${user.ads_today || 0} video</div>`;
-          }
+          if (type === 'coins') statHtml = `<div style="color:#d97706;">💰 ${Number(user.coins).toLocaleString('vi-VN')}</div>`;
+          else if (type === 'invites') statHtml = `<div style="color:#10b981;">👥 ${user.invited_friends || 0} người</div>`;
+          else if (type === 'ads') statHtml = `<div style="color:#3b82f6;">📺 ${user.ads_today || 0} video</div>`;
           
-          return `
-            <div class="lb-item ${itemClass}">
-              <div class="lb-rank">${rankIcon}</div>
-              <div class="lb-name">${displayName}</div>
-              <div class="lb-stats">${statHtml}</div>
-            </div>
-          `;
+          return `<div class="lb-item ${itemClass}"><div class="lb-rank">${rankIcon}</div><div class="lb-name">${displayName}</div><div class="lb-stats">${statHtml}</div></div>`;
         }).join('');
-      } catch (e) {
-        listContainer.innerHTML = '<div style="text-align:center; color:red;">Lỗi tải dữ liệu!</div>';
-      }
+      } catch (e) { listContainer.innerHTML = '<div style="text-align:center; color:red;">Lỗi tải dữ liệu!</div>'; }
     }
 
-    function closeLeaderboard() {
-      document.getElementById('leaderboard-modal').style.display = 'none';
-    }
+    function closeLeaderboard() { document.getElementById('leaderboard-modal').style.display = 'none'; }
 
     function toggleBankInput() {
       const method = document.getElementById('bank-method').value;
-      const group = document.getElementById('bank-name-group');
-      if (method === 'Bank') {
-        group.style.display = 'block';
-      } else {
-        group.style.display = 'none';
-      }
+      document.getElementById('bank-name-group').style.display = method === 'Bank' ? 'block' : 'none';
     }
 
     async function fetchAPI(action, method = 'GET', body = null) {
       try {
         const headers = { 'X-Telegram-Init-Data': tg?.initData || '' };
         if (body) headers['Content-Type'] = 'application/json';
+        const res = await fetch(`/api/game?action=${action}`, { method, headers, body: body ? JSON.stringify(body) : null });
         
-        const res = await fetch(`/api/game?action=${action}`, {
-          method, headers, body: body ? JSON.stringify(body) : null
-        });
-        
-        if (res.status === 503) {
-            showMaintenanceScreen();
-            throw new Error('Game đang bảo trì');
-        }
-
+        if (res.status === 503) { showMaintenanceScreen(); throw new Error('Game đang bảo trì'); }
         const contentType = res.headers.get("content-type");
-        if (!contentType || !contentType.includes("application/json")) {
-            throw new Error('Lỗi máy chủ (500). Vui lòng kiểm tra lại Database hoặc liên hệ Admin!');
-        }
-
+        if (!contentType || !contentType.includes("application/json")) throw new Error('Lỗi máy chủ (500).');
+        
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Lỗi kết nối');
         return data;
       } catch (error) {
-        if (error.message !== 'Game đang bảo trì') {
-            showAlert(error.message);
-        }
+        if (error.message !== 'Game đang bảo trì') showAlert(error.message);
         return null;
       }
     }
 
     function showMaintenanceScreen() {
         if (document.getElementById('maintenance-overlay')) return;
-        
         const overlay = document.createElement('div');
         overlay.id = 'maintenance-overlay';
-        overlay.style.cssText = `
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: rgba(0, 0, 0, 0.85); z-index: 99999;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            color: white; text-align: center; padding: 20px; font-family: 'Nunito', sans-serif;
-        `;
-        overlay.innerHTML = `
-            <div style="font-size: 60px; margin-bottom: 20px;">🛠️</div>
-            <h1 style="font-size: 24px; font-weight: 900; margin-bottom: 10px; color: #fcd34d;">HỆ THỐNG ĐANG BẢO TRÌ</h1>
-            <p style="font-size: 15px; font-weight: 700; opacity: 0.8;">Admin đang nâng cấp Nông Trại Vịt.<br>Vui lòng quay lại sau ít phút nhé!</p>
-            <div style="margin-top: 20px; font-size: 12px; opacity: 0.5;">Mã lỗi: 503 - Maintenance</div>
-        `;
+        overlay.style.cssText = `position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center; padding: 20px; font-family: 'Nunito', sans-serif;`;
+        overlay.innerHTML = `<div style="font-size: 60px; margin-bottom: 20px;">🛠️</div><h1 style="font-size: 24px; font-weight: 900; margin-bottom: 10px; color: #fcd34d;">HỆ THỐNG ĐANG BẢO TRÌ</h1><p style="font-size: 15px; font-weight: 700; opacity: 0.8;">Admin đang nâng cấp Nông Trại Vịt.<br>Vui lòng quay lại sau ít phút nhé!</p>`;
         document.body.appendChild(overlay);
     }
 
     async function loadState() {
       const data = await fetchAPI('state');
-      if (data) {
-        userData = data;
-        updateUI();
-      }
+      if (data) { userData = data; updateUI(); }
     }
 
     async function loadWithdrawHistory() {
       const container = document.getElementById('withdraw-history');
       if (!container) return;
-
       const data = await fetchAPI('history');
-      if (!data || data.length === 0) {
-        container.innerHTML = '<div style="text-align:center; color:#6b7280;">Chưa có lịch sử rút tiền.</div>';
-        return;
-      }
-
+      if (!data || data.length === 0) { container.innerHTML = '<div style="text-align:center; color:#6b7280;">Chưa có lịch sử rút tiền.</div>'; return; }
+      
       container.innerHTML = data.map(item => {
-        let statusColor = '#d97706';
-        let statusText = 'Đang chờ';
+        let statusColor = '#d97706', statusText = 'Đang chờ';
         if (item.status === 'approved') { statusColor = '#16a34a'; statusText = 'Đã duyệt'; }
         if (item.status === 'rejected') { statusColor = '#ef4444'; statusText = 'Từ chối'; }
-
         const dateObj = new Date(item.created_at);
         const dateStr = dateObj.toLocaleDateString('vi-VN') + ' ' + dateObj.toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'});
-
-        return `
-          <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding: 8px 0;">
-            <div>
-              <div style="font-weight:900; color:#451a03;">- ${Number(item.amount_xu).toLocaleString('vi-VN')} Xu</div>
-              <div style="color:#6b7280; font-size:10px;">${dateStr}</div>
-            </div>
-            <div style="font-weight:900; color:${statusColor}; align-self:center;">${statusText}</div>
-          </div>
-        `;
+        return `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding: 8px 0;"><div><div style="font-weight:900; color:#451a03;">- ${Number(item.amount_xu).toLocaleString('vi-VN')} Xu</div><div style="color:#6b7280; font-size:10px;">${dateStr}</div></div><div style="font-weight:900; color:${statusColor}; align-self:center;">${statusText}</div></div>`;
       }).join('');
     }
 
     let usernameStr = tg?.initDataUnsafe?.user?.first_name || 'Người chơi';
     if (tg?.initDataUnsafe?.user?.last_name) usernameStr += ' ' + tg.initDataUnsafe.user.last_name;
     document.getElementById('username').innerText = usernameStr;
-    document.getElementById('user-avatar-fallback').innerText =
-      (usernameStr.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2) || 'KH').toUpperCase();
+    document.getElementById('user-avatar-fallback').innerText = (usernameStr.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2) || 'KH').toUpperCase();
 
-    function getEggRate(ducks) {
-        const baseRate = 25;
-        return baseRate + (ducks - 1) * (baseRate * 0.5);
-    }
+    function getEggRate(ducks) { return 25 + (ducks - 1) * 12.5; }
 
-    // HÀM CẬP NHẬT ĐỒNG HỒ ĐẾM NGƯỢC NÚT NHẬN QUÀ
     function updateBonusTimer() {
-      const timerEl = document.getElementById('bonus-timer');
-      const btnEl = document.getElementById('bonus-ad-btn');
+      const timerEl = document.getElementById('bonus-timer'), btnEl = document.getElementById('bonus-ad-btn');
       if (!timerEl || !btnEl) return;
-      
-      const now = Date.now();
-      const lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
-      const BONUS_COOLDOWN = 30 * 1000;
-      
+      const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0, BONUS_COOLDOWN = 30 * 1000;
       if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_COOLDOWN) {
-        const remain = Math.ceil((BONUS_COOLDOWN - (now - lastBonusWatch)) / 1000);
-        timerEl.innerText = `Chờ ${remain}s`;
-        btnEl.style.filter = 'grayscale(100%)';
-        btnEl.style.opacity = '0.8';
+        timerEl.innerText = `Chờ ${Math.ceil((BONUS_COOLDOWN - (now - lastBonusWatch)) / 1000)}s`;
+        btnEl.style.filter = 'grayscale(100%)'; btnEl.style.opacity = '0.8';
       } else {
-        timerEl.innerText = `Sẵn sàng`;
-        btnEl.style.filter = 'none';
-        btnEl.style.opacity = '1';
+        timerEl.innerText = `Sẵn sàng`; btnEl.style.filter = 'none'; btnEl.style.opacity = '1';
       }
     }
 
@@ -695,17 +576,13 @@
       document.getElementById('coins').innerText = Number(userData.xu).toLocaleString('vi-VN');
       document.getElementById('bank-coins').innerText = Number(userData.xu).toLocaleString('vi-VN');
       document.getElementById('bank-vnd').innerText = Math.floor(userData.xu * RATE_VND).toLocaleString('vi-VN');
-
-      const maxEggs = 25 * userData.egg_storage_level;
-      const maxFeeds = 180 * userData.feed_storage_level;
+      const maxEggs = 25 * userData.egg_storage_level, maxFeeds = 180 * userData.feed_storage_level;
       
       document.getElementById('top-eggs-val').innerText = userData.eggs;
       document.getElementById('max-eggs-val').innerText = maxEggs;
       document.getElementById('top-feeds-val').innerText = userData.feeds;
       document.getElementById('max-feeds-val').innerText = maxFeeds;
-
       document.getElementById('invited-count-text').innerText = `Đã mời: ${userData.invited_friends || 0} người`;
-
       document.getElementById('duck-count-text').innerText = `🦆 Vịt: ${userData.ducks}`;
       document.getElementById('egg-rate-text').innerText = `Tốc độ: ${getEggRate(userData.ducks).toFixed(2)} /h`;
       document.getElementById('duck-owned-text').innerText = `${userData.ducks}/10`;
@@ -726,49 +603,33 @@
       document.getElementById('egg-cap-current').innerText = maxEggs;
       document.getElementById('egg-cap-next').innerText = maxEggs + 25;
       document.getElementById('egg-storage-cost').innerText = `Phí: ${(5000 * userData.egg_storage_level).toLocaleString('vi-VN')} 💰`;
-
       document.getElementById('feed-storage-level').innerText = userData.feed_storage_level;
       document.getElementById('feed-cap-current').innerText = maxFeeds;
       document.getElementById('feed-cap-next').innerText = maxFeeds + 180;
       document.getElementById('feed-storage-cost').innerText = `Phí: ${(5000 * userData.feed_storage_level).toLocaleString('vi-VN')} 💰`;
-
       document.getElementById('rice-field-level').innerText = userData.rice_field_level;
       document.getElementById('rice-rate-current').innerText = 40 + (userData.rice_field_level - 1) * 10;
       document.getElementById('rice-rate-next').innerText = 40 + userData.rice_field_level * 10;
       document.getElementById('rice-field-cost').innerText = `Phí: ${(10000 * userData.rice_field_level).toLocaleString('vi-VN')} 💰`;
 
-      updateMainButton();
-      renderDucks();
-      updateCheckinStatus();
-      updateAdMissionStatus();
-      updateJoinGroupStatus();
-      updateBonusTimer(); // Gọi cập nhật đồng hồ đếm ngược
+      updateMainButton(); renderDucks(); updateCheckinStatus(); updateAdMissionStatus(); updateJoinGroupStatus(); updateBonusTimer();
     }
 
-    // Cập nhật đồng hồ mỗi giây
     setInterval(updateBonusTimer, 1000);
-
     let joinStep = 0;
+    
     async function handleJoinGroup() {
       if (userData.joined_group) return showToast('Bạn đã nhận thưởng này rồi!');
       const btn = document.getElementById('join-group-btn');
-
       if (joinStep === 0) {
-        if (tg?.openTelegramLink) {
-          tg.openTelegramLink('https://t.me/nongtraivitchat');
-        } else {
-          window.open('https://t.me/nongtraivitchat', '_blank');
-        }
-        joinStep = 1;
-        btn.innerText = 'Nhận thưởng';
+        if (tg?.openTelegramLink) tg.openTelegramLink('https://t.me/nongtraivitchat');
+        else window.open('https://t.me/nongtraivitchat', '_blank');
+        joinStep = 1; btn.innerText = 'Nhận thưởng';
         showToast('Hãy tham gia nhóm, sau đó quay lại bấm "Nhận thưởng"!');
       } else {
         btn.innerText = 'Đang check...';
         const res = await fetchAPI('join_group', 'POST');
-        if (res) {
-          showToast('🎉 ' + res.message);
-          loadState(); 
-        }
+        if (res) { showToast('🎉 ' + res.message); loadState(); }
         btn.innerText = 'Nhận thưởng'; 
       }
     }
@@ -776,384 +637,190 @@
     function updateJoinGroupStatus() {
       const card = document.getElementById('join-group-card');
       if (!card) return;
-      
-      if (userData.joined_group) {
-        card.style.display = 'none';
-      } else {
+      if (userData.joined_group) card.style.display = 'none';
+      else {
         card.style.display = 'flex';
         const btn = document.getElementById('join-group-btn');
         btn.innerText = joinStep === 1 ? 'Nhận thưởng' : 'Tham gia';
-        btn.style.background = '#e11d48';
-        btn.style.borderColor = '#881337';
-        btn.style.boxShadow = '0 3px 0 #4c0519';
+        btn.style.background = '#e11d48'; btn.style.borderColor = '#881337'; btn.style.boxShadow = '0 3px 0 #4c0519';
         btn.disabled = false;
       }
     }
 
     function updateAdMissionStatus() {
-      const btn = document.getElementById('mission-ad-btn');
-      const text = document.getElementById('ad-progress-text');
-      const totalWatched = userData.ads_watched_today || 0;
-      const progress = userData.ad_progress || 0;
-      const lastWatch = userData.last_ad_watch_at || 0;
-      const now = Date.now();
-      const COOLDOWN = 30 * 1000;
-
-      if (totalWatched >= 20) {
-        text.innerText = 'Hết lượt hôm nay (20/20)';
-        btn.innerText = 'Hết lượt';
-        btn.style.background = '#9ca3af';
-        btn.style.borderColor = '#4b5563';
-        btn.style.opacity = '0.6';
-        btn.disabled = true;
-        return;
-      }
-
-      if (progress >= 3) {
-        text.innerText = 'Đã hoàn thành!';
-        btn.innerText = 'Nhận 25 💰';
-        btn.style.background = '#10b981';
-        btn.style.borderColor = '#064e3b';
-        btn.style.opacity = '1';
-        btn.disabled = false;
-        return;
-      }
-
+      const btn = document.getElementById('mission-ad-btn'), text = document.getElementById('ad-progress-text');
+      const totalWatched = userData.ads_watched_today || 0, progress = userData.ad_progress || 0;
+      const lastWatch = userData.last_ad_watch_at || 0, now = Date.now(), COOLDOWN = 30 * 1000;
+      
+      if (totalWatched >= 20) { text.innerText = 'Hết lượt hôm nay (20/20)'; btn.innerText = 'Hết lượt'; btn.style.background = '#9ca3af'; btn.style.borderColor = '#4b5563'; btn.style.opacity = '0.6'; btn.disabled = true; return; }
+      if (progress >= 3) { text.innerText = 'Đã hoàn thành!'; btn.innerText = 'Nhận 25 💰'; btn.style.background = '#10b981'; btn.style.borderColor = '#064e3b'; btn.style.opacity = '1'; btn.disabled = false; return; }
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
-        const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000);
-        const m = Math.floor(remain / 60);
-        const s = remain % 60;
+        const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000), m = Math.floor(remain / 60), s = remain % 60;
         text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${totalWatched}/20) — Chờ ${m}:${String(s).padStart(2, '0')}`;
-        btn.innerText = 'Chờ...';
-        btn.style.background = '#9ca3af';
-        btn.style.borderColor = '#4b5563';
-        btn.style.opacity = '0.6';
-        btn.disabled = true;
-        return;
+        btn.innerText = 'Chờ...'; btn.style.background = '#9ca3af'; btn.style.borderColor = '#4b5563'; btn.style.opacity = '0.6'; btn.disabled = true; return;
       }
-
       text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${totalWatched}/20)`;
-      btn.innerText = 'Xem';
-      btn.style.background = '';
-      btn.style.borderColor = '';
-      btn.style.opacity = '1';
-      btn.disabled = false;
+      btn.innerText = 'Xem'; btn.style.background = ''; btn.style.borderColor = ''; btn.style.opacity = '1'; btn.disabled = false;
     }
 
-    setInterval(() => {
-      if (document.getElementById('view-mission')?.classList.contains('active')) {
-        updateAdMissionStatus();
-      }
-    }, 1000);
+    setInterval(() => { if (document.getElementById('view-mission')?.classList.contains('active')) updateAdMissionStatus(); }, 1000);
 
     function switchTab(id, el) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById('view-' + id).classList.add('active');
-      el.classList.add('active');
+      document.getElementById('view-' + id).classList.add('active'); el.classList.add('active');
       document.getElementById('pond-center').style.opacity = id === 'farm' ? '1' : '0';
-      
-      if(id === 'farm') loadState();
-      if(id === 'bank') loadWithdrawHistory();
+      if(id === 'farm') loadState(); if(id === 'bank') loadWithdrawHistory();
     }
 
     function updateMainButton() {
-      const now = Date.now();
-      const btn = document.getElementById('main-action-btn');
-      const maxEggs = 25 * userData.egg_storage_level;
-
-      if (userData.eggs >= maxEggs && !userData.eat_start_time) {
-        btn.className = 'main-action-btn state-countdown';
-        btn.innerHTML = `KHO ĐÃ ĐẦY!<br><span style="font-size:14px;color:#fff;">Bán trứng để tiếp tục</span>`;
-      } else if (!userData.eat_start_time || userData.eat_start_time == 0) {
-        btn.className = 'main-action-btn state-hungry';
-        btn.innerHTML = `🌾 CHO ĂN (${userData.ducks * 5} lúa)`;
-      } else if (now - userData.eat_start_time < 3600000) {
-        const left = 3600000 - (now - userData.eat_start_time);
-        const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
-        btn.className = 'main-action-btn state-countdown';
-        btn.innerHTML = `ĐANG ĐẺ TRỨNG...<br><span style="font-size:18px;color:#fff;">0:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</span>`;
-      } else {
-        btn.className = 'main-action-btn state-ready';
-        btn.innerHTML = `🥚 THU HOẠCH (${Math.floor(getEggRate(userData.ducks))})`;
-      }
+      const now = Date.now(), btn = document.getElementById('main-action-btn'), maxEggs = 25 * userData.egg_storage_level;
+      if (userData.eggs >= maxEggs && !userData.eat_start_time) { btn.className = 'main-action-btn state-countdown'; btn.innerHTML = `KHO ĐÃ ĐẦY!<br><span style="font-size:14px;color:#fff;">Bán trứng để tiếp tục</span>`; }
+      else if (!userData.eat_start_time || userData.eat_start_time == 0) { btn.className = 'main-action-btn state-hungry'; btn.innerHTML = `🌾 CHO ĂN (${userData.ducks * 5} lúa)`; }
+      else if (now - userData.eat_start_time < 3600000) {
+        const left = 3600000 - (now - userData.eat_start_time), m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+        btn.className = 'main-action-btn state-countdown'; btn.innerHTML = `ĐANG ĐẺ TRỨNG...<br><span style="font-size:18px;color:#fff;">0:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</span>`;
+      } else { btn.className = 'main-action-btn state-ready'; btn.innerHTML = `🥚 THU HOẠCH (${Math.floor(getEggRate(userData.ducks))})`; }
     }
     setInterval(updateMainButton, 1000);
 
+    // ĐÃ TÍCH HỢP VÉ VÀO HÀM NHẬN QUÀ
     async function handleBonusAd() {
-      const now = Date.now();
-      const lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
-      const BONUS_COOLDOWN = 30 * 1000;
-      
-      // Kiểm tra thời gian chờ (nếu chưa hết thì không cho xem)
-      if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_COOLDOWN) {
-        const remain = Math.ceil((BONUS_COOLDOWN - (now - lastBonusWatch)) / 1000);
-        showToast(`Vui lòng chờ ${remain} giây để xem tiếp!`);
-        return;
-      }
+      const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0, BONUS_COOLDOWN = 30 * 1000;
+      if (lastBonusWatch > 0 && (now - lastBonusWatch) < BONUS_COOLDOWN) return showToast(`Vui lòng chờ ${Math.ceil((BONUS_COOLDOWN - (now - lastBonusWatch)) / 1000)} giây để xem tiếp!`);
+
+      const ticketRes = await fetchAPI('get_ad_ticket');
+      if (!ticketRes || !ticketRes.ticket) return showToast('Lỗi xác thực máy chủ!');
 
       const adSuccess = await showIntegratedAd(); 
-      if (!adSuccess) {
-        showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
-        return;
-      }
+      if (!adSuccess) return showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
 
-      const res = await fetchAPI('watch_bonus_ad', 'POST');
-      if (res) {
-        showFloatingText(res.message, document.querySelector('.bonus-ad-btn'));
-        showToast(`🎉 Bạn nhận được ${res.message}!`);
-        loadState();
-      }
+      const res = await fetchAPI('watch_bonus_ad', 'POST', { ticket: ticketRes.ticket });
+      if (res) { showFloatingText(res.message, document.querySelector('.bonus-ad-btn')); showToast(`🎉 Bạn nhận được ${res.message}!`); loadState(); }
     }
 
+    // ĐÃ TÍCH HỢP VÉ VÀO HÀM NHIỆM VỤ XEM QC
     async function handleAdMission() {
-      const totalWatched = userData.ads_watched_today || 0;
-      const progress = userData.ad_progress || 0;
+      const totalWatched = userData.ads_watched_today || 0, progress = userData.ad_progress || 0;
+      if (totalWatched >= 20) return showToast('Bạn đã đạt giới hạn hôm nay (20 lần)!');
+      if (progress >= 3) { const res = await fetchAPI('claim_ad_reward', 'POST'); if (res) { showToast('✅ Nhận thành công 25 💰!'); loadState(); } return; }
 
-      if (totalWatched >= 20) {
-        return showToast('Bạn đã đạt giới hạn xem quảng cáo hôm nay (20 lần)!');
-      }
-
-      if (progress >= 3) {
-        const res = await fetchAPI('claim_ad_reward', 'POST');
-        if (res) { 
-          showToast('✅ Nhận thành công 25 💰!'); 
-          loadState(); 
-        }
-        return;
-      }
-
-      const lastWatch = userData.last_ad_watch_at || 0;
-      const now = Date.now();
-      const COOLDOWN = 30 * 1000;
-      
+      const lastWatch = userData.last_ad_watch_at || 0, now = Date.now(), COOLDOWN = 30 * 1000;
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
         const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000);
-        const m = Math.floor(remain / 60);
-        const s = remain % 60;
-        return showToast(`Vui lòng chờ ${m} phút ${s} giây nữa mới được xem tiếp!`);
+        return showToast(`Vui lòng chờ ${Math.floor(remain / 60)} phút ${remain % 60} giây nữa!`);
       }
+
+      const ticketRes = await fetchAPI('get_ad_ticket');
+      if (!ticketRes || !ticketRes.ticket) return showToast('Lỗi xác thực máy chủ!');
 
       const adSuccess = await showIntegratedAd(); 
-      if (!adSuccess) {
-        showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
-        return;
-      }
+      if (!adSuccess) return showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
 
-      const res = await fetchAPI('watch_ad', 'POST');
-      if (res) {
-        showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`);
-        loadState();
-      }
+      const res = await fetchAPI('watch_ad', 'POST', { ticket: ticketRes.ticket });
+      if (res) { showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`); loadState(); }
     }
 
     async function handleMainAction() {
       if (isActionProcessing) return;
-
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
-        
         isActionProcessing = true;
-        const btn = document.getElementById('main-action-btn');
-        const originalText = btn.innerHTML;
-        btn.innerHTML = 'ĐANG TẢI...';
-
+        const btn = document.getElementById('main-action-btn'), originalText = btn.innerHTML; btn.innerHTML = 'ĐANG TẢI...';
         try {
           const adSuccess = await showIntegratedAd(); 
-          if (!adSuccess) {
-            showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
-            return;
-          }
-
+          if (!adSuccess) return showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
           const res = await fetchAPI('feed', 'POST');
-          if (res) {
-            showToast('Đã cho vịt ăn!');
-            await loadState();
-          }
-        } finally {
-          isActionProcessing = false;
-          if (btn.innerHTML === 'ĐANG TẢI...') btn.innerHTML = originalText;
-        }
+          if (res) { showToast('Đã cho vịt ăn!'); await loadState(); }
+        } finally { isActionProcessing = false; if (btn.innerHTML === 'ĐANG TẢI...') btn.innerHTML = originalText; }
       } else if (Date.now() - userData.eat_start_time >= 3600000) {
         isActionProcessing = true;
-        try {
-          const res = await fetchAPI('harvest', 'POST');
-          if (res) {
-            showFloatingText(`+${Math.floor(getEggRate(userData.ducks))} 🥚`, document.getElementById('main-action-btn'));
-            await loadState();
-          }
-        } finally {
-          isActionProcessing = false;
-        }
+        try { const res = await fetchAPI('harvest', 'POST'); if (res) { showFloatingText(`+${Math.floor(getEggRate(userData.ducks))} 🥚`, document.getElementById('main-action-btn')); await loadState(); } } 
+        finally { isActionProcessing = false; }
       }
     }
 
     document.getElementById('buy-btn').addEventListener('click', async function() {
       if (userData.ducks >= 10 || this.disabled) return;
-      
-      this.disabled = true;
-      this.innerText = 'Đang mua...';
-
+      this.disabled = true; this.innerText = 'Đang mua...';
       const res = await fetchAPI('buy-duck', 'POST');
-      if (res) { 
-        showToast('🦆 Mua vịt thành công!'); 
-        loadState(); 
-      }
-      
-      this.disabled = false;
-      this.innerText = 'Mua';
+      if (res) { showToast('🦆 Mua vịt thành công!'); loadState(); }
+      this.disabled = false; this.innerText = 'Mua';
     });
 
-    async function doUpgradeEggStorage() {
-      const res = await fetchAPI('upgrade', 'POST', { type: 'egg' });
-      if (res) { showToast('📦 Nâng cấp Kho Trứng thành công!'); loadState(); }
-    }
-    async function doUpgradeFeedStorage() {
-      const res = await fetchAPI('upgrade', 'POST', { type: 'feed' });
-      if (res) { showToast('🌾 Nâng cấp Kho Lúa thành công!'); loadState(); }
-    }
-    async function doUpgradeRiceField() {
-      const res = await fetchAPI('upgrade', 'POST', { type: 'rice' });
-      if (res) { showToast('🌱 Nâng cấp Ruộng Lúa thành công!'); loadState(); }
-    }
-    async function sellAllEggs() {
-      if (userData.eggs <= 0) return showToast('Không có trứng để bán!');
-      const res = await fetchAPI('sell-eggs', 'POST');
-      if (res) { showToast(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); }
-    }
+    async function doUpgradeEggStorage() { const res = await fetchAPI('upgrade', 'POST', { type: 'egg' }); if (res) { showToast('📦 Nâng cấp Kho Trứng thành công!'); loadState(); } }
+    async function doUpgradeFeedStorage() { const res = await fetchAPI('upgrade', 'POST', { type: 'feed' }); if (res) { showToast('🌾 Nâng cấp Kho Lúa thành công!'); loadState(); } }
+    async function doUpgradeRiceField() { const res = await fetchAPI('upgrade', 'POST', { type: 'rice' }); if (res) { showToast('🌱 Nâng cấp Ruộng Lúa thành công!'); loadState(); } }
+    async function sellAllEggs() { if (userData.eggs <= 0) return showToast('Không có trứng để bán!'); const res = await fetchAPI('sell-eggs', 'POST'); if (res) { showToast(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); } }
 
     async function handleCheckin() {
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-      let lastCheckinStr = '';
-      if (userData.last_checkin) {
-          lastCheckinStr = new Date(userData.last_checkin).toISOString().slice(0, 10);
-      }
-      
-      if (lastCheckinStr === vnDate) {
-         return showToast('Hôm nay bạn đã điểm danh rồi, hãy quay lại vào ngày mai nhé!');
-      }
-
+      let lastCheckinStr = userData.last_checkin ? new Date(userData.last_checkin).toISOString().slice(0, 10) : '';
+      if (lastCheckinStr === vnDate) return showToast('Hôm nay bạn đã điểm danh rồi!');
       const adSuccess = await showIntegratedAd(); 
-      if (!adSuccess) {
-        showToast('Không có quảng cáo khả dụng, vui lòng thử lại!');
-        return;
-      }
-
+      if (!adSuccess) return showToast('Không có quảng cáo khả dụng!');
       const res = await fetchAPI('checkin', 'POST');
       if (res) { showToast('✅ Điểm danh thành công! +25 💰'); loadState(); }
     }
     
     async function redeemCode() {
-      const input = document.getElementById('giftcode-input');
-      const code = input.value.trim().toUpperCase();
+      const input = document.getElementById('giftcode-input'), code = input.value.trim().toUpperCase();
       if (!code) return;
-
       try {
-        const headers = { 
-          'X-Telegram-Init-Data': tg?.initData || '',
-          'Content-Type': 'application/json'
-        };
-        
-        const res = await fetch(`/api/game?action=giftcode`, {
-          method: 'POST', headers, body: JSON.stringify({ code: code })
-        });
+        const res = await fetch(`/api/game?action=giftcode`, { method: 'POST', headers: { 'X-Telegram-Init-Data': tg?.initData || '', 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
         const data = await res.json();
-        
         if (!res.ok) {
           if (data.error === 'invalid_code') return showToast('Mã không tồn tại!');
           if (data.error === 'already_used') return showToast('Bạn đã sử dụng mã này rồi!');
           if (data.error === 'code_exhausted') return showToast('Mã này đã hết lượt sử dụng!');
           return showToast('Lỗi: ' + (data.error || 'Không xác định'));
         }
-        
-        showToast("🎉 Nhận thành công " + data.message + "!");
-        input.value = '';
-        loadState();
-      } catch (error) {
-        showToast('Lỗi kết nối, vui lòng thử lại!');
-      }
+        showToast("🎉 Nhận thành công " + data.message + "!"); input.value = ''; loadState();
+      } catch (error) { showToast('Lỗi kết nối, vui lòng thử lại!'); }
     }
 
     async function requestWithdraw() {
       let method = document.getElementById('bank-method').value;
-      
       if (method === 'Bank') {
         const specificName = document.getElementById('bank-specific-name').value.trim();
-        if (!specificName) return showAlert('Vui lòng nhập tên ngân hàng (VD: VCB, MB)!');
+        if (!specificName) return showAlert('Vui lòng nhập tên ngân hàng!');
         method = `Ngân hàng (${specificName.toUpperCase()})`;
       }
-
-      const account = document.getElementById('bank-account').value.trim();
-      const name = document.getElementById('bank-name').value.trim();
-      const amount = parseInt(document.getElementById('bank-amount').value);
-
+      const account = document.getElementById('bank-account').value.trim(), name = document.getElementById('bank-name').value.trim(), amount = parseInt(document.getElementById('bank-amount').value);
       if (!account || !name || !amount) return showAlert('Vui lòng nhập đầy đủ thông tin!');
-      if (amount < 7500) return showAlert('Số Xu rút tối thiểu là 7.500 (Tương đương 6.000 VNĐ)!');
+      if (amount < 7500) return showAlert('Số Xu rút tối thiểu là 7.500!');
       if (amount > userData.xu) return showAlert('Số dư của bạn không đủ!');
-
+      
       const res = await fetchAPI('withdraw', 'POST', { method, account, name, amount });
-      if (res) {
-        showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt."); 
-        document.getElementById('bank-amount').value = '';
-        document.getElementById('bank-specific-name').value = ''; 
-        loadState();
-        loadWithdrawHistory();
-      }
+      if (res) { showAlert("✅ " + res.message + "!\nVui lòng chờ Admin duyệt."); document.getElementById('bank-amount').value = ''; document.getElementById('bank-specific-name').value = ''; loadState(); loadWithdrawHistory(); }
     }
 
     function updateCheckinStatus() {
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-      
-      let lastCheckinStr = '';
-      if (userData.last_checkin) {
-          lastCheckinStr = new Date(userData.last_checkin).toISOString().slice(0, 10);
-      }
-
+      let lastCheckinStr = userData.last_checkin ? new Date(userData.last_checkin).toISOString().slice(0, 10) : '';
       const btn = document.getElementById('mission-checkin-btn');
       if (lastCheckinStr === vnDate) {
-        btn.classList.add('maxed'); 
-        btn.innerText = 'Đã nhận';
-        btn.style.background = '#9ca3af';
-        btn.style.borderColor = '#374151';
-        btn.style.boxShadow = '0 4px 0 #1f2937';
+        btn.classList.add('maxed'); btn.innerText = 'Đã nhận';
+        btn.style.background = '#9ca3af'; btn.style.borderColor = '#374151'; btn.style.boxShadow = '0 4px 0 #1f2937';
       } else {
-        btn.classList.remove('maxed'); 
-        btn.innerText = 'Điểm danh';
-        btn.style.background = '';
-        btn.style.borderColor = '';
-        btn.style.boxShadow = '';
+        btn.classList.remove('maxed'); btn.innerText = 'Điểm danh'; btn.style.background = ''; btn.style.borderColor = ''; btn.style.boxShadow = '';
       }
     }
 
     function shareToTelegram() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
-      const userId = tg?.initDataUnsafe?.user?.id || 'guest';
-      const url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
-      const text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
-      
-      if (tg?.openTelegramLink) {
-          tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
-      } else {
-          showAlert(`Link mời: ${url}`);
-      }
+      const userId = tg?.initDataUnsafe?.user?.id || 'guest', url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`, text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
+      if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+      else showAlert(`Link mời: ${url}`);
     }
 
     function copyInviteLink() {
-      if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
-      const userId = tg?.initDataUnsafe?.user?.id || 'guest';
-      const url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
-      
+      if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME!');
+      const userId = tg?.initDataUnsafe?.user?.id || 'guest', url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
       if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(url).then(() => {
-              if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-              showToast('Đã sao chép link mời!');
-          }).catch(() => {
-              showAlert(`Link mời của bạn:\n${url}`);
-          });
-      } else {
-          showAlert(`Link mời của bạn:\n${url}`);
-      }
+          navigator.clipboard.writeText(url).then(() => { if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); showToast('Đã sao chép link mời!'); });
+      } else showAlert(`Link mời của bạn:\n${url}`);
     }
 
     let duckTimers = [];
@@ -1162,21 +829,15 @@
       const pond = document.getElementById('pond-center');
       if (!pond) return;
       pond.querySelectorAll('.duck-wrapper').forEach(d => d.remove());
-
       const n = Math.min(10, Math.max(1, parseInt(userData.ducks) || 1));
       for (let i = 0; i < n; i++) {
-        const w = document.createElement('div');
-        w.className = 'duck-wrapper';
-        w.style.left = `${Math.random() * 40 + 30}%`;
-        w.style.top = `${Math.random() * 20 + 45}%`;
-        const img = document.createElement('img');
-        img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png';
-        img.className = 'duck-item';
+        const w = document.createElement('div'); w.className = 'duck-wrapper';
+        w.style.left = `${Math.random() * 40 + 30}%`; w.style.top = `${Math.random() * 20 + 45}%`;
+        const img = document.createElement('img'); img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Duck/3D/duck_3d.png'; img.className = 'duck-item';
         w.appendChild(img); pond.appendChild(w);
         const t = setInterval(() => {
           if (!w.parentNode) return;
-          const nx = Math.random() * 50 + 25;
-          const ny = Math.random() * 25 + 45;
+          const nx = Math.random() * 50 + 25, ny = Math.random() * 25 + 45;
           img.style.transform = nx < parseFloat(w.style.left) ? 'scaleX(1)' : 'scaleX(-1)';
           w.style.left = `${nx}%`; w.style.top = `${ny}%`;
         }, 3000 + Math.random() * 2000);
@@ -1185,8 +846,7 @@
     }
 
     function showFloatingText(text, el) {
-      const r = el.getBoundingClientRect();
-      const d = document.createElement('div');
+      const r = el.getBoundingClientRect(), d = document.createElement('div');
       d.className = 'floating-text'; d.innerText = text;
       d.style.left = `${r.left + r.width / 2 - 25}px`; d.style.top = `${r.top - 10}px`;
       document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
@@ -1196,25 +856,16 @@
       loadState();
       setInterval(loadState, 60000);
 
-      // Lấy ngày hôm nay theo múi giờ VN (định dạng YYYY-MM-DD)
       const todayStr = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
       const lastEntryAdDate = localStorage.getItem('lastEntryAdDate');
 
-      // Nếu hôm nay CHƯA xem quảng cáo chào mừng thì mới hiện
       if (lastEntryAdDate !== todayStr) {
         setTimeout(async () => {
-          // Lưu lại ngày hôm nay vào bộ nhớ máy người chơi
           localStorage.setItem('lastEntryAdDate', todayStr); 
-          
           if (typeof window.show_12437608 !== 'undefined') {
-              try {
-                  await window.show_12437608();
-                  console.log('Đã hiện quảng cáo chào mừng!');
-              } catch (error) {
-                  console.log('Người chơi đã tắt quảng cáo chào mừng.');
-              }
+              try { await window.show_12437608(); } catch (error) {}
           }
-        }, 5000); // Đợi 5 giây sau khi vào game mới hiện
+        }, 5000);
       }
     });
   </script>
