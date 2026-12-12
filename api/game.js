@@ -1,7 +1,7 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000; 
-const MAX_BONUS_ADS_PER_DAY = 250; // <-- ĐÃ ĐỔI THÀNH 250
+const MAX_BONUS_ADS_PER_DAY = 250; // Giữ nguyên 250 QC theo yêu cầu trước
 
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
@@ -89,12 +89,27 @@ export default async function handler(req, res) {
       return res.status(200).json(buildState(user));
     }
 
-    // 2. CHO ĂN
+    // 2. CHO ĂN (THÊM THÔNG BÁO TELEGRAM)
     if (req.method === 'POST' && action === 'feed') {
       const cost = user.ducks * 5;
       if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
       const result = await pool.query('UPDATE users SET feeds = feeds - $1, eat_start_time = $2 WHERE id = $3 AND feeds >= $1 AND (eat_start_time = 0 OR eat_start_time IS NULL)', [cost, Date.now(), user.id]);
       if (result.rowCount === 0) return res.status(400).json({ error: 'Thao tác không hợp lệ!' });
+
+      // Gửi thông báo nhắc nhở qua Telegram
+      const BOT_TOKEN = process.env.BOT_TOKEN;
+      if (BOT_TOKEN) {
+        const finishTime = new Date(Date.now() + 3600000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            chat_id: user.id, 
+            text: `🦆 <b>ĐÃ CHO VỊT ĂN!</b>\n\nVịt của bạn sẽ đẻ trứng xong vào lúc <b>${finishTime}</b>.\nNhớ quay lại thu hoạch đúng giờ để tránh bị tràn kho nhé!`, 
+            parse_mode: 'HTML' 
+          })
+        }).catch(err => console.error('Lỗi gửi thông báo ăn:', err));
+      }
+
       return res.status(200).json({ message: 'Đã cho ăn' });
     }
 
@@ -197,7 +212,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 10. RÚT TIỀN
+    // 10. RÚT TIỀN (THÊM THÔNG BÁO TELEGRAM)
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Nhập đủ thông tin' });
@@ -219,21 +234,33 @@ export default async function handler(req, res) {
 
       const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
       const BOT_TOKEN = process.env.BOT_TOKEN;
-      if (ADMIN_ID && BOT_TOKEN) {
-        const msg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b> (${vnd.toLocaleString()} VNĐ)\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
+      
+      if (BOT_TOKEN) {
+        // 1. Gửi tin nhắn cho Admin duyệt
+        if (ADMIN_ID) {
+          const adminMsg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b> (${vnd.toLocaleString()} VNĐ)\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
+          fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: ADMIN_ID, text: adminMsg, parse_mode: 'HTML',
+              reply_markup: { inline_keyboard: [[
+                { text: '✅ Duyệt', callback_data: `approve_${data.req_id}_${user.id}_${amount}` },
+                { text: '❌ Từ chối & Hoàn Xu', callback_data: `reject_${data.req_id}_${user.id}_${amount}` }
+              ], [
+                { text: '🔒 Khóa Acc', callback_data: `ban_${data.req_id}_${user.id}_${amount}` }
+              ]] }
+            })
+          }).catch(err => console.error('Lỗi gửi Admin:', err));
+        }
+
+        // 2. Gửi tin nhắn thông báo cho Người chơi
+        const userMsg = `⏳ <b>ĐÃ GỬI YÊU CẦU RÚT TIỀN!</b>\n\n💰 Số Xu: <b>${amount}</b>\n💵 Nhận được: <b>${vnd.toLocaleString('vi-VN')} VNĐ</b>\n🏦 Phương thức: ${method}\n\n<i>Yêu cầu đang chờ Admin xét duyệt. Vui lòng chờ trong ít phút nhé!</i>`;
         fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: ADMIN_ID, text: msg, parse_mode: 'HTML',
-            reply_markup: { inline_keyboard: [[
-              { text: '✅ Duyệt', callback_data: `approve_${data.req_id}_${user.id}_${amount}` },
-              { text: '❌ Từ chối & Hoàn Xu', callback_data: `reject_${data.req_id}_${user.id}_${amount}` }
-            ], [
-              { text: '🔒 Khóa Acc', callback_data: `ban_${data.req_id}_${user.id}_${amount}` }
-            ]] }
-          })
-        }).catch(err => console.error('Lỗi gửi Telegram:', err));
+          body: JSON.stringify({ chat_id: user.id, text: userMsg, parse_mode: 'HTML' })
+        }).catch(err => console.error('Lỗi gửi User:', err));
       }
+
       return res.status(200).json({ message: 'Gửi yêu cầu thành công', state: buildState(await getUserFromRequest(req)) });
     }
 
