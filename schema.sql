@@ -1,3 +1,6 @@
+-- ==========================================
+-- 1. BẢNG NGƯỜI CHƠI
+-- ==========================================
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT PRIMARY KEY,
   username TEXT,
@@ -20,12 +23,29 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Thêm các cột mới cho tính năng Tuần và các tính năng khác
 ALTER TABLE users ADD COLUMN IF NOT EXISTS joined_group BOOLEAN DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_progress INT DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS total_ads_watched INT DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS invited_friends INT DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_bonus_ad_watch_at BIGINT DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS weekly_ads INT DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_week_reset DATE;
 
+-- ==========================================
+-- 2. BẢNG VÉ XEM QUẢNG CÁO (CHỐNG TOOL)
+-- ==========================================
+CREATE TABLE IF NOT EXISTS ad_tickets (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  ticket_code TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  is_used BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- ==========================================
+-- 3. BẢNG YÊU CẦU RÚT TIỀN
+-- ==========================================
 CREATE TABLE IF NOT EXISTS withdraw_requests (
   id BIGSERIAL PRIMARY KEY,
   tg_id BIGINT NOT NULL,
@@ -41,6 +61,9 @@ CREATE TABLE IF NOT EXISTS withdraw_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_wr_user ON withdraw_requests (tg_id, status);
 
+-- ==========================================
+-- 4. BẢNG GIFTCODE
+-- ==========================================
 CREATE TABLE IF NOT EXISTS giftcodes (
   code TEXT PRIMARY KEY,
   amount BIGINT NOT NULL,
@@ -56,12 +79,18 @@ CREATE TABLE IF NOT EXISTS giftcode_redemptions (
   PRIMARY KEY (user_id, code)
 );
 
+-- ==========================================
+-- 5. BẢNG CÀI ĐẶT GAME
+-- ==========================================
 CREATE TABLE IF NOT EXISTS game_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
 INSERT INTO game_settings (key, value) VALUES ('maintenance', 'false') ON CONFLICT DO NOTHING;
 
+-- ==========================================
+-- 6. HÀM XỬ LÝ RÚT TIỀN
+-- ==========================================
 CREATE OR REPLACE FUNCTION request_withdraw(
   p_user_id BIGINT, p_method TEXT, p_account TEXT, p_name TEXT,
   p_amount_xu BIGINT, p_amount_vnd BIGINT
@@ -95,6 +124,9 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'req_id', v_id);
 END $$;
 
+-- ==========================================
+-- 7. HÀM XỬ LÝ GIFTCODE
+-- ==========================================
 CREATE OR REPLACE FUNCTION redeem_giftcode(p_user_id BIGINT, p_code TEXT)
 RETURNS JSONB LANGUAGE plpgsql AS $$
 DECLARE v_gc giftcodes;
@@ -114,5 +146,8 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'amount', v_gc.amount);
 END $$;
 
+-- ==========================================
+-- 8. MÃ GIẢM GIÁ MẶC ĐỊNH (Nếu chưa có)
+-- ==========================================
 INSERT INTO giftcodes (code, amount) VALUES ('TET2024', 5000), ('DUCK100', 1000)
 ON CONFLICT (code) DO NOTHING;
