@@ -1,7 +1,7 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000; 
-const MAX_BONUS_ADS_PER_DAY = 50; 
+const MAX_BONUS_ADS_PER_DAY = 250; // <-- ĐÃ ĐỔI THÀNH 250
 
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã cho ăn' });
     }
 
-    // 3. THU HOẠCH (ĐÃ SỬA: TỰ ĐỘNG BÁN TRỨNG THỪA)
+    // 3. THU HOẠCH (TỰ ĐỘNG BÁN TRỨNG THỪA)
     if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now(); const startTime = Number(user.eat_start_time);
       if (!startTime || now - startTime < 3600000) return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
