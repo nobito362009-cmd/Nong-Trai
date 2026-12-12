@@ -560,7 +560,6 @@
 
     function getEggRate(ducks) { return 25 + (ducks - 1) * 12.5; }
 
-    // HÀM ĐẾM NGƯỢC THỜI GIAN NGẪU NHIÊN (30-60S)
     function updateBonusTimer() {
       const timerEl = document.getElementById('bonus-timer'), btnEl = document.getElementById('bonus-ad-btn');
       if (!timerEl || !btnEl) return;
@@ -689,7 +688,6 @@
     }
     setInterval(updateMainButton, 1000);
 
-    // ĐÃ CẬP NHẬT: TÍNH TOÁN COOLDOWN NGẪU NHIÊN (30-60S)
     async function handleBonusAd() {
       const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
       
@@ -746,7 +744,14 @@
         } finally { isActionProcessing = false; if (btn.innerHTML === 'ĐANG TẢI...') btn.innerHTML = originalText; }
       } else if (Date.now() - userData.eat_start_time >= 3600000) {
         isActionProcessing = true;
-        try { const res = await fetchAPI('harvest', 'POST'); if (res) { showFloatingText(`+${Math.floor(getEggRate(userData.ducks))} 🥚`, document.getElementById('main-action-btn')); await loadState(); } } 
+        try { 
+          const res = await fetchAPI('harvest', 'POST'); 
+          if (res) { 
+            showFloatingText(`+${Math.floor(getEggRate(userData.ducks))} 🥚`, document.getElementById('main-action-btn')); 
+            if (res.bonusCoins > 0) showToast(`Kho đầy! Tự động bán ${res.overflowEggs} trứng dư được +${res.bonusCoins} Xu`);
+            await loadState(); 
+          } 
+        } 
         finally { isActionProcessing = false; }
       }
     }
