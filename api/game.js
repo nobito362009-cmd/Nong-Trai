@@ -3,10 +3,8 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 const AD_COOLDOWN_MS = 30 * 1000; 
 const MAX_BONUS_ADS_PER_DAY = 50; 
 
-// Hàm tính thời gian chờ ngẫu nhiên từ 30s đến 60s dựa vào mốc thời gian
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
-  // Lấy số dư của timestamp chia cho 31 để ra số từ 0-30, cộng với 30 => từ 30-60s
   const randomSecs = 30 + (Number(lastWatchTime) % 31);
   return randomSecs * 1000;
 }
@@ -100,16 +98,34 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Đã cho ăn' });
     }
 
-    // 3. THU HOẠCH
+    // 3. THU HOẠCH (ĐÃ SỬA: TỰ ĐỘNG BÁN TRỨNG THỪA)
     if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now(); const startTime = Number(user.eat_start_time);
       if (!startTime || now - startTime < 3600000) return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
+      
       const addedEggs = Math.floor(25 + (user.ducks - 1) * 12.5);
       const maxEggs = 25 * user.egg_storage_level;
-      const newEggs = Math.min(maxEggs, user.eggs + addedEggs);
-      const result = await pool.query('UPDATE users SET eggs = $1, eat_start_time = 0 WHERE id = $2 AND eat_start_time = $3', [newEggs, user.id, startTime]);
+      
+      let newEggs = user.eggs + addedEggs;
+      let overflowEggs = 0;
+      let bonusCoins = 0;
+      let message = 'Thu hoạch thành công';
+
+      if (newEggs > maxEggs) {
+        overflowEggs = newEggs - maxEggs;
+        newEggs = maxEggs;
+        bonusCoins = overflowEggs * 3;
+        message = `Thu hoạch thành công (Kho đầy, tự động bán ${overflowEggs} trứng dư được +${bonusCoins} Xu)`;
+      }
+
+      const result = await pool.query(
+        'UPDATE users SET eggs = $1, coins = coins + $2, eat_start_time = 0 WHERE id = $3 AND eat_start_time = $4', 
+        [newEggs, bonusCoins, user.id, startTime]
+      );
+      
       if (result.rowCount === 0) return res.status(400).json({ error: 'Lỗi xác thực!' });
-      return res.status(200).json({ message: 'Thu hoạch thành công' });
+      
+      return res.status(200).json({ message: message, overflowEggs: overflowEggs, bonusCoins: bonusCoins, state: buildState(await getUserFromRequest(req)) });
     }
 
     // 4. BÁN TRỨNG
@@ -277,7 +293,6 @@ export default async function handler(req, res) {
       const now = Date.now();
       const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
       
-      // TÍNH TOÁN COOLDOWN NGẪU NHIÊN TỪ 30-60 GIÂY
       if (lastBonusWatch > 0) {
         const requiredCooldown = getBonusCooldown(lastBonusWatch);
         if ((now - lastBonusWatch) < requiredCooldown) {
