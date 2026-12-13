@@ -43,12 +43,14 @@ export async function getUserFromRequest(req) {
   let user = userRes.rows[0];
 
   if (!user) {
+    // KHI NGƯỜI CHƠI MỚI TẠO TÀI KHOẢN: TẶNG 100 LÚA (Đủ ăn 20 lần) VÀ 100 XU
     const insertRes = await pool.query(
-      `INSERT INTO users (id, username, first_name) VALUES ($1, $2, $3) RETURNING *`,
+      `INSERT INTO users (id, username, first_name, feeds, coins) VALUES ($1, $2, $3, 100, 100) RETURNING *`,
       [tgIdStr, currentUsername, currentFirstName]
     );
     user = insertRes.rows[0];
 
+    // Xử lý link giới thiệu (Ref)
     const startParam = auth.params.get('start_param');
     if (startParam && startParam.startsWith('ref_')) {
       const inviterTgId = startParam.replace('ref_', '');
@@ -64,6 +66,7 @@ export async function getUserFromRequest(req) {
       }
     }
   } else {
+    // Cập nhật tên/username nếu có thay đổi
     if (user.username !== currentUsername || user.first_name !== currentFirstName) {
       await pool.query(
         'UPDATE users SET username = $1, first_name = $2 WHERE id = $3',
