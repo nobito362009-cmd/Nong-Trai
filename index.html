@@ -57,7 +57,6 @@
     }
     .toast-notification.show { opacity: 1; top: 15%; }
 
-    /* CSS CHO MÀN HÌNH CHỜ QUẢNG CÁO */
     .loading-overlay {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
       background: rgba(0, 0, 0, 0.75); z-index: 99998; display: none;
@@ -178,7 +177,6 @@
   </style>
 </head>
 <body>
-  <!-- MÀN HÌNH CHỜ QUẢNG CÁO -->
   <div class="loading-overlay" id="loading-overlay">
     <div class="spinner"></div>
     <div>Đang tải quảng cáo...</div>
@@ -440,7 +438,6 @@
         }, 2500);
     }
 
-    // HÀM BẬT/TẮT MÀN HÌNH CHỜ QUẢNG CÁO
     function showLoading() {
       document.getElementById('loading-overlay').classList.add('active');
     }
@@ -452,39 +449,38 @@
       xu: 0, eggs: 0, feeds: 0, ducks: 1, eat_start_time: 0,
       egg_storage_level: 1, feed_storage_level: 1, rice_field_level: 1,
       last_feed_collect_at: Date.now(), last_checkin: null,
-      ads_watched_today: 0, ad_progress: 0, last_ad_watch_at: 0, last_bonus_ad_watch_at: 0,
+      ads_watched_today: 0, task_ads_today: 0, ad_progress: 0,
+      last_ad_watch_at: 0, last_bonus_ad_watch_at: 0,
       joined_group: false, invited_friends: 0
     };
 
     let isActionProcessing = false;
-    let isAdProcessing = false; // Biến chặn bấm nhiều lần
+    let isAdProcessing = false;
 
     async function showIntegratedAd() {
-      let success = false;
       const playAdsgram = async () => {
         if (typeof window.Adsgram === 'undefined') return false;
         try {
           const AdController = window.Adsgram.init({ blockId: "63554" });
           const result = await AdController.show();
-          return !result?.error && result !== false;
+          return result && (result.done === true || result === true);
         } catch (e) { return false; }
       };
       const playMonetag = async () => {
         if (typeof window.show_12437608 === 'undefined') return false;
         try {
           const result = await window.show_12437608();
-          return result !== false && result !== null;
+          return result === true;
         } catch (e) { return false; }
       };
       const useMonetagFirst = Math.random() < 0.8;
       if (useMonetagFirst) {
-        success = await playMonetag();
-        if (!success) success = await playAdsgram();
+        if (await playMonetag()) return true;
+        return await playAdsgram();
       } else {
-        success = await playAdsgram();
-        if (!success) success = await playMonetag();
+        if (await playAdsgram()) return true;
+        return await playMonetag();
       }
-      return success;
     }
 
     let currentLbTab = 'coins';
@@ -682,19 +678,29 @@
       }
     }
 
+    // ĐÃ SỬA: DÙNG RIÊNG task_ads_today, GIỚI HẠN 30 LƯỢT/NGÀY
     function updateAdMissionStatus() {
       const btn = document.getElementById('mission-ad-btn'), text = document.getElementById('ad-progress-text');
-      const totalWatched = userData.ads_watched_today || 0, progress = userData.ad_progress || 0;
+      const taskWatched = userData.task_ads_today || 0;
+      const progress = userData.ad_progress || 0;
       const lastWatch = userData.last_ad_watch_at || 0, now = Date.now(), COOLDOWN = 30 * 1000;
       
-      if (totalWatched >= 20) { text.innerText = 'Hết lượt hôm nay (20/20)'; btn.innerText = 'Hết lượt'; btn.style.background = '#9ca3af'; btn.style.borderColor = '#4b5563'; btn.style.opacity = '0.6'; btn.disabled = true; return; }
-      if (progress >= 3) { text.innerText = 'Đã hoàn thành!'; btn.innerText = 'Nhận 25 💰'; btn.style.background = '#10b981'; btn.style.borderColor = '#064e3b'; btn.style.opacity = '1'; btn.disabled = false; return; }
+      if (taskWatched >= 30) {
+        text.innerText = 'Hết lượt nhiệm vụ hôm nay (30/30)';
+        btn.innerText = 'Hết lượt';
+        btn.style.background = '#9ca3af'; btn.style.borderColor = '#4b5563'; btn.style.opacity = '0.6'; btn.disabled = true; return;
+      }
+      if (progress >= 3) {
+        text.innerText = `Đã xem ${taskWatched}/30 QC — Nhận thưởng 25 💰`;
+        btn.innerText = 'Nhận 25 💰';
+        btn.style.background = '#10b981'; btn.style.borderColor = '#064e3b'; btn.style.opacity = '1'; btn.disabled = false; return;
+      }
       if (lastWatch > 0 && (now - lastWatch) < COOLDOWN) {
         const remain = Math.ceil((COOLDOWN - (now - lastWatch)) / 1000), m = Math.floor(remain / 60), s = remain % 60;
-        text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${totalWatched}/20) — Chờ ${m}:${String(s).padStart(2, '0')}`;
+        text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${taskWatched}/30) — Chờ ${m}:${String(s).padStart(2, '0')}`;
         btn.innerText = 'Chờ...'; btn.style.background = '#9ca3af'; btn.style.borderColor = '#4b5563'; btn.style.opacity = '0.6'; btn.disabled = true; return;
       }
-      text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${totalWatched}/20)`;
+      text.innerText = `Tiến độ: ${progress}/3 (Tổng: ${taskWatched}/30)`;
       btn.innerText = 'Xem'; btn.style.background = ''; btn.style.borderColor = ''; btn.style.opacity = '1'; btn.disabled = false;
     }
 
@@ -719,10 +725,8 @@
     }
     setInterval(updateMainButton, 1000);
 
-    // XỬ LÝ NHẬN QUÀ (CÓ MÀN HÌNH CHỜ)
     async function handleBonusAd() {
-      if (isAdProcessing) return; // Chặn bấm nhiều lần
-      
+      if (isAdProcessing) return;
       const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
       let cooldownMs = 30 * 1000;
       if (lastBonusWatch > 0) cooldownMs = (30 + (lastBonusWatch % 31)) * 1000;
@@ -732,16 +736,14 @@
       }
 
       isAdProcessing = true;
-      showLoading(); // Hiện màn hình chờ
-
+      showLoading();
       try {
         const ticketRes = await fetchAPI('get_ad_ticket');
         if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
 
         const adSuccess = await showIntegratedAd(); 
-        hideLoading(); // Tắt màn hình chờ khi quảng cáo đã hiện hoặc bị lỗi
-
-        if (!adSuccess) { isAdProcessing = false; return showToast('Không có quảng cáo khả dụng, vui lòng thử lại!'); }
+        hideLoading(); 
+        if (!adSuccess) { isAdProcessing = false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
 
         const res = await fetchAPI('watch_bonus_ad', 'POST', { ticket: ticketRes.ticket });
         if (res) { showFloatingText(res.message, document.querySelector('.bonus-ad-btn')); showToast(`🎉 Bạn nhận được ${res.message}!`); loadState(); }
@@ -752,12 +754,12 @@
       }
     }
 
-    // XỬ LÝ NHIỆM VỤ XEM QC (CÓ MÀN HÌNH CHỜ)
+    // ĐÃ SỬA: NHIỆM VỤ DÙNG task_ads_today RIÊNG VÀ GIỚI HẠN 30
     async function handleAdMission() {
       if (isAdProcessing) return;
 
-      const totalWatched = userData.ads_watched_today || 0, progress = userData.ad_progress || 0;
-      if (totalWatched >= 20) return showToast('Bạn đã đạt giới hạn hôm nay (20 lần)!');
+      const taskWatched = userData.task_ads_today || 0, progress = userData.ad_progress || 0;
+      if (taskWatched >= 30) return showToast('Bạn đã đạt giới hạn nhiệm vụ hôm nay (30 lần)!');
       if (progress >= 3) { const res = await fetchAPI('claim_ad_reward', 'POST'); if (res) { showToast('✅ Nhận thành công 25 💰!'); loadState(); } return; }
 
       const lastWatch = userData.last_ad_watch_at || 0, now = Date.now(), COOLDOWN = 30 * 1000;
@@ -768,15 +770,13 @@
 
       isAdProcessing = true;
       showLoading();
-
       try {
         const ticketRes = await fetchAPI('get_ad_ticket');
         if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
 
         const adSuccess = await showIntegratedAd(); 
         hideLoading();
-
-        if (!adSuccess) { isAdProcessing = false; return showToast('Không có quảng cáo khả dụng, vui lòng thử lại!'); }
+        if (!adSuccess) { isAdProcessing = false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
 
         const res = await fetchAPI('watch_ad', 'POST', { ticket: ticketRes.ticket });
         if (res) { showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`); loadState(); }
@@ -787,23 +787,17 @@
       }
     }
 
-    // XỬ LÝ CHO ĂN (CÓ MÀN HÌNH CHỜ)
     async function handleMainAction() {
       if (isActionProcessing) return;
-      
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
-        
         isActionProcessing = true;
-        showLoading(); // Hiện màn hình chờ
-
+        showLoading(); 
         try {
           const adSuccess = await showIntegratedAd(); 
-          hideLoading(); // Tắt màn hình chờ
-
-          if (!adSuccess) { isActionProcessing = false; return showToast('Không có quảng cáo khả dụng, vui lòng thử lại!'); }
-          
+          hideLoading(); 
+          if (!adSuccess) { isActionProcessing = false; return showToast('Quảng cáo chưa hoàn tất!'); }
           const res = await fetchAPI('feed', 'POST');
           if (res) { showToast('Đã cho vịt ăn!'); await loadState(); }
         } catch (e) {
@@ -824,32 +818,6 @@
       }
     }
 
-    // XỬ LÝ ĐIỂM DANH (CÓ MÀN HÌNH CHỜ)
-    async function handleCheckin() {
-      if (isAdProcessing) return;
-      
-      const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-      let lastCheckinStr = userData.last_checkin ? new Date(userData.last_checkin).toISOString().slice(0, 10) : '';
-      if (lastCheckinStr === vnDate) return showToast('Hôm nay bạn đã điểm danh rồi!');
-
-      isAdProcessing = true;
-      showLoading();
-
-      try {
-        const adSuccess = await showIntegratedAd(); 
-        hideLoading();
-
-        if (!adSuccess) { isAdProcessing = false; return showToast('Không có quảng cáo khả dụng!'); }
-
-        const res = await fetchAPI('checkin', 'POST');
-        if (res) { showToast('✅ Điểm danh thành công! +25 💰'); loadState(); }
-      } catch (e) {
-        hideLoading();
-      } finally {
-        isAdProcessing = false;
-      }
-    }
-
     document.getElementById('buy-btn').addEventListener('click', async function() {
       if (userData.ducks >= 10 || this.disabled) return;
       this.disabled = true; this.innerText = 'Đang mua...';
@@ -863,6 +831,27 @@
     async function doUpgradeRiceField() { const res = await fetchAPI('upgrade', 'POST', { type: 'rice' }); if (res) { showToast('🌱 Nâng cấp Ruộng Lúa thành công!'); loadState(); } }
     async function sellAllEggs() { if (userData.eggs <= 0) return showToast('Không có trứng để bán!'); const res = await fetchAPI('sell-eggs', 'POST'); if (res) { showToast(`Bán thành công! +${userData.eggs * 3} Xu`); loadState(); } }
 
+    async function handleCheckin() {
+      if (isAdProcessing) return;
+      const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+      let lastCheckinStr = userData.last_checkin ? new Date(userData.last_checkin).toISOString().slice(0, 10) : '';
+      if (lastCheckinStr === vnDate) return showToast('Hôm nay bạn đã điểm danh rồi!');
+
+      isAdProcessing = true;
+      showLoading();
+      try {
+        const adSuccess = await showIntegratedAd(); 
+        hideLoading();
+        if (!adSuccess) { isAdProcessing = false; return showToast('Quảng cáo chưa hoàn tất!'); }
+        const res = await fetchAPI('checkin', 'POST');
+        if (res) { showToast('✅ Điểm danh thành công! +25 💰'); loadState(); }
+      } catch (e) {
+        hideLoading();
+      } finally {
+        isAdProcessing = false;
+      }
+    }
+    
     async function redeemCode() {
       const input = document.getElementById('giftcode-input'), code = input.value.trim().toUpperCase();
       if (!code) return;
