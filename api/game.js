@@ -1,6 +1,6 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
-const AD_COOLDOWN_MS = 30 * 1000; 
+const AD_COOLDOWN_MS = 30 * 1000;
 const MAX_BONUS_ADS_PER_DAY = 250; // Nút Nhận Quà
 const MAX_TASK_ADS_PER_DAY = 30;   // Nhiệm vụ xem 3 video
 const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
@@ -12,9 +12,9 @@ function getBonusCooldown(lastWatchTime) {
 }
 
 function getStartOfWeek() {
-  const now = new Date(Date.now() + 7 * 3600 * 1000); 
-  const day = now.getUTCDay() || 7; 
-  now.setUTCDate(now.getUTCDate() - day + 1); 
+  const now = new Date(Date.now() + 7 * 3600 * 1000);
+  const day = now.getUTCDay() || 7;
+  now.setUTCDate(now.getUTCDate() - day + 1);
   return now.toISOString().slice(0, 10);
 }
 
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   try {
     const settingRes = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
     if (settingRes.rows[0]?.value === 'true') {
-        return res.status(503).json({ error: 'Hệ thống đang bảo trì để nâng cấp. Vui lòng quay lại sau ít phút!' });
+      return res.status(503).json({ error: 'Hệ thống đang bảo trì để nâng cấp. Vui lòng quay lại sau ít phút!' });
     }
 
     const user = await getUserFromRequest(req);
@@ -35,8 +35,35 @@ export default async function handler(req, res) {
     }
 
     // API CẤP VÉ XEM QUẢNG CÁO
+    // Kiểm tra cooldown/giới hạn TRƯỚC khi cấp vé -> user không phải xem QC xong mới báo lỗi
     if (req.method === 'GET' && action === 'get_ad_ticket') {
-      await pool.query(`DELETE FROM ad_tickets WHERE user_id = $1 AND created_at < NOW() - INTERVAL '5 minutes'`, [user.id]);
+      const type = url.searchParams.get('type') || 'other';
+
+      if (type === 'bonus') {
+        const rewardWatchedToday = (user.ads_watched_today || 0) - (user.task_ads_today || 0);
+        if (rewardWatchedToday >= MAX_BONUS_ADS_PER_DAY) {
+          return res.status(400).json({ error: `Đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt/ngày!` });
+        }
+        const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
+        if (lastBonusWatch > 0) {
+          const requiredCooldown = getBonusCooldown(lastBonusWatch);
+          if (Date.now() - lastBonusWatch < requiredCooldown) {
+            const remain = Math.ceil((requiredCooldown - (Date.now() - lastBonusWatch)) / 1000);
+            return res.status(400).json({ error: `Vui lòng chờ ${remain} giây để xem tiếp!` });
+          }
+        }
+      } else if (type === 'task') {
+        if ((user.task_ads_today || 0) >= MAX_TASK_ADS_PER_DAY) {
+          return res.status(400).json({ error: `Đã đạt giới hạn nhiệm vụ hôm nay (${MAX_TASK_ADS_PER_DAY} lần)!` });
+        }
+        const lastWatch = Number(user.last_ad_watch_at) || 0;
+        if (lastWatch > 0 && (Date.now() - lastWatch) < AD_COOLDOWN_MS) {
+          const remain = Math.ceil((AD_COOLDOWN_MS - (Date.now() - lastWatch)) / 1000);
+          return res.status(400).json({ error: `Vui lòng chờ ${remain} giây nữa!` });
+        }
+      }
+
+      await pool.query(`DELETE FROM ad_tickets WHERE user_id = $1 AND created_at < NOW() - INTERVAL '30 minutes'`, [user.id]);
       const ticketCode = Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
       await pool.query(`INSERT INTO ad_tickets (user_id, ticket_code) VALUES ($1, $2)`, [user.id, ticketCode]);
       return res.status(200).json({ ticket: ticketCode });
@@ -46,10 +73,10 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'leaderboard') {
       const type = url.searchParams.get('type') || 'coins';
       let orderBy = 'coins DESC';
-      
+
       if (type === 'invites') orderBy = 'invited_friends DESC';
       else if (type === 'ads') orderBy = `CASE WHEN last_ad_date = (NOW() + INTERVAL '7 hours')::date THEN ads_watched_today ELSE 0 END DESC`;
-      else if (type === 'weekly') orderBy = 'weekly_ads DESC'; 
+      else if (type === 'weekly') orderBy = 'weekly_ads DESC';
 
       const result = await pool.query(
         `SELECT username, first_name, id, coins, invited_friends, total_ads_watched, weekly_ads,
@@ -64,7 +91,7 @@ export default async function handler(req, res) {
       const now = Date.now();
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       const startOfWeek = getStartOfWeek();
-      
+
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
       let lastWeekResetStr = user.last_week_reset ? new Date(user.last_week_reset).toISOString().slice(0, 10) : '';
 
@@ -81,7 +108,7 @@ export default async function handler(req, res) {
       const rate = 40 + (user.rice_field_level - 1) * 10;
       const lastCollect = Number(user.last_feed_collect_at) || now;
       const gained = Math.floor(rate * (now - lastCollect) / 3600000);
-      
+
       if (gained > 0) {
         const maxFeeds = 180 * user.feed_storage_level;
         const newFeeds = Math.min(maxFeeds, user.feeds + gained);
@@ -103,9 +130,9 @@ export default async function handler(req, res) {
         const finishTime = new Date(Date.now() + 3600000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
         fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            chat_id: user.id, 
-            text: `🦆 <b>ĐÃ CHO VỊT ĂN!</b>\n\nVịt của bạn sẽ đẻ trứng xong vào lúc <b>${finishTime}</b>.\nNhớ quay lại thu hoạch đúng giờ để tránh bị tràn kho nhé!`, 
+          body: JSON.stringify({
+            chat_id: user.id,
+            text: `🦆 <b>ĐÃ CHO VỊT ĂN!</b>\n\nVịt của bạn sẽ đẻ trứng xong vào lúc <b>${finishTime}</b>.\nNhớ quay lại thu hoạch đúng giờ để tránh bị tràn kho nhé!`,
             parse_mode: 'HTML',
             reply_markup: {
               inline_keyboard: [[
@@ -123,10 +150,10 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'harvest') {
       const now = Date.now(); const startTime = Number(user.eat_start_time);
       if (!startTime || now - startTime < 3600000) return res.status(400).json({ error: 'Chưa đến giờ thu hoạch!' });
-      
+
       const addedEggs = Math.floor(25 + (user.ducks - 1) * 12.5);
       const maxEggs = 25 * user.egg_storage_level;
-      
+
       let newEggs = user.eggs + addedEggs;
       let overflowEggs = 0;
       let bonusCoins = 0;
@@ -140,12 +167,12 @@ export default async function handler(req, res) {
       }
 
       const result = await pool.query(
-        'UPDATE users SET eggs = $1, coins = coins + $2, eat_start_time = 0 WHERE id = $3 AND eat_start_time = $4', 
+        'UPDATE users SET eggs = $1, coins = coins + $2, eat_start_time = 0 WHERE id = $3 AND eat_start_time = $4',
         [newEggs, bonusCoins, user.id, startTime]
       );
-      
+
       if (result.rowCount === 0) return res.status(400).json({ error: 'Lỗi xác thực!' });
-      
+
       return res.status(200).json({ message: message, overflowEggs: overflowEggs, bonusCoins: bonusCoins, state: buildState(await getUserFromRequest(req)) });
     }
 
@@ -195,7 +222,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'join_group') {
       if (user.joined_group) return res.status(400).json({ error: 'Bạn đã nhận thưởng rồi!' });
       const BOT_TOKEN = process.env.BOT_TOKEN;
-      const GROUP_USERNAME = '@nongtraivitchat'; 
+      const GROUP_USERNAME = '@nongtraivitchat';
       try {
         const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${GROUP_USERNAME}&user_id=${user.id}`);
         const tgData = await tgRes.json();
@@ -234,13 +261,13 @@ export default async function handler(req, res) {
 
       const vnd = Math.floor(amount * 0.8);
       const result = await pool.query('SELECT request_withdraw($1, $2, $3, $4, $5, $6) as res', [user.id, method, account, name, amount, vnd]);
-      
+
       const data = result.rows[0].res;
       if (!data.ok) return res.status(400).json({ error: data.error === 'insufficient_balance' ? 'Số dư không đủ' : data.error });
 
       const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
       const BOT_TOKEN = process.env.BOT_TOKEN;
-      
+
       if (BOT_TOKEN) {
         if (ADMIN_ID) {
           const adminMsg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b> (${vnd.toLocaleString()} VNĐ)\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
@@ -261,9 +288,9 @@ export default async function handler(req, res) {
         const userMsg = `⏳ <b>ĐÃ GỬI YÊU CẦU RÚT TIỀN!</b>\n\n💰 Số Xu: <b>${amount}</b>\n💵 Nhận được: <b>${vnd.toLocaleString('vi-VN')} VNĐ</b>\n🏦 Phương thức: ${method}\n\n<i>Yêu cầu đang chờ Admin xét duyệt. Vui lòng chờ trong ít phút nhé!</i>`;
         fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            chat_id: user.id, 
-            text: userMsg, 
+          body: JSON.stringify({
+            chat_id: user.id,
+            text: userMsg,
             parse_mode: 'HTML',
             reply_markup: {
               inline_keyboard: [[
@@ -288,11 +315,12 @@ export default async function handler(req, res) {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
 
+      // Nới thời hạn vé lên 15 phút (QC dài + chờ đóng có thể > 2 phút)
       const ticketCheck = await pool.query(
         `SELECT id FROM ad_tickets 
          WHERE user_id = $1 AND ticket_code = $2 AND is_used = FALSE 
-         AND created_at > NOW() - INTERVAL '2 minutes'
-         AND created_at <= NOW() - INTERVAL '5 seconds'`, 
+         AND created_at > NOW() - INTERVAL '15 minutes'
+         AND created_at <= NOW() - INTERVAL '5 seconds'`,
         [user.id, ticket]
       );
       if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Quảng cáo chưa hoàn tất hoặc vé đã hết hạn!' });
@@ -306,7 +334,7 @@ export default async function handler(req, res) {
 
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       const startOfWeek = getStartOfWeek();
-      
+
       await pool.query(
         `UPDATE users SET 
            ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
@@ -336,8 +364,8 @@ export default async function handler(req, res) {
       const ticketCheck = await pool.query(
         `SELECT id FROM ad_tickets 
          WHERE user_id = $1 AND ticket_code = $2 AND is_used = FALSE 
-         AND created_at > NOW() - INTERVAL '2 minutes'
-         AND created_at <= NOW() - INTERVAL '5 seconds'`, 
+         AND created_at > NOW() - INTERVAL '15 minutes'
+         AND created_at <= NOW() - INTERVAL '5 seconds'`,
         [user.id, ticket]
       );
       if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Quảng cáo chưa hoàn tất hoặc vé đã hết hạn!' });
@@ -347,10 +375,10 @@ export default async function handler(req, res) {
       if (rewardWatchedToday >= MAX_BONUS_ADS_PER_DAY) {
         return res.status(400).json({ error: `Đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt/ngày!` });
       }
-      
+
       const now = Date.now();
       const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
-      
+
       if (lastBonusWatch > 0) {
         const requiredCooldown = getBonusCooldown(lastBonusWatch);
         if ((now - lastBonusWatch) < requiredCooldown) {
@@ -363,13 +391,13 @@ export default async function handler(req, res) {
       const rewardMsg = isCoin ? `+${rewardAmount} Xu` : `+${rewardAmount} Trứng`;
       const vnDate = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
       const startOfWeek = getStartOfWeek();
-      
+
       if (isCoin) {
         await pool.query(
           `UPDATE users SET coins = coins + $1, total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
              weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
-             last_week_reset = $4, last_ad_date = $2, last_bonus_ad_watch_at = $3 WHERE id = $5`, 
+             last_week_reset = $4, last_ad_date = $2, last_bonus_ad_watch_at = $3 WHERE id = $5`,
           [rewardAmount, vnDate, now, startOfWeek, user.id]
         );
       } else {
@@ -377,7 +405,7 @@ export default async function handler(req, res) {
           `UPDATE users SET eggs = eggs + $1, total_ads_watched = total_ads_watched + 1, 
              ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
              weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
-             last_week_reset = $4, last_ad_date = $2, last_bonus_ad_watch_at = $3 WHERE id = $5`, 
+             last_week_reset = $4, last_ad_date = $2, last_bonus_ad_watch_at = $3 WHERE id = $5`,
           [rewardAmount, vnDate, now, startOfWeek, user.id]
         );
       }
@@ -387,7 +415,10 @@ export default async function handler(req, res) {
 
     return res.status(404).json({ error: 'Hành động không hợp lệ' });
   } catch (error) {
-    console.error('API Error:', error.message);
-    return res.status(error.message.includes('Unauthorized') || error.message.includes('khóa') ? 401 : 500).json({ error: error.message });
+    const msg = error.message || 'Unknown error';
+    const isAuth = msg.includes('Unauthorized') || msg.includes('khóa') || msg.includes('initData') || msg.includes('signature') || msg.includes('expired');
+    if (isAuth) console.warn('Auth Error:', msg);
+    else console.error('API Error:', msg);
+    return res.status(isAuth ? 401 : 500).json({ error: msg });
   }
 }
