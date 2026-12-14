@@ -1,10 +1,8 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000; 
-const MAX_BONUS_ADS_PER_DAY = 250; 
-
-// URL Mini App của bạn (Thay đổi nếu cần)
-const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
+const MAX_BONUS_ADS_PER_DAY = 250; // Nút Nhận Quà
+const MAX_TASK_ADS_PER_DAY = 30;   // Nhiệm vụ xem 3 video
 
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
@@ -69,9 +67,9 @@ export default async function handler(req, res) {
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
       let lastWeekResetStr = user.last_week_reset ? new Date(user.last_week_reset).toISOString().slice(0, 10) : '';
 
-      if (lastAdStr !== vnDate && user.ads_watched_today > 0) {
-        await pool.query('UPDATE users SET ads_watched_today = 0, ad_progress = 0, last_ad_watch_at = 0, last_bonus_ad_watch_at = 0 WHERE id = $1', [user.id]);
-        user.ads_watched_today = 0; user.ad_progress = 0; user.last_ad_watch_at = 0; user.last_bonus_ad_watch_at = 0;
+      if (lastAdStr !== vnDate && (user.ads_watched_today > 0 || user.task_ads_today > 0)) {
+        await pool.query('UPDATE users SET ads_watched_today = 0, task_ads_today = 0, ad_progress = 0, last_ad_watch_at = 0, last_bonus_ad_watch_at = 0 WHERE id = $1', [user.id]);
+        user.ads_watched_today = 0; user.task_ads_today = 0; user.ad_progress = 0; user.last_ad_watch_at = 0; user.last_bonus_ad_watch_at = 0;
       }
 
       if (lastWeekResetStr !== startOfWeek) {
@@ -110,7 +108,7 @@ export default async function handler(req, res) {
             parse_mode: 'HTML',
             reply_markup: {
               inline_keyboard: [[
-                { text: '🏡 Mở Nông Trại', web_app: { url: WEB_APP_URL } }
+                { text: '🏡 Mở Nông Trại', web_app: { url: 'https://nong-trai-omega.vercel.app/' } }
               ]]
             }
           })
@@ -219,7 +217,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 10. RÚT TIỀN (CÓ NÚT MỞ GAME)
+    // 10. RÚT TIỀN
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Nhập đủ thông tin' });
@@ -268,7 +266,7 @@ export default async function handler(req, res) {
             parse_mode: 'HTML',
             reply_markup: {
               inline_keyboard: [[
-                { text: '🏡 Mở Nông Trại', web_app: { url: WEB_APP_URL } }
+                { text: '🏡 Mở Nông Trại', web_app: { url: 'https://nong-trai-omega.vercel.app/' } }
               ]]
             }
           })
@@ -284,7 +282,7 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (CHECK VÉ + THỜI GIAN TỐI THIỂU 5 GIÂY)
+    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (GIỚI HẠN RIÊNG 30/NGÀY)
     if (req.method === 'POST' && action === 'watch_ad') {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
@@ -299,7 +297,9 @@ export default async function handler(req, res) {
       if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Quảng cáo chưa hoàn tất hoặc vé đã hết hạn!' });
       await pool.query(`UPDATE ad_tickets SET is_used = TRUE WHERE id = $1`, [ticketCheck.rows[0].id]);
 
-      if ((user.ads_watched_today || 0) >= 20) return res.status(400).json({ error: 'Đạt giới hạn 20 lần/ngày!' });
+      if ((user.task_ads_today || 0) >= MAX_TASK_ADS_PER_DAY) {
+        return res.status(400).json({ error: `Đã đạt giới hạn nhiệm vụ hôm nay (${MAX_TASK_ADS_PER_DAY} lần)!` });
+      }
       const now = Date.now();
       if (Number(user.last_ad_watch_at) > 0 && (now - Number(user.last_ad_watch_at)) < AD_COOLDOWN_MS) return res.status(400).json({ error: 'Chờ chút để xem tiếp!' });
 
@@ -309,6 +309,7 @@ export default async function handler(req, res) {
       await pool.query(
         `UPDATE users SET 
            ads_watched_today = CASE WHEN last_ad_date = $2 THEN ads_watched_today + 1 ELSE 1 END,
+           task_ads_today = CASE WHEN last_ad_date = $2 THEN task_ads_today + 1 ELSE 1 END,
            ad_progress = CASE WHEN last_ad_date = $2 THEN ad_progress + 1 ELSE 1 END,
            total_ads_watched = total_ads_watched + 1,
            weekly_ads = CASE WHEN last_week_reset = $4 THEN weekly_ads + 1 ELSE 1 END,
@@ -326,7 +327,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (CHECK VÉ + THỜI GIAN TỐI THIỂU 5 GIÂY + RANDOM 30-60S)
+    // 14. XEM QUẢNG CÁO TỰ DO (GIỚI HẠN RIÊNG 250/NGÀY)
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
@@ -341,7 +342,11 @@ export default async function handler(req, res) {
       if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Quảng cáo chưa hoàn tất hoặc vé đã hết hạn!' });
       await pool.query(`UPDATE ad_tickets SET is_used = TRUE WHERE id = $1`, [ticketCheck.rows[0].id]);
 
-      if ((user.ads_watched_today || 0) >= MAX_BONUS_ADS_PER_DAY) return res.status(400).json({ error: `Đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt/ngày!` });
+      // Số lượt nhận quà hôm nay = tổng QC hôm nay - số QC làm nhiệm vụ
+      const rewardWatchedToday = (user.ads_watched_today || 0) - (user.task_ads_today || 0);
+      if (rewardWatchedToday >= MAX_BONUS_ADS_PER_DAY) {
+        return res.status(400).json({ error: `Đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt/ngày!` });
+      }
       
       const now = Date.now();
       const lastBonusWatch = Number(user.last_bonus_ad_watch_at) || 0;
