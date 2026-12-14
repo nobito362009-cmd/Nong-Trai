@@ -98,12 +98,11 @@ export default async function handler(req, res) {
       // LỆNH DÀNH CHO ADMIN
       if (senderId === ADMIN_ID) {
         
-        // LỆNH /traothuongtuan (MỚI THÊM)
+        // LỆNH /traothuongtuan
         if (text.startsWith('/traothuongtuan')) {
           try {
             await callTg('sendMessage', { chat_id: chatId, text: '⏳ Đang quét Bảng Xếp Hạng và trao thưởng...' });
 
-            // Lấy Top 3
             const topRes = await pool.query(
               `SELECT id, username, first_name, weekly_ads FROM users WHERE weekly_ads > 0 ORDER BY weekly_ads DESC LIMIT 3`
             );
@@ -120,13 +119,11 @@ export default async function handler(req, res) {
               const u = topRes.rows[i];
               const prize = rewards[i];
               
-              // Cộng xu
               await pool.query('UPDATE users SET coins = coins + $1 WHERE id = $2', [prize, u.id]);
               
               const name = getDisplayName(u);
               msg += `Top ${i + 1}: <b>${name}</b> (${u.weekly_ads} QC) -> Thưởng <b>+${prize} Xu</b>\n`;
 
-              // Gửi tin nhắn chúc mừng cho người chơi
               callTg('sendMessage', {
                 chat_id: u.id,
                 text: `🎉 <b>CHÚC MỪNG BẠN!</b>\n\nBạn đã xuất sắc đạt <b>Top ${i + 1}</b> Xem Quảng Cáo Nhiều Nhất Tuần Vừa Qua (${u.weekly_ads} QC).\n\nPhần thưởng <b>+${prize} Xu</b> đã được cộng vào tài khoản của bạn. Hãy tiếp tục cày cuốc trong tuần này nhé!`,
@@ -134,14 +131,12 @@ export default async function handler(req, res) {
               }).catch(()=>{});
             }
 
-            // Reset BXH tuần cho toàn bộ người chơi
             await pool.query('UPDATE users SET weekly_ads = 0');
             msg += `\n🔄 <i>Bảng xếp hạng tuần đã được reset về 0.</i>`;
 
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
             
-            // Gửi thông báo lên nhóm chat chung (nếu bạn muốn)
-            const GROUP_CHAT_ID = '@nongtraivitchat'; // Thay bằng ID nhóm của bạn nếu cần
+            const GROUP_CHAT_ID = '@nongtraivitchat';
             callTg('sendMessage', {
               chat_id: GROUP_CHAT_ID,
               text: `🏆 <b>VINH DANH TOP XEM QUẢNG CÁO TUẦN VỪA QUA!</b>\n\n` +
@@ -186,12 +181,12 @@ export default async function handler(req, res) {
             return res.status(200).json({ ok: true });
           }
           try {
-            const res = await pool.query('SELECT id, username, first_name, ads_watched_today, total_ads_watched, coins, is_banned FROM users WHERE id = $1', [targetId]);
+            const res = await pool.query('SELECT id, username, first_name, ads_watched_today, task_ads_today, total_ads_watched, coins, is_banned FROM users WHERE id = $1', [targetId]);
             if (res.rows.length === 0) {
               await callTg('sendMessage', { chat_id: chatId, text: `❌ Không tìm thấy người chơi có ID: <code>${targetId}</code>`, parse_mode: 'HTML' });
             } else {
               const u = res.rows[0];
-              let msg = `🕵️‍♂️ <b>THÔNG TIN NGƯỜI CHƠI</b>\n\n👤 Tên: <b>${u.first_name || 'N/A'}</b> (@${u.username || 'N/A'})\n🆔 ID: <code>${u.id}</code>\n📺 Xem hôm nay: <b>${u.ads_watched_today || 0}</b> lượt\n📺 Xem cả đời: <b>${u.total_ads_watched || 0}</b> lượt\n💰 Số Xu: <b>${Number(u.coins).toLocaleString('vi-VN')}</b>\n🔒 Trạng thái: <b>${u.is_banned ? 'ĐANG BỊ KHÓA 🔴' : 'Bình thường 🟢'}</b>\n`;
+              let msg = `🕵️‍♂️ <b>THÔNG TIN NGƯỜI CHƠI</b>\n\n👤 Tên: <b>${u.first_name || 'N/A'}</b> (@${u.username || 'N/A'})\n🆔 ID: <code>${u.id}</code>\n📺 Xem hôm nay: <b>${u.ads_watched_today || 0}</b> lượt\n📋 Nhiệm vụ hôm nay: <b>${u.task_ads_today || 0}</b> lượt\n📺 Xem cả đời: <b>${u.total_ads_watched || 0}</b> lượt\n💰 Số Xu: <b>${Number(u.coins).toLocaleString('vi-VN')}</b>\n🔒 Trạng thái: <b>${u.is_banned ? 'ĐANG BỊ KHÓA 🔴' : 'Bình thường 🟢'}</b>\n`;
               await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
             }
           } catch (error) { await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` }); }
