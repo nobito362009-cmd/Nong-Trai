@@ -73,11 +73,11 @@ export default async function handler(req, res) {
 
         if (payload.startsWith('ref_')) {
           const inviterId = payload.replace('ref_', '');
-          const directLink = `https://t.me/${BOT_USER}?startapp=ref_${inviterId}`;
+          const directLink = `https://t.me/${BOT_USER}/Play?startapp=ref_${inviterId}`;
           inviteText = `\n🎁 Bạn được mời bởi ID <code>${inviterId}</code>.\nNhấn nút bên dưới để vào game và nhận quà tân thủ nhé!`;
           replyMarkup = { inline_keyboard: [[ { text: '🦆 Vào Nông Trại Vịt', url: directLink } ]] };
         } else {
-          replyMarkup = { inline_keyboard: [[ { text: '🦆 Mở Nông Trại Vịt', web_app: { url: WEB_APP_URL } } ]] };
+          replyMarkup = { inline_keyboard: [[ { text: '🦆 Mở Nông Trại Vịt', url: `https://t.me/${BOT_USER}/Play` } ]] };
         }
 
         await callTg('sendMessage', {
