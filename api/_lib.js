@@ -43,14 +43,13 @@ export async function getUserFromRequest(req) {
   let user = userRes.rows[0];
 
   if (!user) {
-    // KHI NGƯỜI CHƠI MỚI TẠO TÀI KHOẢN: TẶNG 100 LÚA (Đủ ăn 20 lần) VÀ 100 XU
+    // Tặng 100 Lúa và 100 Xu cho người chơi mới
     const insertRes = await pool.query(
       `INSERT INTO users (id, username, first_name, feeds, coins) VALUES ($1, $2, $3, 100, 100) RETURNING *`,
       [tgIdStr, currentUsername, currentFirstName]
     );
     user = insertRes.rows[0];
 
-    // Xử lý link giới thiệu (Ref)
     const startParam = auth.params.get('start_param');
     if (startParam && startParam.startsWith('ref_')) {
       const inviterTgId = startParam.replace('ref_', '');
@@ -66,7 +65,6 @@ export async function getUserFromRequest(req) {
       }
     }
   } else {
-    // Cập nhật tên/username nếu có thay đổi
     if (user.username !== currentUsername || user.first_name !== currentFirstName) {
       await pool.query(
         'UPDATE users SET username = $1, first_name = $2 WHERE id = $3',
@@ -95,6 +93,7 @@ export function buildState(user) {
     last_feed_collect_at: Number(user.last_feed_collect_at),
     last_checkin: user.last_checkin,
     ads_watched_today: user.ads_watched_today || 0,
+    task_ads_today: user.task_ads_today || 0,
     ad_progress: user.ad_progress || 0,
     last_ad_watch_at: Number(user.last_ad_watch_at) || 0,
     last_bonus_ad_watch_at: Number(user.last_bonus_ad_watch_at) || 0,
