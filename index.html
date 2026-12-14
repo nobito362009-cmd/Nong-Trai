@@ -422,17 +422,30 @@
   </div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    let tg = window.Telegram?.WebApp || null;
+    if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
-    // Chặn mở ngoài Telegram / thiếu initData -> không spam API lỗi 500
-    if (!tg || !tg.initData) {
+    async function waitForInitData(maxWaitMs = 10000) {
+      const start = Date.now();
+      while (Date.now() - start < maxWaitMs) {
+        const w = window.Telegram?.WebApp;
+        if (w && w.initData) {
+          tg = w;
+          try { tg.ready(); tg.expand(); } catch (e) {}
+          return true;
+        }
+        await new Promise(r => setTimeout(r, 150));
+      }
+      return false;
+    }
+
+    function showTelegramOnlyScreen() {
       document.body.innerHTML = `<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;padding:20px;text-align:center;font-family:'Nunito',sans-serif;color:#451a03;background:#87CEEB;">
         <div style="font-size:60px;margin-bottom:10px;">🦆</div>
         <h2 style="font-weight:900;margin-bottom:10px;">Vui lòng mở game trong Telegram!</h2>
-        <p style="font-weight:700;">Bạn cần mở game thông qua bot Telegram để chơi.</p>
+        <p style="font-weight:700;margin-bottom:16px;">Bạn cần mở game thông qua bot Telegram để chơi.</p>
+        <button onclick="location.reload()" style="padding:10px 24px;border-radius:20px;border:2px solid #78350f;background:#f59e0b;color:#fff;font-weight:900;font-size:14px;cursor:pointer;">Thử lại</button>
       </div>`;
-      throw new Error('No Telegram initData');
     }
 
     function showAlert(msg) { tg?.showAlert ? tg.showAlert(String(msg)) : alert(msg); }
@@ -467,9 +480,8 @@
 
     let isActionProcessing = false;
     let isAdProcessing = false;
-    let adShowing = false; // 🔒 Khóa toàn cục chống 2 QC cùng lúc
+    let adShowing = false;
 
-    // ====== LOGIC QUẢNG CÁO CHỐNG LỖI & CHỐNG 2 QC ======
     function isAdActive() {
       if (document.hidden) return true;
       const iframes = document.querySelectorAll('iframe');
@@ -501,26 +513,24 @@
     async function waitForAdClose() {
       await new Promise(r => setTimeout(r, 500));
       let checks = 0;
-      while ((document.hidden || isAdActive()) && checks < 240) { // tối đa 120s
+      while ((document.hidden || isAdActive()) && checks < 240) {
         await new Promise(r => setTimeout(r, 500));
         checks++;
       }
       await new Promise(r => setTimeout(r, 300));
     }
 
-    async function ensureTicketMinAge(issuedAt, minMs = 5500) {
+    async function ensureTicketMinAge(issuedAt, minMs = 6500) {
       const wait = minMs - (Date.now() - issuedAt);
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
     }
 
-    // Trả về: 'success' | 'no_fill'
     async function tryMonetag() {
       if (typeof window.show_12437608 === 'undefined') return 'no_fill';
 
       const start = Date.now();
       let hadActivity = false;
       let adWasVisible = false;
-
       const initialIframes = document.querySelectorAll('iframe').length;
 
       const visibilityHandler = () => { adWasVisible = true; hadActivity = true; };
@@ -547,35 +557,24 @@
 
       try {
         let result;
-        try {
-          result = await window.show_12437608();
-        } catch (e) {
-          result = false;
-        }
+        try { result = await window.show_12437608(); } catch (e) { result = false; }
 
         const elapsed = Date.now() - start;
 
-        // 1) SDK báo true -> chắc chắn thành công
-        if (result === true) {
-          cleanup();
-          return 'success';
-        }
+        if (result === true) { cleanup(); return 'success'; }
 
-        // 2) Có bất kỳ dấu hiệu QC nào -> chờ đóng rồi tính success
         if (hadActivity || adWasVisible || isAdActive()) {
           await waitForAdClose();
           cleanup();
           return 'success';
         }
 
-        // 3) SDK chạy lâu >= 5s dù không bắt được signal -> vẫn tính đã xem đủ
         if (elapsed >= 5000) {
           await waitForAdClose();
           cleanup();
           return 'success';
         }
 
-        // 4) SDK resolve nhanh < 5s -> chờ thêm 4s xem QC có hiện không
         for (let i = 0; i < 20; i++) {
           await new Promise(r => setTimeout(r, 200));
           if (hadActivity || adWasVisible || isAdActive()) {
@@ -585,7 +584,6 @@
           }
         }
 
-        // 5) Chắc chắn không có QC -> no_fill
         cleanup();
         return 'no_fill';
       } catch (e) {
@@ -623,8 +621,6 @@
       try {
         const monetagResult = await tryMonetag();
         if (monetagResult === 'success') return true;
-
-        // Chỉ fallback Adsgram khi chắc chắn Monetag không có QC
         if (monetagResult === 'no_fill') {
           const adsgramResult = await tryAdsgram();
           return adsgramResult === 'success';
@@ -634,7 +630,6 @@
         adShowing = false;
       }
     }
-    // ====== HẾT LOGIC QUẢNG CÁO ======
 
     let currentLbTab = 'coins';
     function switchLbTab(type, el) {
@@ -740,11 +735,6 @@
         return `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding: 8px 0;"><div><div style="font-weight:900; color:#451a03;">- ${Number(item.amount_xu).toLocaleString('vi-VN')} Xu</div><div style="color:#6b7280; font-size:10px;">${dateStr}</div></div><div style="font-weight:900; color:${statusColor}; align-self:center;">${statusText}</div></div>`;
       }).join('');
     }
-
-    let usernameStr = tg?.initDataUnsafe?.user?.first_name || 'Người chơi';
-    if (tg?.initDataUnsafe?.user?.last_name) usernameStr += ' ' + tg.initDataUnsafe.user.last_name;
-    document.getElementById('username').innerText = usernameStr;
-    document.getElementById('user-avatar-fallback').innerText = (usernameStr.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2) || 'KH').toUpperCase();
 
     function getEggRate(ducks) { return 25 + (ducks - 1) * 12.5; }
 
@@ -909,7 +899,11 @@
 
         await ensureTicketMinAge(ticketAt);
         const res = await fetchAPI('watch_bonus_ad', 'POST', { ticket: ticketRes.ticket });
-        if (res) { showFloatingText(res.message, document.querySelector('.bonus-ad-btn')); showToast(`🎉 Bạn nhận được ${res.message}!`); loadState(); }
+        if (res) {
+          if (res.state) { userData = res.state; updateUI(); } else { loadState(); }
+          showFloatingText(res.message, document.querySelector('.bonus-ad-btn'));
+          showToast(`🎉 Bạn nhận được ${res.message}!`);
+        }
       } catch (e) {
         hideLoading();
       } finally {
@@ -944,7 +938,10 @@
 
         await ensureTicketMinAge(ticketAt);
         const res = await fetchAPI('watch_ad', 'POST', { ticket: ticketRes.ticket });
-        if (res) { showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`); loadState(); }
+        if (res) {
+          if (res.state) { userData = res.state; updateUI(); } else { loadState(); }
+          showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`);
+        }
       } catch (e) {
         hideLoading();
       } finally {
@@ -1065,14 +1062,17 @@
 
     function shareToTelegram() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
-      const userId = tg?.initDataUnsafe?.user?.id || 'guest', url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`, text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
+      const userId = tg?.initDataUnsafe?.user?.id || 'guest';
+      const url = `https://t.me/${BOT_USERNAME}?startapp=ref_${userId}`;
+      const text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
       if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
       else showAlert(`Link mời: ${url}`);
     }
 
     function copyInviteLink() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME!');
-      const userId = tg?.initDataUnsafe?.user?.id || 'guest', url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
+      const userId = tg?.initDataUnsafe?.user?.id || 'guest';
+      const url = `https://t.me/${BOT_USERNAME}?startapp=ref_${userId}`;
       if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(url).then(() => { if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); showToast('Đã sao chép link mời!'); });
       } else showAlert(`Link mời của bạn:\n${url}`);
@@ -1107,7 +1107,18 @@
       document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    (async function boot() {
+      const ok = await waitForInitData(10000);
+      if (!ok || !tg || !tg.initData) {
+        showTelegramOnlyScreen();
+        return;
+      }
+
+      let usernameStr = tg?.initDataUnsafe?.user?.first_name || 'Người chơi';
+      if (tg?.initDataUnsafe?.user?.last_name) usernameStr += ' ' + tg.initDataUnsafe.user.last_name;
+      document.getElementById('username').innerText = usernameStr;
+      document.getElementById('user-avatar-fallback').innerText = (usernameStr.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2) || 'KH').toUpperCase();
+
       loadState();
       setInterval(loadState, 60000);
 
@@ -1129,7 +1140,7 @@
           }
         }, 5000);
       }
-    });
+    })();
   </script>
 </body>
 </html>
