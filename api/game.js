@@ -3,6 +3,7 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 const AD_COOLDOWN_MS = 30 * 1000; 
 const MAX_BONUS_ADS_PER_DAY = 250; // Nút Nhận Quà
 const MAX_TASK_ADS_PER_DAY = 30;   // Nhiệm vụ xem 3 video
+const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
 
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
@@ -67,7 +68,7 @@ export default async function handler(req, res) {
       let lastAdStr = user.last_ad_date ? new Date(user.last_ad_date).toISOString().slice(0, 10) : '';
       let lastWeekResetStr = user.last_week_reset ? new Date(user.last_week_reset).toISOString().slice(0, 10) : '';
 
-      if (lastAdStr !== vnDate && (user.ads_watched_today > 0 || user.task_ads_today > 0)) {
+      if (lastAdStr !== vnDate && ((user.ads_watched_today || 0) > 0 || (user.task_ads_today || 0) > 0)) {
         await pool.query('UPDATE users SET ads_watched_today = 0, task_ads_today = 0, ad_progress = 0, last_ad_watch_at = 0, last_bonus_ad_watch_at = 0 WHERE id = $1', [user.id]);
         user.ads_watched_today = 0; user.task_ads_today = 0; user.ad_progress = 0; user.last_ad_watch_at = 0; user.last_bonus_ad_watch_at = 0;
       }
@@ -108,7 +109,7 @@ export default async function handler(req, res) {
             parse_mode: 'HTML',
             reply_markup: {
               inline_keyboard: [[
-                { text: '🏡 Mở Nông Trại', web_app: { url: 'https://nong-trai-omega.vercel.app/' } }
+                { text: '🏡 Mở Nông Trại', web_app: { url: WEB_APP_URL } }
               ]]
             }
           })
@@ -217,7 +218,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 10. RÚT TIỀN
+    // 10. RÚT TIỀN (CÓ NÚT MỞ GAME)
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Nhập đủ thông tin' });
@@ -266,7 +267,7 @@ export default async function handler(req, res) {
             parse_mode: 'HTML',
             reply_markup: {
               inline_keyboard: [[
-                { text: '🏡 Mở Nông Trại', web_app: { url: 'https://nong-trai-omega.vercel.app/' } }
+                { text: '🏡 Mở Nông Trại', web_app: { url: WEB_APP_URL } }
               ]]
             }
           })
@@ -282,7 +283,7 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (GIỚI HẠN RIÊNG 30/NGÀY)
+    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (CHECK VÉ >= 5 GIÂY + RIÊNG 30/NGÀY)
     if (req.method === 'POST' && action === 'watch_ad') {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
@@ -327,7 +328,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (GIỚI HẠN RIÊNG 250/NGÀY)
+    // 14. XEM QUẢNG CÁO TỰ DO (CHECK VÉ >= 5 GIÂY + RIÊNG 250/NGÀY + RANDOM 30-60S)
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
@@ -342,7 +343,6 @@ export default async function handler(req, res) {
       if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Quảng cáo chưa hoàn tất hoặc vé đã hết hạn!' });
       await pool.query(`UPDATE ad_tickets SET is_used = TRUE WHERE id = $1`, [ticketCheck.rows[0].id]);
 
-      // Số lượt nhận quà hôm nay = tổng QC hôm nay - số QC làm nhiệm vụ
       const rewardWatchedToday = (user.ads_watched_today || 0) - (user.task_ads_today || 0);
       if (rewardWatchedToday >= MAX_BONUS_ADS_PER_DAY) {
         return res.status(400).json({ error: `Đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt/ngày!` });
