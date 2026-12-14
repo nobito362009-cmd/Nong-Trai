@@ -457,37 +457,56 @@
     let isActionProcessing = false;
     let isAdProcessing = false;
 
-    // ĐÃ SỬA: CHỈ TÍNH THÀNH CÔNG KHI SDK XÁC NHẬN RÕ RÀNG (CHẶN TẮT NGANG)
+    // ƯU TIÊN MONETAG TRƯỚC -> CHỈ FALLBACK ADSGRAM KHI MONETAG HẾT QC (NO FILL)
+    // NẾU NGƯỜI CHƠI TẮT NGANG -> KHÔNG FALLBACK, KHÔNG CỘNG QC
     async function showIntegratedAd() {
+      const playMonetag = async () => {
+        if (typeof window.show_12437608 === 'undefined') {
+          return { success: false, noFill: true };
+        }
+        const start = Date.now();
+        try {
+          const result = await window.show_12437608();
+          const ok = result === true;
+          if (ok) return { success: true, noFill: false };
+          const elapsed = Date.now() - start;
+          return { success: false, noFill: elapsed < 2000 };
+        } catch (e) {
+          const elapsed = Date.now() - start;
+          return { success: false, noFill: elapsed < 2000 };
+        }
+      };
+
       const playAdsgram = async () => {
-        if (typeof window.Adsgram === 'undefined') return false;
+        if (typeof window.Adsgram === 'undefined') {
+          return { success: false, noFill: true };
+        }
+        const start = Date.now();
         try {
           const AdController = window.Adsgram.init({ blockId: "63554" });
           const result = await AdController.show();
-          return result === true || (result && result.done === true);
+          const ok = result === true || (result && result.done === true);
+          if (ok) return { success: true, noFill: false };
+          const elapsed = Date.now() - start;
+          return { success: false, noFill: elapsed < 2000 };
         } catch (e) {
-          return false;
+          const elapsed = Date.now() - start;
+          return { success: false, noFill: elapsed < 2000 };
         }
       };
 
-      const playMonetag = async () => {
-        if (typeof window.show_12437608 === 'undefined') return false;
-        try {
-          const result = await window.show_12437608();
-          return result === true;
-        } catch (e) {
-          return false;
-        }
-      };
+      // 1. Gọi Monetag trước
+      const monetag = await playMonetag();
+      if (monetag.success) return true;
 
-      const useMonetagFirst = Math.random() < 0.8;
-      if (useMonetagFirst) {
-        if (await playMonetag()) return true;
-        return await playAdsgram();
-      } else {
-        if (await playAdsgram()) return true;
-        return await playMonetag();
+      // 2. Monetag hết QC (no fill) -> mới thử Adsgram
+      if (monetag.noFill) {
+        const adsgram = await playAdsgram();
+        return adsgram.success;
       }
+
+      // 3. Monetag có hiện nhưng người chơi tắt ngang -> dừng, không cộng QC
+      return false;
     }
 
     let currentLbTab = 'coins';
