@@ -456,42 +456,79 @@
 
     let isActionProcessing = false;
     let isAdProcessing = false;
-    let adShowing = false; // 🔒 Khóa toàn cục cho MỌI quảng cáo
+    let adShowing = false; // 🔒 Khóa toàn cục chống 2 QC cùng lúc
 
-    // ====== LOGIC QC MỚI — CHỐNG 2 QC (MONETAG + ADSGRAM) CÙNG LÚC ======
-    // Nguyên tắc: CHỈ fallback Adsgram khi xác nhận 100% Monetag KHÔNG có QC.
-    // - SDK Monetag đôi khi resolve false/undefined RẤT NHANH (< 2s) dù QC VẪN đang hiện
-    //   -> phải kiểm tra page hidden + iframe trong DOM để xác nhận QC thực sự hiện hay không.
-    async function showIntegratedAd() {
-      if (adShowing) return false;
-      adShowing = true;
-      try {
-        const monetagResult = await tryMonetag();
-        if (monetagResult === 'success') return true;
-
-        if (monetagResult === 'no_fill') {
-          // Chắc chắn Monetag KHÔNG có QC -> mới thử Adsgram
-          const adsgramResult = await tryAdsgram();
-          return adsgramResult === 'success';
-        }
-
-        // 'uncertain' -> Monetag có thể đang hiện QC -> KHÔNG fallback
-        return false;
-      } finally {
-        adShowing = false;
+    // ====== LOGIC QUẢNG CÁO CHỐNG LỖI & CHỐNG 2 QC ======
+    function isAdActive() {
+      if (document.hidden) return true;
+      // Kiểm tra bất kỳ iframe nào đang hiển thị kích thước lớn
+      const iframes = document.querySelectorAll('iframe');
+      for (const el of iframes) {
+        try {
+          const style = window.getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          if (style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0 && rect.width > 100 && rect.height > 100) {
+            return true;
+          }
+        } catch (e) {}
       }
+      const selectors = [
+        '#adsgram-root', '[id*="adsgram"]', '[class*="adsgram"]',
+        '[id*="monetag"]', '[id*="libtl"]', '[id*="interstitial"]', '[id*="rewarded"]'
+      ];
+      for (const sel of selectors) {
+        try {
+          const el = document.querySelector(sel);
+          if (el && el.offsetParent !== null) {
+            const rect = el.getBoundingClientRect();
+            if (rect.width > 100 && rect.height > 100) return true;
+          }
+        } catch (e) {}
+      }
+      return false;
     }
 
-    // Trả về: 'success' | 'no_fill' | 'uncertain'
+    async function waitForAdClose() {
+      await new Promise(r => setTimeout(r, 500));
+      let checks = 0;
+      while ((document.hidden || isAdActive()) && checks < 600) { // chờ tối đa 5 phút
+        await new Promise(r => setTimeout(r, 500));
+        checks++;
+      }
+      await new Promise(r => setTimeout(r, 500));
+    }
+
+    // Trả về: 'success' | 'no_fill'
     async function tryMonetag() {
       if (typeof window.show_12437608 === 'undefined') return 'no_fill';
 
       const start = Date.now();
+      let hadActivity = false;
       let adWasVisible = false;
 
-      // Theo dõi page có bị ẩn không (QC fullscreen sẽ làm page hidden)
-      const visibilityHandler = () => { if (document.hidden) adWasVisible = true; };
+      const initialIframes = document.querySelectorAll('iframe').length;
+
+      const visibilityHandler = () => { adWasVisible = true; hadActivity = true; };
+      const blurHandler = () => { hadActivity = true; };
+      const clickHandler = () => { hadActivity = true; };
+
+      const observer = new MutationObserver(() => {
+        const curIframes = document.querySelectorAll('iframe').length;
+        if (curIframes > initialIframes) hadActivity = true;
+        if (isAdActive()) hadActivity = true;
+      });
+
       document.addEventListener('visibilitychange', visibilityHandler);
+      window.addEventListener('blur', blurHandler);
+      document.addEventListener('click', clickHandler, true);
+      try { observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
+
+      const cleanup = () => {
+        document.removeEventListener('visibilitychange', visibilityHandler);
+        window.removeEventListener('blur', blurHandler);
+        document.removeEventListener('click', clickHandler, true);
+        try { observer.disconnect(); } catch (e) {}
+      };
 
       try {
         let result;
@@ -501,60 +538,84 @@
           result = false;
         }
 
-        // 1) SDK báo true -> chắc chắn thành công
-        if (result === true) return 'success';
-
-        // 2) Page đã từng bị ẩn -> QC đã thực sự hiện (dù SDK báo false)
-        if (adWasVisible) return 'success';
-
-        // 3) SDK resolve/reject quá nhanh (< 2s) -> có thể đang load QC
-        //    -> đợi 1.5s rồi kiểm tra DOM xem có QC đang hiện không
         const elapsed = Date.now() - start;
-        if (elapsed < 2000) {
-          await new Promise(r => setTimeout(r, 1500));
-          if (adWasVisible || isAdActive()) return 'success';
-          return 'no_fill';
+
+        // 1) SDK báo true -> chắc chắn thành công
+        if (result === true) {
+          cleanup();
+          return 'success';
         }
 
-        // 4) Resolve chậm -> user tắt QC ngang hoặc SDK bug -> không chắc chắn
-        return 'uncertain';
+        // 2) Đã trôi qua >= 1.5s hoặc có bất kỳ dấu hiệu QC nào -> chắc chắn đã xem QC
+        //    Chờ QC đóng hẳn rồi trả success (dù SDK bug báo false/undefined)
+        if (elapsed >= 1500 || hadActivity || adWasVisible || isAdActive()) {
+          await waitForAdClose();
+          cleanup();
+          return 'success';
+        }
+
+        // 3) SDK resolve siêu nhanh (< 1.5s) -> đợi thêm tối đa 3s xem QC có hiện không
+        for (let i = 0; i < 15; i++) {
+          await new Promise(r => setTimeout(r, 200));
+          if (hadActivity || adWasVisible || isAdActive()) {
+            await waitForAdClose();
+            cleanup();
+            return 'success';
+          }
+        }
+
+        // 4) Chắc chắn không có QC nào hiện -> no_fill
+        cleanup();
+        return 'no_fill';
+      } catch (e) {
+        cleanup();
+        // Nếu lỗi sau khi đã trôi qua >= 1.5s thì vẫn coi như đã tương tác QC
+        if (Date.now() - start >= 1500 || hadActivity) return 'success';
+        return 'no_fill';
+      }
+    }
+
+    async function tryAdsgram() {
+      if (typeof window.Adsgram === 'undefined') return 'error';
+      const start = Date.now();
+      let adWasVisible = false;
+      const visibilityHandler = () => { adWasVisible = true; };
+      document.addEventListener('visibilitychange', visibilityHandler);
+      try {
+        const AdController = window.Adsgram.init({ blockId: "63554" });
+        const result = await AdController.show();
+        const elapsed = Date.now() - start;
+        if (result === true || (result && result.done === true)) return 'success';
+        // Nếu đã xem lâu (> 3s) hoặc page từng bị ẩn thì vẫn tính thành công
+        if (adWasVisible || elapsed >= 3000) return 'success';
+        return 'error';
+      } catch (e) {
+        const elapsed = Date.now() - start;
+        if (adWasVisible || elapsed >= 3000) return 'success';
+        return 'error';
       } finally {
         document.removeEventListener('visibilitychange', visibilityHandler);
       }
     }
 
-    // Trả về: 'success' | 'error'
-    async function tryAdsgram() {
-      if (typeof window.Adsgram === 'undefined') return 'error';
+    async function showIntegratedAd() {
+      if (adShowing) return false;
+      adShowing = true;
       try {
-        const AdController = window.Adsgram.init({ blockId: "63554" });
-        const result = await AdController.show();
-        return (result === true || (result && result.done === true)) ? 'success' : 'error';
-      } catch (e) {
-        return 'error';
-      }
-    }
+        const monetagResult = await tryMonetag();
+        if (monetagResult === 'success') return true;
 
-    // Kiểm tra có QC nào đang hiển thị trong DOM không
-    function isAdActive() {
-      if (document.hidden) return true;
-      const selectors = [
-        'iframe[src*="adsgram"]',
-        'iframe[src*="monetag"]',
-        'iframe[src*="libtl"]',
-        'iframe[src*="yandex"]',
-        'iframe[src*="adfox"]',
-        'iframe[src*="googleads"]',
-      ];
-      for (const sel of selectors) {
-        try {
-          const el = document.querySelector(sel);
-          if (el && el.offsetParent !== null && el.offsetHeight > 100) return true;
-        } catch (e) {}
+        // Chỉ fallback Adsgram khi chắc chắn Monetag không có QC
+        if (monetagResult === 'no_fill') {
+          const adsgramResult = await tryAdsgram();
+          return adsgramResult === 'success';
+        }
+        return false;
+      } finally {
+        adShowing = false;
       }
-      return false;
     }
-    // ====== HẾT LOGIC QC MỚI ======
+    // ====== HẾT LOGIC QUẢNG CÁO ======
 
     let currentLbTab = 'coins';
     function switchLbTab(type, el) {
@@ -799,6 +860,7 @@
 
     async function handleBonusAd() {
       if (isAdProcessing) return;
+      if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
       const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
       let cooldownMs = 30 * 1000;
       if (lastBonusWatch > 0) cooldownMs = (30 + (lastBonusWatch % 31)) * 1000;
@@ -828,6 +890,7 @@
 
     async function handleAdMission() {
       if (isAdProcessing) return;
+      if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
 
       const taskWatched = userData.task_ads_today || 0, progress = userData.ad_progress || 0;
       if (taskWatched >= 30) return showToast('Bạn đã đạt giới hạn nhiệm vụ hôm nay (30 lần)!');
@@ -863,6 +926,7 @@
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
+        if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
         isActionProcessing = true;
         showLoading(); 
         try {
@@ -904,6 +968,7 @@
 
     async function handleCheckin() {
       if (isAdProcessing) return;
+      if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
       let lastCheckinStr = userData.last_checkin ? new Date(userData.last_checkin).toISOString().slice(0, 10) : '';
       if (lastCheckinStr === vnDate) return showToast('Hôm nay bạn đã điểm danh rồi!');
@@ -1020,15 +1085,13 @@
 
       if (lastEntryAdDate !== todayStr) {
         setTimeout(async () => {
-          // 🔒 Bỏ qua nếu đang có QC khác hoặc user đang thao tác
           if (adShowing || isAdProcessing || isActionProcessing) return;
           if (typeof window.show_12437608 === 'undefined') return;
 
-          // Khóa lại trước khi show để chặn các QC khác chèn vào
           adShowing = true;
           localStorage.setItem('lastEntryAdDate', todayStr);
           try {
-            await window.show_12437608();
+            await tryMonetag(); // dùng chung cơ chế chờ QC đóng hẳn
           } catch (error) {
             // Bỏ qua lỗi
           } finally {
