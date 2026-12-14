@@ -171,14 +171,14 @@ export default async function handler(req, res) {
 
         if (text.startsWith('/topcheat')) {
           try {
-            const topRes = await pool.query(`SELECT username, id, first_name, ads_watched_today FROM users WHERE ads_watched_today > 0 AND last_ad_date = (NOW() + INTERVAL '7 hours')::date ORDER BY ads_watched_today DESC`);
-            const totalRes = await pool.query(`SELECT SUM(ads_watched_today) as total_qc FROM users WHERE last_ad_date = (NOW() + INTERVAL '7 hours')::date`);
+            const topRes = await pool.query(`SELECT username, id, first_name, ads_watched_today FROM users WHERE ads_watched_today > 0 AND last_ad_date = (NOW() - INTERVAL '5 hours')::date ORDER BY ads_watched_today DESC`);
+            const totalRes = await pool.query(`SELECT SUM(ads_watched_today) as total_qc FROM users WHERE last_ad_date = (NOW() - INTERVAL '5 hours')::date`);
             const totalQC = parseInt(totalRes.rows[0].total_qc || 0);
 
             if (topRes.rows.length === 0) {
               await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem quảng cáo.' });
             } else {
-              let msg = `🕵️‍♂️ <b>TOP XEM QC HÔM NAY (CHECK CHEAT)</b>\n<i>(Tự động reset vào 0h hàng ngày)</i>\n\n`;
+              let msg = `🕵️‍♂️ <b>TOP XEM QC HÔM NAY (CHECK CHEAT)</b>\n<i>(Tự động reset vào 12h trưa hàng ngày)</i>\n\n`;
               msg += `📺 Tổng toàn Server: <b>${totalQC.toLocaleString('vi-VN')}</b> lượt QC\n`;
               msg += `👥 Tổng số người xem: <b>${topRes.rows.length}</b> người\n\n`;
               topRes.rows.forEach((row, index) => {
@@ -233,14 +233,14 @@ export default async function handler(req, res) {
 
         if (text.startsWith('/topads')) {
           try {
-            const topRes = await pool.query(`SELECT username, id, first_name, ads_watched_today FROM users WHERE ads_watched_today > 0 AND last_ad_date = (NOW() + INTERVAL '7 hours')::date ORDER BY ads_watched_today DESC`);
-            const totalRes = await pool.query(`SELECT SUM(ads_watched_today) as total_qc FROM users WHERE last_ad_date = (NOW() + INTERVAL '7 hours')::date`);
+            const topRes = await pool.query(`SELECT username, id, first_name, ads_watched_today FROM users WHERE ads_watched_today > 0 AND last_ad_date = (NOW() - INTERVAL '5 hours')::date ORDER BY ads_watched_today DESC`);
+            const totalRes = await pool.query(`SELECT SUM(ads_watched_today) as total_qc FROM users WHERE last_ad_date = (NOW() - INTERVAL '5 hours')::date`);
             const totalQC = parseInt(totalRes.rows[0].total_qc || 0);
 
             if (topRes.rows.length === 0) {
               await callTg('sendMessage', { chat_id: chatId, text: 'Hôm nay chưa có ai xem quảng cáo!' });
             } else {
-              let msg = `🏆 <b>THỐNG KÊ XEM QC HÔM NAY</b>\n<i>(Tự động reset vào 0h hàng ngày)</i>\n\n`;
+              let msg = `🏆 <b>THỐNG KÊ XEM QC HÔM NAY</b>\n<i>(Tự động reset vào 12h trưa hàng ngày)</i>\n\n`;
               msg += `📺 Tổng toàn Server: <b>${totalQC.toLocaleString('vi-VN')}</b> lượt QC\n👥 Tổng số người xem: <b>${topRes.rows.length}</b> người\n\n`;
               topRes.rows.forEach((row, index) => { msg += `${index + 1}. ${getDisplayName(row)} (ID: <code>${row.id}</code>): <b>${row.ads_watched_today}</b> lần\n`; });
               await sendLongMessage(chatId, msg);
