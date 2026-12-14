@@ -1063,7 +1063,7 @@
     function shareToTelegram() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
       const userId = tg?.initDataUnsafe?.user?.id || 'guest';
-      const url = `https://t.me/${BOT_USERNAME}?startapp=ref_${userId}`;
+      const url = `https://t.me/${BOT_USERNAME}/Play?startapp=ref_${userId}`;
       const text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
       if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
       else showAlert(`Link mời: ${url}`);
@@ -1072,7 +1072,7 @@
     function copyInviteLink() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME!');
       const userId = tg?.initDataUnsafe?.user?.id || 'guest';
-      const url = `https://t.me/${BOT_USERNAME}?startapp=ref_${userId}`;
+      const url = `https://t.me/${BOT_USERNAME}/Play?startapp=ref_${userId}`;
       if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(url).then(() => { if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); showToast('Đã sao chép link mời!'); });
       } else showAlert(`Link mời của bạn:\n${url}`);
