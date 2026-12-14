@@ -457,22 +457,29 @@
     let isActionProcessing = false;
     let isAdProcessing = false;
 
+    // ĐÃ SỬA: CHỈ TÍNH THÀNH CÔNG KHI SDK XÁC NHẬN RÕ RÀNG (CHẶN TẮT NGANG)
     async function showIntegratedAd() {
       const playAdsgram = async () => {
         if (typeof window.Adsgram === 'undefined') return false;
         try {
           const AdController = window.Adsgram.init({ blockId: "63554" });
           const result = await AdController.show();
-          return result && (result.done === true || result === true);
-        } catch (e) { return false; }
+          return result === true || (result && result.done === true);
+        } catch (e) {
+          return false;
+        }
       };
+
       const playMonetag = async () => {
         if (typeof window.show_12437608 === 'undefined') return false;
         try {
           const result = await window.show_12437608();
           return result === true;
-        } catch (e) { return false; }
+        } catch (e) {
+          return false;
+        }
       };
+
       const useMonetagFirst = Math.random() < 0.8;
       if (useMonetagFirst) {
         if (await playMonetag()) return true;
@@ -678,7 +685,6 @@
       }
     }
 
-    // ĐÃ SỬA: DÙNG RIÊNG task_ads_today, GIỚI HẠN 30 LƯỢT/NGÀY
     function updateAdMissionStatus() {
       const btn = document.getElementById('mission-ad-btn'), text = document.getElementById('ad-progress-text');
       const taskWatched = userData.task_ads_today || 0;
@@ -754,7 +760,6 @@
       }
     }
 
-    // ĐÃ SỬA: NHIỆM VỤ DÙNG task_ads_today RIÊNG VÀ GIỚI HẠN 30
     async function handleAdMission() {
       if (isAdProcessing) return;
 
