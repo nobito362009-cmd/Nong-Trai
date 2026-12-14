@@ -43,7 +43,6 @@ export async function getUserFromRequest(req) {
   let user = userRes.rows[0];
 
   if (!user) {
-    // Tặng 100 Lúa và 100 Xu cho người chơi mới
     const insertRes = await pool.query(
       `INSERT INTO users (id, username, first_name, feeds, coins) VALUES ($1, $2, $3, 100, 100) RETURNING *`,
       [tgIdStr, currentUsername, currentFirstName]
