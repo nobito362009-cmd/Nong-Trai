@@ -12,7 +12,7 @@ export const pool = globalForPg.pgPool || new Pool({
 if (process.env.NODE_ENV !== 'production') globalForPg.pgPool = pool;
 
 export function verifyTelegramInitData(initData, botToken) {
-  if (!initData) return { valid: false, error: 'Missing initData' };
+  if (!initData) return { valid: false, error: 'Unauthorized: Missing initData' };
   const params = new URLSearchParams(initData);
   const hash = params.get('hash');
   params.delete('hash');
@@ -22,9 +22,13 @@ export function verifyTelegramInitData(initData, botToken) {
     .join('\n');
   const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
   const calculatedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
-  if (calculatedHash !== hash) return { valid: false, error: 'Invalid signature' };
+  if (calculatedHash !== hash) return { valid: false, error: 'Unauthorized: Invalid signature' };
+
   const authDate = parseInt(params.get('auth_date'), 10);
-  if (Math.floor(Date.now() / 1000) - authDate > 86400) return { valid: false, error: 'InitData expired' };
+  // Gia hạn 7 ngày để tránh lỗi khi user mở app lâu (24h như cũ quá ngắn)
+  if (Math.floor(Date.now() / 1000) - authDate > 7 * 86400) {
+    return { valid: false, error: 'Unauthorized: InitData expired' };
+  }
   const user = JSON.parse(params.get('user'));
   return { valid: true, user, params };
 }
@@ -36,7 +40,7 @@ export async function getUserFromRequest(req) {
   if (!auth.valid) throw new Error(auth.error || 'Unauthorized');
 
   const tgIdStr = auth.user.id.toString();
-  const currentUsername = auth.user.username || null; 
+  const currentUsername = auth.user.username || null;
   const currentFirstName = auth.user.first_name || 'Người chơi';
 
   let userRes = await pool.query('SELECT * FROM users WHERE id = $1', [tgIdStr]);
@@ -69,12 +73,12 @@ export async function getUserFromRequest(req) {
         'UPDATE users SET username = $1, first_name = $2 WHERE id = $3',
         [currentUsername, currentFirstName, tgIdStr]
       );
-      user.username = currentUsername; 
+      user.username = currentUsername;
       user.first_name = currentFirstName;
     }
   }
 
-  if (user.is_banned) throw new Error('Tài khoản đã bị khóa');
+  if (user.is_banned) throw new Error('Unauthorized: Tài khoản đã bị khóa');
 
   return user;
 }
