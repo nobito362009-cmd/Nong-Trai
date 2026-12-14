@@ -98,6 +98,64 @@ export default async function handler(req, res) {
       // LỆNH DÀNH CHO ADMIN
       if (senderId === ADMIN_ID) {
         
+        // LỆNH /traothuongtuan (MỚI THÊM)
+        if (text.startsWith('/traothuongtuan')) {
+          try {
+            await callTg('sendMessage', { chat_id: chatId, text: '⏳ Đang quét Bảng Xếp Hạng và trao thưởng...' });
+
+            // Lấy Top 3
+            const topRes = await pool.query(
+              `SELECT id, username, first_name, weekly_ads FROM users WHERE weekly_ads > 0 ORDER BY weekly_ads DESC LIMIT 3`
+            );
+
+            if (topRes.rows.length === 0) {
+              await callTg('sendMessage', { chat_id: chatId, text: 'Tuần này không có ai xem QC nên không có ai được thưởng.' });
+              return res.status(200).json({ ok: true });
+            }
+
+            const rewards = [500, 250, 50];
+            let msg = `🏆 <b>ĐÃ TRAO THƯỞNG TOP TUẦN THÀNH CÔNG!</b>\n\n`;
+
+            for (let i = 0; i < topRes.rows.length; i++) {
+              const u = topRes.rows[i];
+              const prize = rewards[i];
+              
+              // Cộng xu
+              await pool.query('UPDATE users SET coins = coins + $1 WHERE id = $2', [prize, u.id]);
+              
+              const name = getDisplayName(u);
+              msg += `Top ${i + 1}: <b>${name}</b> (${u.weekly_ads} QC) -> Thưởng <b>+${prize} Xu</b>\n`;
+
+              // Gửi tin nhắn chúc mừng cho người chơi
+              callTg('sendMessage', {
+                chat_id: u.id,
+                text: `🎉 <b>CHÚC MỪNG BẠN!</b>\n\nBạn đã xuất sắc đạt <b>Top ${i + 1}</b> Xem Quảng Cáo Nhiều Nhất Tuần Vừa Qua (${u.weekly_ads} QC).\n\nPhần thưởng <b>+${prize} Xu</b> đã được cộng vào tài khoản của bạn. Hãy tiếp tục cày cuốc trong tuần này nhé!`,
+                parse_mode: 'HTML'
+              }).catch(()=>{});
+            }
+
+            // Reset BXH tuần cho toàn bộ người chơi
+            await pool.query('UPDATE users SET weekly_ads = 0');
+            msg += `\n🔄 <i>Bảng xếp hạng tuần đã được reset về 0.</i>`;
+
+            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+            
+            // Gửi thông báo lên nhóm chat chung (nếu bạn muốn)
+            const GROUP_CHAT_ID = '@nongtraivitchat'; // Thay bằng ID nhóm của bạn nếu cần
+            callTg('sendMessage', {
+              chat_id: GROUP_CHAT_ID,
+              text: `🏆 <b>VINH DANH TOP XEM QUẢNG CÁO TUẦN VỪA QUA!</b>\n\n` +
+                    `Chúc mừng 3 bạn xuất sắc nhất đã nhận được phần thưởng Xu. Bảng xếp hạng tuần mới đã bắt đầu, hãy tiếp tục bứt phá nhé!\n` +
+                    `Gõ /topadstuan để xem BXH hiện tại.`,
+              parse_mode: 'HTML'
+            }).catch(()=>{});
+
+          } catch (error) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi trao thưởng: ${error.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
         // LỆNH /topcheat
         if (text.startsWith('/topcheat')) {
           try {
