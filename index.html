@@ -424,6 +424,17 @@
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
+
+    // Chặn mở ngoài Telegram / thiếu initData -> không spam API lỗi 500
+    if (!tg || !tg.initData) {
+      document.body.innerHTML = `<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;padding:20px;text-align:center;font-family:'Nunito',sans-serif;color:#451a03;background:#87CEEB;">
+        <div style="font-size:60px;margin-bottom:10px;">🦆</div>
+        <h2 style="font-weight:900;margin-bottom:10px;">Vui lòng mở game trong Telegram!</h2>
+        <p style="font-weight:700;">Bạn cần mở game thông qua bot Telegram để chơi.</p>
+      </div>`;
+      throw new Error('No Telegram initData');
+    }
+
     function showAlert(msg) { tg?.showAlert ? tg.showAlert(String(msg)) : alert(msg); }
 
     function showToast(msg) {
@@ -461,7 +472,6 @@
     // ====== LOGIC QUẢNG CÁO CHỐNG LỖI & CHỐNG 2 QC ======
     function isAdActive() {
       if (document.hidden) return true;
-      // Kiểm tra bất kỳ iframe nào đang hiển thị kích thước lớn
       const iframes = document.querySelectorAll('iframe');
       for (const el of iframes) {
         try {
@@ -491,11 +501,16 @@
     async function waitForAdClose() {
       await new Promise(r => setTimeout(r, 500));
       let checks = 0;
-      while ((document.hidden || isAdActive()) && checks < 600) { // chờ tối đa 5 phút
+      while ((document.hidden || isAdActive()) && checks < 240) { // tối đa 120s
         await new Promise(r => setTimeout(r, 500));
         checks++;
       }
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 300));
+    }
+
+    async function ensureTicketMinAge(issuedAt, minMs = 5500) {
+      const wait = minMs - (Date.now() - issuedAt);
+      if (wait > 0) await new Promise(r => setTimeout(r, wait));
     }
 
     // Trả về: 'success' | 'no_fill'
@@ -546,16 +561,22 @@
           return 'success';
         }
 
-        // 2) Đã trôi qua >= 1.5s hoặc có bất kỳ dấu hiệu QC nào -> chắc chắn đã xem QC
-        //    Chờ QC đóng hẳn rồi trả success (dù SDK bug báo false/undefined)
-        if (elapsed >= 1500 || hadActivity || adWasVisible || isAdActive()) {
+        // 2) Có bất kỳ dấu hiệu QC nào -> chờ đóng rồi tính success
+        if (hadActivity || adWasVisible || isAdActive()) {
           await waitForAdClose();
           cleanup();
           return 'success';
         }
 
-        // 3) SDK resolve siêu nhanh (< 1.5s) -> đợi thêm tối đa 3s xem QC có hiện không
-        for (let i = 0; i < 15; i++) {
+        // 3) SDK chạy lâu >= 5s dù không bắt được signal -> vẫn tính đã xem đủ
+        if (elapsed >= 5000) {
+          await waitForAdClose();
+          cleanup();
+          return 'success';
+        }
+
+        // 4) SDK resolve nhanh < 5s -> chờ thêm 4s xem QC có hiện không
+        for (let i = 0; i < 20; i++) {
           await new Promise(r => setTimeout(r, 200));
           if (hadActivity || adWasVisible || isAdActive()) {
             await waitForAdClose();
@@ -564,13 +585,12 @@
           }
         }
 
-        // 4) Chắc chắn không có QC nào hiện -> no_fill
+        // 5) Chắc chắn không có QC -> no_fill
         cleanup();
         return 'no_fill';
       } catch (e) {
         cleanup();
-        // Nếu lỗi sau khi đã trôi qua >= 1.5s thì vẫn coi như đã tương tác QC
-        if (Date.now() - start >= 1500 || hadActivity) return 'success';
+        if (Date.now() - start >= 5000 || hadActivity || adWasVisible) return 'success';
         return 'no_fill';
       }
     }
@@ -586,7 +606,6 @@
         const result = await AdController.show();
         const elapsed = Date.now() - start;
         if (result === true || (result && result.done === true)) return 'success';
-        // Nếu đã xem lâu (> 3s) hoặc page từng bị ẩn thì vẫn tính thành công
         if (adWasVisible || elapsed >= 3000) return 'success';
         return 'error';
       } catch (e) {
@@ -670,16 +689,24 @@
         const headers = { 'X-Telegram-Init-Data': tg?.initData || '' };
         if (body) headers['Content-Type'] = 'application/json';
         const res = await fetch(`/api/game?action=${action}`, { method, headers, body: body ? JSON.stringify(body) : null });
-        
+
         if (res.status === 503) { showMaintenanceScreen(); throw new Error('Game đang bảo trì'); }
         const contentType = res.headers.get("content-type");
         if (!contentType || !contentType.includes("application/json")) throw new Error('Lỗi máy chủ (500).');
-        
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Lỗi kết nối');
+        if (!res.ok) {
+          const msg = data.error || 'Lỗi kết nối';
+          if (res.status === 401) {
+            showAlert('Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đóng và mở lại game từ Telegram!');
+          } else {
+            showToast(msg);
+          }
+          return null;
+        }
         return data;
       } catch (error) {
-        if (error.message !== 'Game đang bảo trì') showAlert(error.message);
+        if (error.message !== 'Game đang bảo trì') showToast(error.message || 'Lỗi kết nối!');
         return null;
       }
     }
@@ -872,13 +899,15 @@
       isAdProcessing = true;
       showLoading();
       try {
-        const ticketRes = await fetchAPI('get_ad_ticket');
-        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
+        const ticketRes = await fetchAPI('get_ad_ticket&type=bonus');
+        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return; }
+        const ticketAt = Date.now();
 
-        const adSuccess = await showIntegratedAd(); 
-        hideLoading(); 
+        const adSuccess = await showIntegratedAd();
+        hideLoading();
         if (!adSuccess) { isAdProcessing = false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
 
+        await ensureTicketMinAge(ticketAt);
         const res = await fetchAPI('watch_bonus_ad', 'POST', { ticket: ticketRes.ticket });
         if (res) { showFloatingText(res.message, document.querySelector('.bonus-ad-btn')); showToast(`🎉 Bạn nhận được ${res.message}!`); loadState(); }
       } catch (e) {
@@ -905,13 +934,15 @@
       isAdProcessing = true;
       showLoading();
       try {
-        const ticketRes = await fetchAPI('get_ad_ticket');
-        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
+        const ticketRes = await fetchAPI('get_ad_ticket&type=task');
+        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return; }
+        const ticketAt = Date.now();
 
-        const adSuccess = await showIntegratedAd(); 
+        const adSuccess = await showIntegratedAd();
         hideLoading();
         if (!adSuccess) { isAdProcessing = false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
 
+        await ensureTicketMinAge(ticketAt);
         const res = await fetchAPI('watch_ad', 'POST', { ticket: ticketRes.ticket });
         if (res) { showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`); loadState(); }
       } catch (e) {
@@ -1091,9 +1122,8 @@
           adShowing = true;
           localStorage.setItem('lastEntryAdDate', todayStr);
           try {
-            await tryMonetag(); // dùng chung cơ chế chờ QC đóng hẳn
+            await tryMonetag();
           } catch (error) {
-            // Bỏ qua lỗi
           } finally {
             adShowing = false;
           }
