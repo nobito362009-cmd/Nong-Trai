@@ -1,7 +1,7 @@
 import { pool, getUserFromRequest, buildState } from './_lib.js';
 
 const AD_COOLDOWN_MS = 30 * 1000; 
-const MAX_BONUS_ADS_PER_DAY = 250; // Giữ nguyên 250 QC theo yêu cầu trước
+const MAX_BONUS_ADS_PER_DAY = 250; 
 
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
@@ -89,14 +89,13 @@ export default async function handler(req, res) {
       return res.status(200).json(buildState(user));
     }
 
-    // 2. CHO ĂN (THÊM THÔNG BÁO TELEGRAM)
+    // 2. CHO ĂN (CÓ THÔNG BÁO TELEGRAM)
     if (req.method === 'POST' && action === 'feed') {
       const cost = user.ducks * 5;
       if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
       const result = await pool.query('UPDATE users SET feeds = feeds - $1, eat_start_time = $2 WHERE id = $3 AND feeds >= $1 AND (eat_start_time = 0 OR eat_start_time IS NULL)', [cost, Date.now(), user.id]);
       if (result.rowCount === 0) return res.status(400).json({ error: 'Thao tác không hợp lệ!' });
 
-      // Gửi thông báo nhắc nhở qua Telegram
       const BOT_TOKEN = process.env.BOT_TOKEN;
       if (BOT_TOKEN) {
         const finishTime = new Date(Date.now() + 3600000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
@@ -212,7 +211,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 10. RÚT TIỀN (THÊM THÔNG BÁO TELEGRAM)
+    // 10. RÚT TIỀN (CÓ THÔNG BÁO TELEGRAM)
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Nhập đủ thông tin' });
@@ -236,7 +235,6 @@ export default async function handler(req, res) {
       const BOT_TOKEN = process.env.BOT_TOKEN;
       
       if (BOT_TOKEN) {
-        // 1. Gửi tin nhắn cho Admin duyệt
         if (ADMIN_ID) {
           const adminMsg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b> (${vnd.toLocaleString()} VNĐ)\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
           fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -253,7 +251,6 @@ export default async function handler(req, res) {
           }).catch(err => console.error('Lỗi gửi Admin:', err));
         }
 
-        // 2. Gửi tin nhắn thông báo cho Người chơi
         const userMsg = `⏳ <b>ĐÃ GỬI YÊU CẦU RÚT TIỀN!</b>\n\n💰 Số Xu: <b>${amount}</b>\n💵 Nhận được: <b>${vnd.toLocaleString('vi-VN')} VNĐ</b>\n🏦 Phương thức: ${method}\n\n<i>Yêu cầu đang chờ Admin xét duyệt. Vui lòng chờ trong ít phút nhé!</i>`;
         fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -270,13 +267,19 @@ export default async function handler(req, res) {
       return res.status(200).json(result.rows);
     }
 
-    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (CHECK VÉ)
+    // 12. NHIỆM VỤ: XEM QUẢNG CÁO (CHECK VÉ + THỜI GIAN TỐI THIỂU 5 GIÂY)
     if (req.method === 'POST' && action === 'watch_ad') {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
 
-      const ticketCheck = await pool.query(`SELECT id FROM ad_tickets WHERE user_id = $1 AND ticket_code = $2 AND is_used = FALSE AND created_at > NOW() - INTERVAL '2 minutes'`, [user.id, ticket]);
-      if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Vé không hợp lệ hoặc đã hết hạn!' });
+      const ticketCheck = await pool.query(
+        `SELECT id FROM ad_tickets 
+         WHERE user_id = $1 AND ticket_code = $2 AND is_used = FALSE 
+         AND created_at > NOW() - INTERVAL '2 minutes'
+         AND created_at <= NOW() - INTERVAL '5 seconds'`, 
+        [user.id, ticket]
+      );
+      if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Quảng cáo chưa hoàn tất hoặc vé đã hết hạn!' });
       await pool.query(`UPDATE ad_tickets SET is_used = TRUE WHERE id = $1`, [ticketCheck.rows[0].id]);
 
       if ((user.ads_watched_today || 0) >= 20) return res.status(400).json({ error: 'Đạt giới hạn 20 lần/ngày!' });
@@ -306,13 +309,19 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: 'Nhận thành công 25 Xu', state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 14. XEM QUẢNG CÁO TỰ DO (CHECK VÉ + NGẪU NHIÊN 30-60S)
+    // 14. XEM QUẢNG CÁO TỰ DO (CHECK VÉ + THỜI GIAN TỐI THIỂU 5 GIÂY + RANDOM 30-60S)
     if (req.method === 'POST' && action === 'watch_bonus_ad') {
       const { ticket } = body;
       if (!ticket) return res.status(400).json({ error: 'Lỗi xác thực (Thiếu vé)!' });
 
-      const ticketCheck = await pool.query(`SELECT id FROM ad_tickets WHERE user_id = $1 AND ticket_code = $2 AND is_used = FALSE AND created_at > NOW() - INTERVAL '2 minutes'`, [user.id, ticket]);
-      if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Vé không hợp lệ hoặc đã hết hạn!' });
+      const ticketCheck = await pool.query(
+        `SELECT id FROM ad_tickets 
+         WHERE user_id = $1 AND ticket_code = $2 AND is_used = FALSE 
+         AND created_at > NOW() - INTERVAL '2 minutes'
+         AND created_at <= NOW() - INTERVAL '5 seconds'`, 
+        [user.id, ticket]
+      );
+      if (ticketCheck.rows.length === 0) return res.status(400).json({ error: 'Quảng cáo chưa hoàn tất hoặc vé đã hết hạn!' });
       await pool.query(`UPDATE ad_tickets SET is_used = TRUE WHERE id = $1`, [ticketCheck.rows[0].id]);
 
       if ((user.ads_watched_today || 0) >= MAX_BONUS_ADS_PER_DAY) return res.status(400).json({ error: `Đạt giới hạn ${MAX_BONUS_ADS_PER_DAY} lượt/ngày!` });
