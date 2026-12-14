@@ -25,7 +25,6 @@ export function verifyTelegramInitData(initData, botToken) {
   if (calculatedHash !== hash) return { valid: false, error: 'Unauthorized: Invalid signature' };
 
   const authDate = parseInt(params.get('auth_date'), 10);
-  // Gia hạn 7 ngày để tránh lỗi khi user mở app lâu (24h như cũ quá ngắn)
   if (Math.floor(Date.now() / 1000) - authDate > 7 * 86400) {
     return { valid: false, error: 'Unauthorized: InitData expired' };
   }
