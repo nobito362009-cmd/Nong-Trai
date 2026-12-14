@@ -456,58 +456,105 @@
 
     let isActionProcessing = false;
     let isAdProcessing = false;
+    let adShowing = false; // 🔒 Khóa toàn cục cho MỌI quảng cáo
 
-    // ƯU TIÊN MONETAG TRƯỚC -> CHỈ FALLBACK ADSGRAM KHI MONETAG HẾT QC (NO FILL)
-    // NẾU NGƯỜI CHƠI TẮT NGANG -> KHÔNG FALLBACK, KHÔNG CỘNG QC
+    // ====== LOGIC QC MỚI — CHỐNG 2 QC (MONETAG + ADSGRAM) CÙNG LÚC ======
+    // Nguyên tắc: CHỈ fallback Adsgram khi xác nhận 100% Monetag KHÔNG có QC.
+    // - SDK Monetag đôi khi resolve false/undefined RẤT NHANH (< 2s) dù QC VẪN đang hiện
+    //   -> phải kiểm tra page hidden + iframe trong DOM để xác nhận QC thực sự hiện hay không.
     async function showIntegratedAd() {
-      const playMonetag = async () => {
-        if (typeof window.show_12437608 === 'undefined') {
-          return { success: false, noFill: true };
-        }
-        const start = Date.now();
-        try {
-          const result = await window.show_12437608();
-          const ok = result === true;
-          if (ok) return { success: true, noFill: false };
-          const elapsed = Date.now() - start;
-          return { success: false, noFill: elapsed < 2000 };
-        } catch (e) {
-          const elapsed = Date.now() - start;
-          return { success: false, noFill: elapsed < 2000 };
-        }
-      };
+      if (adShowing) return false;
+      adShowing = true;
+      try {
+        const monetagResult = await tryMonetag();
+        if (monetagResult === 'success') return true;
 
-      const playAdsgram = async () => {
-        if (typeof window.Adsgram === 'undefined') {
-          return { success: false, noFill: true };
+        if (monetagResult === 'no_fill') {
+          // Chắc chắn Monetag KHÔNG có QC -> mới thử Adsgram
+          const adsgramResult = await tryAdsgram();
+          return adsgramResult === 'success';
         }
-        const start = Date.now();
-        try {
-          const AdController = window.Adsgram.init({ blockId: "63554" });
-          const result = await AdController.show();
-          const ok = result === true || (result && result.done === true);
-          if (ok) return { success: true, noFill: false };
-          const elapsed = Date.now() - start;
-          return { success: false, noFill: elapsed < 2000 };
-        } catch (e) {
-          const elapsed = Date.now() - start;
-          return { success: false, noFill: elapsed < 2000 };
-        }
-      };
 
-      // 1. Gọi Monetag trước
-      const monetag = await playMonetag();
-      if (monetag.success) return true;
-
-      // 2. Monetag hết QC (no fill) -> mới thử Adsgram
-      if (monetag.noFill) {
-        const adsgram = await playAdsgram();
-        return adsgram.success;
+        // 'uncertain' -> Monetag có thể đang hiện QC -> KHÔNG fallback
+        return false;
+      } finally {
+        adShowing = false;
       }
+    }
 
-      // 3. Monetag có hiện nhưng người chơi tắt ngang -> dừng, không cộng QC
+    // Trả về: 'success' | 'no_fill' | 'uncertain'
+    async function tryMonetag() {
+      if (typeof window.show_12437608 === 'undefined') return 'no_fill';
+
+      const start = Date.now();
+      let adWasVisible = false;
+
+      // Theo dõi page có bị ẩn không (QC fullscreen sẽ làm page hidden)
+      const visibilityHandler = () => { if (document.hidden) adWasVisible = true; };
+      document.addEventListener('visibilitychange', visibilityHandler);
+
+      try {
+        let result;
+        try {
+          result = await window.show_12437608();
+        } catch (e) {
+          result = false;
+        }
+
+        // 1) SDK báo true -> chắc chắn thành công
+        if (result === true) return 'success';
+
+        // 2) Page đã từng bị ẩn -> QC đã thực sự hiện (dù SDK báo false)
+        if (adWasVisible) return 'success';
+
+        // 3) SDK resolve/reject quá nhanh (< 2s) -> có thể đang load QC
+        //    -> đợi 1.5s rồi kiểm tra DOM xem có QC đang hiện không
+        const elapsed = Date.now() - start;
+        if (elapsed < 2000) {
+          await new Promise(r => setTimeout(r, 1500));
+          if (adWasVisible || isAdActive()) return 'success';
+          return 'no_fill';
+        }
+
+        // 4) Resolve chậm -> user tắt QC ngang hoặc SDK bug -> không chắc chắn
+        return 'uncertain';
+      } finally {
+        document.removeEventListener('visibilitychange', visibilityHandler);
+      }
+    }
+
+    // Trả về: 'success' | 'error'
+    async function tryAdsgram() {
+      if (typeof window.Adsgram === 'undefined') return 'error';
+      try {
+        const AdController = window.Adsgram.init({ blockId: "63554" });
+        const result = await AdController.show();
+        return (result === true || (result && result.done === true)) ? 'success' : 'error';
+      } catch (e) {
+        return 'error';
+      }
+    }
+
+    // Kiểm tra có QC nào đang hiển thị trong DOM không
+    function isAdActive() {
+      if (document.hidden) return true;
+      const selectors = [
+        'iframe[src*="adsgram"]',
+        'iframe[src*="monetag"]',
+        'iframe[src*="libtl"]',
+        'iframe[src*="yandex"]',
+        'iframe[src*="adfox"]',
+        'iframe[src*="googleads"]',
+      ];
+      for (const sel of selectors) {
+        try {
+          const el = document.querySelector(sel);
+          if (el && el.offsetParent !== null && el.offsetHeight > 100) return true;
+        } catch (e) {}
+      }
       return false;
     }
+    // ====== HẾT LOGIC QC MỚI ======
 
     let currentLbTab = 'coins';
     function switchLbTab(type, el) {
@@ -973,9 +1020,19 @@
 
       if (lastEntryAdDate !== todayStr) {
         setTimeout(async () => {
-          localStorage.setItem('lastEntryAdDate', todayStr); 
-          if (typeof window.show_12437608 !== 'undefined') {
-              try { await window.show_12437608(); } catch (error) {}
+          // 🔒 Bỏ qua nếu đang có QC khác hoặc user đang thao tác
+          if (adShowing || isAdProcessing || isActionProcessing) return;
+          if (typeof window.show_12437608 === 'undefined') return;
+
+          // Khóa lại trước khi show để chặn các QC khác chèn vào
+          adShowing = true;
+          localStorage.setItem('lastEntryAdDate', todayStr);
+          try {
+            await window.show_12437608();
+          } catch (error) {
+            // Bỏ qua lỗi
+          } finally {
+            adShowing = false;
           }
         }, 5000);
       }
