@@ -249,7 +249,59 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // ✅ LỆNH MỚI: /resetqc — Reset toàn bộ QC hôm nay về 0 cho tất cả user
+        // ✅ LỆNH MỚI: /dsrut (hoặc /duyet, /pending) — Liệt kê yêu cầu rút tiền đang chờ kèm nút bấm
+        if (text.startsWith('/dsrut') || text.startsWith('/duyet') || text.startsWith('/pending')) {
+          try {
+            const pendingRes = await pool.query(
+              `SELECT w.id, w.tg_id, w.method, w.account, w.name, w.amount_xu, w.amount_vnd, w.created_at, u.username
+               FROM withdraw_requests w
+               LEFT JOIN users u ON u.id = w.tg_id
+               WHERE w.status = 'pending'
+               ORDER BY w.created_at ASC`
+            );
+
+            if (pendingRes.rows.length === 0) {
+              await callTg('sendMessage', { chat_id: chatId, text: '✅ Không có yêu cầu rút tiền nào đang chờ duyệt.' });
+              return res.status(200).json({ ok: true });
+            }
+
+            await callTg('sendMessage', {
+              chat_id: chatId,
+              text: `⏳ Có <b>${pendingRes.rows.length}</b> yêu cầu rút tiền đang chờ duyệt. Bot gửi lại từng yêu cầu kèm nút bấm ngay bên dưới:`,
+              parse_mode: 'HTML'
+            });
+
+            for (const r of pendingRes.rows) {
+              const createdAt = new Date(r.created_at);
+              const dateStr = createdAt.toLocaleDateString('vi-VN') + ' ' + createdAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+              const msg = `🔔 <b>YÊU CẦU RÚT TIỀN #${r.id}</b>\n\n` +
+                          `👤 User: @${r.username || r.tg_id}\n` +
+                          `💰 Rút: <b>${Number(r.amount_xu).toLocaleString('vi-VN')} Xu</b> (${Number(r.amount_vnd).toLocaleString('vi-VN')} VNĐ)\n` +
+                          `🏦 Phương thức: ${r.method}\n` +
+                          `🔢 STK: <code>${r.account}</code>\n` +
+                          `📛 Tên: ${r.name}\n` +
+                          `🕐 Thời gian: ${dateStr}`;
+
+              await callTg('sendMessage', {
+                chat_id: chatId,
+                text: msg,
+                parse_mode: 'HTML',
+                reply_markup: { inline_keyboard: [[
+                  { text: '✅ Duyệt', callback_data: `approve_${r.id}_${r.tg_id}_${r.amount_xu}` },
+                  { text: '❌ Từ chối & Hoàn Xu', callback_data: `reject_${r.id}_${r.tg_id}_${r.amount_xu}` }
+                ], [
+                  { text: '🔒 Khóa Acc', callback_data: `ban_${r.id}_${r.tg_id}_${r.amount_xu}` }
+                ]] }
+              });
+              await new Promise(r2 => setTimeout(r2, 150));
+            }
+          } catch (err) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
+        // ✅ LỆNH MỚI: /resetqc — Reset toàn bộ QC hôm nay về 0
         if (text.startsWith('/resetqc')) {
           try {
             const result = await pool.query(
@@ -276,7 +328,8 @@ export default async function handler(req, res) {
                         `🔒 Tài khoản bị khóa: <b>${parseInt(userRes.rows[0].banned || 0).toLocaleString('vi-VN')}</b>\n` +
                         `💰 Tổng Xu đang lưu hành: <b>${parseInt(userRes.rows[0].total_coins || 0).toLocaleString('vi-VN')}</b>\n` +
                         `📺 Tổng lượt xem QC: <b>${parseInt(userRes.rows[0].total_ads || 0).toLocaleString('vi-VN')}</b>\n` +
-                        `💸 Yêu cầu rút đang chờ: <b>${parseInt(withdrawRes.rows[0].pending).toLocaleString('vi-VN')}</b>`;
+                        `💸 Yêu cầu rút đang chờ: <b>${parseInt(withdrawRes.rows[0].pending).toLocaleString('vi-VN')}</b>\n\n` +
+                        `<i>Gõ /dsrut để xem danh sách yêu cầu rút đang chờ.</i>`;
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
           } catch (error) { await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${error.message}` }); }
           return res.status(200).json({ ok: true });
