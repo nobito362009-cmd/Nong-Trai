@@ -3,6 +3,9 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 const AD_COOLDOWN_MS = 30 * 1000; 
 const MAX_BONUS_ADS_PER_DAY = 250; 
 
+// URL Mini App của bạn (Thay đổi nếu cần)
+const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
+
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
   const randomSecs = 30 + (Number(lastWatchTime) % 31);
@@ -89,7 +92,7 @@ export default async function handler(req, res) {
       return res.status(200).json(buildState(user));
     }
 
-    // 2. CHO ĂN (CÓ THÔNG BÁO TELEGRAM)
+    // 2. CHO ĂN (CÓ NÚT MỞ GAME)
     if (req.method === 'POST' && action === 'feed') {
       const cost = user.ducks * 5;
       if (user.feeds < cost) return res.status(400).json({ error: `Cần ${cost} lúa, bạn không đủ!` });
@@ -104,7 +107,12 @@ export default async function handler(req, res) {
           body: JSON.stringify({ 
             chat_id: user.id, 
             text: `🦆 <b>ĐÃ CHO VỊT ĂN!</b>\n\nVịt của bạn sẽ đẻ trứng xong vào lúc <b>${finishTime}</b>.\nNhớ quay lại thu hoạch đúng giờ để tránh bị tràn kho nhé!`, 
-            parse_mode: 'HTML' 
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [[
+                { text: '🏡 Mở Nông Trại', web_app: { url: WEB_APP_URL } }
+              ]]
+            }
           })
         }).catch(err => console.error('Lỗi gửi thông báo ăn:', err));
       }
@@ -211,7 +219,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ message: `+${data.amount} Xu`, state: buildState(await getUserFromRequest(req)) });
     }
 
-    // 10. RÚT TIỀN (CÓ THÔNG BÁO TELEGRAM)
+    // 10. RÚT TIỀN (CÓ NÚT MỞ GAME)
     if (req.method === 'POST' && action === 'withdraw') {
       const { method, account, name, amount } = body;
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Nhập đủ thông tin' });
@@ -254,7 +262,16 @@ export default async function handler(req, res) {
         const userMsg = `⏳ <b>ĐÃ GỬI YÊU CẦU RÚT TIỀN!</b>\n\n💰 Số Xu: <b>${amount}</b>\n💵 Nhận được: <b>${vnd.toLocaleString('vi-VN')} VNĐ</b>\n🏦 Phương thức: ${method}\n\n<i>Yêu cầu đang chờ Admin xét duyệt. Vui lòng chờ trong ít phút nhé!</i>`;
         fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: user.id, text: userMsg, parse_mode: 'HTML' })
+          body: JSON.stringify({ 
+            chat_id: user.id, 
+            text: userMsg, 
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [[
+                { text: '🏡 Mở Nông Trại', web_app: { url: WEB_APP_URL } }
+              ]]
+            }
+          })
         }).catch(err => console.error('Lỗi gửi User:', err));
       }
 
