@@ -1,5 +1,7 @@
 import { pool } from './_lib.js';
 
+const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
+
 function getDisplayName(row) {
   if (row.username) return `@${row.username}`;
   if (row.first_name && row.first_name !== 'Người chơi') return row.first_name;
@@ -13,7 +15,7 @@ export default async function handler(req, res) {
   const { message, callback_query } = req.body;
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID;
-  const BANK_CHANNEL = '@nongtraivitbank'; 
+  const BANK_CHANNEL = '@nongtraivitbank';
 
   async function callTg(method, payload) {
     return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
@@ -62,12 +64,31 @@ export default async function handler(req, res) {
       const text = message.text;
       const chatId = message.chat.id;
       const senderId = message.from.id.toString();
-      
+
       if (text.startsWith('/start')) {
+        const payload = text.replace('/start', '').trim();
+        const BOT_USER = process.env.BOT_USERNAME || 'nongtravit_game_bot';
+        let inviteText = '';
+        let replyMarkup;
+
+        if (payload.startsWith('ref_')) {
+          const inviterId = payload.replace('ref_', '');
+          const directLink = `https://t.me/${BOT_USER}?startapp=ref_${inviterId}`;
+          inviteText = `\n🎁 Bạn được mời bởi ID <code>${inviterId}</code>.\nNhấn nút bên dưới để vào game và nhận quà tân thủ nhé!`;
+          replyMarkup = { inline_keyboard: [[ { text: '🦆 Vào Nông Trại Vịt', url: directLink } ]] };
+        } else {
+          replyMarkup = { inline_keyboard: [[ { text: '🦆 Mở Nông Trại Vịt', web_app: { url: WEB_APP_URL } } ]] };
+        }
+
+        await callTg('sendMessage', {
+          chat_id: chatId,
+          text: `🐣 <b>Chào mừng đến Nông Trại Vịt!</b>\n\nNuôi vịt đẻ trứng, kiếm Xu và đổi thưởng hấp dẫn!${inviteText}`,
+          parse_mode: 'HTML',
+          reply_markup: replyMarkup
+        });
         return res.status(200).json({ ok: true });
       }
 
-      // LỆNH DÀNH CHO USER
       if (text.startsWith('/topadstuan')) {
         try {
           const resAll = await pool.query(`SELECT id, username, first_name, weekly_ads FROM users WHERE weekly_ads > 0 ORDER BY weekly_ads DESC`);
@@ -95,10 +116,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
-      // LỆNH DÀNH CHO ADMIN
       if (senderId === ADMIN_ID) {
-        
-        // LỆNH /traothuongtuan
         if (text.startsWith('/traothuongtuan')) {
           try {
             await callTg('sendMessage', { chat_id: chatId, text: '⏳ Đang quét Bảng Xếp Hạng và trao thưởng...' });
@@ -118,9 +136,9 @@ export default async function handler(req, res) {
             for (let i = 0; i < topRes.rows.length; i++) {
               const u = topRes.rows[i];
               const prize = rewards[i];
-              
+
               await pool.query('UPDATE users SET coins = coins + $1 WHERE id = $2', [prize, u.id]);
-              
+
               const name = getDisplayName(u);
               msg += `Top ${i + 1}: <b>${name}</b> (${u.weekly_ads} QC) -> Thưởng <b>+${prize} Xu</b>\n`;
 
@@ -135,7 +153,7 @@ export default async function handler(req, res) {
             msg += `\n🔄 <i>Bảng xếp hạng tuần đã được reset về 0.</i>`;
 
             await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
-            
+
             const GROUP_CHAT_ID = '@nongtraivitchat';
             callTg('sendMessage', {
               chat_id: GROUP_CHAT_ID,
@@ -151,7 +169,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /topcheat
         if (text.startsWith('/topcheat')) {
           try {
             const topRes = await pool.query(`SELECT username, id, first_name, ads_watched_today FROM users WHERE ads_watched_today > 0 AND last_ad_date = (NOW() + INTERVAL '7 hours')::date ORDER BY ads_watched_today DESC`);
@@ -173,7 +190,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /checkqc [ID]
         if (text.startsWith('/checkqc')) {
           const targetId = text.split(' ')[1];
           if (!targetId) {
@@ -193,7 +209,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /quetqc [Tổng_Monetag]
         if (text.startsWith('/quetqc') || text.startsWith('/quétqc')) {
           const totalMonetag = parseInt(text.split(' ')[1]) || 0;
           if (totalMonetag <= 0) {
@@ -216,7 +231,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /topads
         if (text.startsWith('/topads')) {
           try {
             const topRes = await pool.query(`SELECT username, id, first_name, ads_watched_today FROM users WHERE ads_watched_today > 0 AND last_ad_date = (NOW() + INTERVAL '7 hours')::date ORDER BY ads_watched_today DESC`);
@@ -235,12 +249,11 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /thongke
         if (text.startsWith('/thongke')) {
           try {
             const userRes = await pool.query('SELECT COUNT(*) as total, COUNT(CASE WHEN is_banned = TRUE THEN 1 END) as banned, SUM(coins) as total_coins, SUM(total_ads_watched) as total_ads FROM users');
             const withdrawRes = await pool.query("SELECT COUNT(*) as pending FROM withdraw_requests WHERE status = 'pending'");
-            
+
             const msg = `📊 <b>THỐNG KÊ HỆ THỐNG</b>\n\n` +
                         `👥 Tổng người chơi: <b>${parseInt(userRes.rows[0].total).toLocaleString('vi-VN')}</b>\n` +
                         `🔒 Tài khoản bị khóa: <b>${parseInt(userRes.rows[0].banned || 0).toLocaleString('vi-VN')}</b>\n` +
@@ -252,7 +265,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /taocode
         if (text.startsWith('/taocode')) {
           const parts = text.split(' ');
           const amount = parseInt(parts[1]) || 100;
@@ -265,7 +277,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /xoacode
         if (text.startsWith('/xoacode ')) {
           const codeToDelete = text.split(' ')[1]?.toUpperCase();
           if (!codeToDelete) return res.status(200).json({ ok: true });
@@ -277,7 +288,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /ban
         if (text.startsWith('/ban ')) {
           const targetId = text.split(' ')[1];
           if (!targetId) return res.status(200).json({ ok: true });
@@ -289,7 +299,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /unban
         if (text.startsWith('/unban ')) {
           const targetId = text.split(' ')[1];
           if (!targetId) return res.status(200).json({ ok: true });
@@ -300,7 +309,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /addcoin [ID] [Số_Xu]
         if (text.startsWith('/addcoin ')) {
           const parts = text.split(' ');
           const targetId = parts[1];
@@ -317,7 +325,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /addegg [ID] [Số_Trứng]
         if (text.startsWith('/addegg ')) {
           const parts = text.split(' ');
           const targetId = parts[1];
@@ -334,7 +341,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // LỆNH /baotri
         if (text.startsWith('/baotri')) {
           const action = text.split(' ')[1];
           try {
@@ -355,7 +361,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // XỬ LÝ NÚT BẤM RÚT TIỀN
     if (callback_query) {
       const senderId = callback_query.from.id.toString();
       const data = callback_query.data;
