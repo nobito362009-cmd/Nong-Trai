@@ -249,6 +249,23 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
+        // ✅ LỆNH MỚI: /resetqc — Reset toàn bộ QC hôm nay về 0 cho tất cả user
+        if (text.startsWith('/resetqc')) {
+          try {
+            const result = await pool.query(
+              `UPDATE users SET ads_watched_today = 0, task_ads_today = 0, ad_progress = 0, last_ad_watch_at = 0, last_bonus_ad_watch_at = 0, last_ad_date = NULL`
+            );
+            await callTg('sendMessage', {
+              chat_id: chatId,
+              text: `✅ <b>ĐÃ RESET QC TOÀN BỘ!</b>\n\n👥 Số người chơi bị ảnh hưởng: <b>${result.rowCount.toLocaleString('vi-VN')}</b>\n\n<i>(Chỉ admin dùng khi cần reset thủ công. Bình thường hệ thống tự reset vào 12h trưa hàng ngày.)</i>`,
+              parse_mode: 'HTML'
+            });
+          } catch (err) {
+            await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` });
+          }
+          return res.status(200).json({ ok: true });
+        }
+
         if (text.startsWith('/thongke')) {
           try {
             const userRes = await pool.query('SELECT COUNT(*) as total, COUNT(CASE WHEN is_banned = TRUE THEN 1 END) as banned, SUM(coins) as total_coins, SUM(total_ads_watched) as total_ads FROM users');
