@@ -27,21 +27,18 @@ function getAdDateStr(ts = Date.now()) {
   return new Date(ts - 5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-function dateToVnStr(val) {
+// pg trả DATE thành Date lúc 00:00 giờ local của server -> đọc bằng getter local, KHÔNG cộng/trừ giờ
+function dateOnlyToStr(val) {
   if (!val) return '';
   if (typeof val === 'string') return val.slice(0, 10);
   const d = new Date(val);
   if (isNaN(d.getTime())) return '';
-  return new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function dateToAdStr(val) {
-  if (!val) return '';
-  if (typeof val === 'string') return val.slice(0, 10);
-  const d = new Date(val);
-  if (isNaN(d.getTime())) return '';
-  return new Date(d.getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
-}
+const dateToVnStr = dateOnlyToStr;
+const dateToAdStr = dateOnlyToStr;
 
 export default async function handler(req, res) {
   try {
