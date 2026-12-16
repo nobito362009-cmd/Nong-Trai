@@ -389,8 +389,8 @@
           <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Tên chủ tài khoản:</div>
           <input type="text" id="bank-name" class="gift-input" placeholder="VD: NGUYEN VAN A" style="width: 100%; margin-bottom: 10px; text-transform: uppercase;">
 
-          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Số Xu muốn rút (Tối thiểu 7.500 Xu = <span id="min-withdraw-vnd">3.750</span> VNĐ):</div>
-          <input type="number" id="bank-amount" class="gift-input" placeholder="VD: 7500" style="width: 100%; margin-bottom: 15px;">
+          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Số Xu muốn rút (Tối thiểu 10.000 Xu = <span id="min-withdraw-vnd">3.000</span> VNĐ):</div>
+          <input type="number" id="bank-amount" class="gift-input" placeholder="VD: 10000" style="width: 100%; margin-bottom: 15px;">
 
           <div class="action-btn sell-btn" onclick="requestWithdraw()">Gửi Yêu Cầu Rút</div>
           
@@ -759,7 +759,7 @@
       document.getElementById('bank-coins').innerText = Number(userData.xu).toLocaleString('vi-VN');
       document.getElementById('bank-vnd').innerText = Math.floor(userData.xu * RATE_VND).toLocaleString('vi-VN');
       const minVndEl = document.getElementById('min-withdraw-vnd');
-      if (minVndEl) minVndEl.innerText = Math.floor(7500 * RATE_VND).toLocaleString('vi-VN');
+      if (minVndEl) minVndEl.innerText = Math.floor(10000 * RATE_VND).toLocaleString('vi-VN');
       const maxEggs = 25 * userData.egg_storage_level, maxFeeds = 180 * userData.feed_storage_level;
       
       document.getElementById('top-eggs-val').innerText = userData.eggs;
@@ -1032,7 +1032,7 @@
       }
       const account = document.getElementById('bank-account').value.trim(), name = document.getElementById('bank-name').value.trim(), amount = parseInt(document.getElementById('bank-amount').value);
       if (!account || !name || !amount) return showAlert('Vui lòng nhập đầy đủ thông tin!');
-      if (amount < 7500) return showAlert('Số Xu rút tối thiểu là 7.500!');
+      if (amount < 10000) return showAlert('Số Xu rút tối thiểu là 10.000 (Tương đương ' + Math.floor(10000 * RATE_VND).toLocaleString('vi-VN') + ' VNĐ)!');
       if (amount > userData.xu) return showAlert('Số dư của bạn không đủ!');
       
       const res = await fetchAPI('withdraw', 'POST', { method, account, name, amount });
