@@ -3,6 +3,7 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 const AD_COOLDOWN_MS = 30 * 1000;
 const MAX_BONUS_ADS_PER_DAY = 250;
 const MAX_TASK_ADS_PER_DAY = 30;
+const MIN_WITHDRAW_XU = 10000; // Tối thiểu 10.000 Xu = 3.000 VNĐ
 const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
 
 function getBonusCooldown(lastWatchTime) {
@@ -27,7 +28,6 @@ function getAdDateStr(ts = Date.now()) {
   return new Date(ts - 5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-// pg trả DATE thành Date lúc 00:00 giờ local của server -> đọc bằng getter local, KHÔNG cộng/trừ giờ
 function dateOnlyToStr(val) {
   if (!val) return '';
   if (typeof val === 'string') return val.slice(0, 10);
@@ -40,7 +40,7 @@ function dateOnlyToStr(val) {
 const dateToVnStr = dateOnlyToStr;
 const dateToAdStr = dateOnlyToStr;
 
-const DEFAULT_RATE_VND = 0.5; // 1 Xu = 0,5 VNĐ
+const DEFAULT_RATE_VND = 0.3; // 1 Xu = 0,3 VNĐ (10.000 Xu = 3.000 VNĐ)
 
 async function getRateVnd() {
   try {
@@ -270,7 +270,7 @@ export default async function handler(req, res) {
       if (!method || !account || !name || !amount) return res.status(400).json({ error: 'Nhập đủ thông tin' });
       if (!/^[a-zA-Z0-9\s()À-ỹ]+$/.test(name)) return res.status(400).json({ error: 'Tên không hợp lệ' });
       if (!/^[0-9]+$/.test(account)) return res.status(400).json({ error: 'STK chỉ chứa số' });
-      if (amount < 7500) return res.status(400).json({ error: 'Tối thiểu 7.500 Xu' });
+      if (amount < MIN_WITHDRAW_XU) return res.status(400).json({ error: `Tối thiểu ${MIN_WITHDRAW_XU.toLocaleString('vi-VN')} Xu` });
 
       const DAILY_LIMIT = 50000;
       const today = getVnDateStr();
