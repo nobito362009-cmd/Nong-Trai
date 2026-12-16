@@ -46,26 +46,21 @@ export async function getUserFromRequest(req) {
   let user = userRes.rows[0];
 
   if (!user) {
-    const insertRes = await pool.query(
-      `INSERT INTO users (id, username, first_name, feeds, coins) VALUES ($1, $2, $3, 100, 100) RETURNING *`,
-      [tgIdStr, currentUsername, currentFirstName]
-    );
-    user = insertRes.rows[0];
-
+    // Lưu referred_by nếu có link mời, CHƯA cộng thưởng ngay
     const startParam = auth.params.get('start_param');
+    let referredBy = null;
     if (startParam && startParam.startsWith('ref_')) {
-      const inviterTgId = startParam.replace('ref_', '');
-      if (inviterTgId !== tgIdStr) {
-        try {
-          await pool.query(
-            'UPDATE users SET coins = coins + 100, eggs = eggs + 5, invited_friends = invited_friends + 1 WHERE id = $1',
-            [inviterTgId]
-          );
-        } catch (error) {
-          console.error('Lỗi cộng tiền ref:', error);
-        }
+      const inviterTgId = startParam.replace('ref_', '').trim();
+      if (/^\d+$/.test(inviterTgId) && inviterTgId !== tgIdStr) {
+        referredBy = inviterTgId;
       }
     }
+
+    const insertRes = await pool.query(
+      `INSERT INTO users (id, username, first_name, feeds, coins, referred_by) VALUES ($1, $2, $3, 100, 100, $4) RETURNING *`,
+      [tgIdStr, currentUsername, currentFirstName, referredBy]
+    );
+    user = insertRes.rows[0];
   } else {
     if (user.username !== currentUsername || user.first_name !== currentFirstName) {
       await pool.query(
