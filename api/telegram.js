@@ -249,7 +249,7 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // ✅ LỆNH MỚI: /dsrut (hoặc /duyet, /pending) — Liệt kê yêu cầu rút tiền đang chờ kèm nút bấm
+        // ✅ LỆNH: /dsrut — Liệt kê yêu cầu rút tiền đang chờ kèm nút bấm
         if (text.startsWith('/dsrut') || text.startsWith('/duyet') || text.startsWith('/pending')) {
           try {
             const pendingRes = await pool.query(
@@ -301,7 +301,7 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // ✅ LỆNH MỚI: /resetqc — Reset toàn bộ QC hôm nay về 0
+        // ✅ LỆNH: /resetqc — Reset toàn bộ QC hôm nay về 0
         if (text.startsWith('/resetqc')) {
           try {
             const result = await pool.query(
@@ -407,6 +407,27 @@ export default async function handler(req, res) {
             const result = await pool.query('UPDATE users SET eggs = eggs + $1 WHERE id = $2 RETURNING id', [amount, targetId]);
             if (result.rowCount > 0) await callTg('sendMessage', { chat_id: chatId, text: `✅ Đã cộng <b>${amount} Trứng</b> cho ID: <code>${targetId}</code>`, parse_mode: 'HTML' });
             else await callTg('sendMessage', { chat_id: chatId, text: `⚠️ Không tìm thấy người chơi ID: ${targetId}` });
+          } catch (err) { await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` }); }
+          return res.status(200).json({ ok: true });
+        }
+
+        // ✅ LỆNH ĐỔI TỶ GIÁ: /tygia 0.5
+        if (text.startsWith('/tygia')) {
+          const arg = (text.split(' ')[1] || '').replace(',', '.');
+          try {
+            if (arg) {
+              const rate = parseFloat(arg);
+              if (!(rate > 0 && rate <= 10)) {
+                await callTg('sendMessage', { chat_id: chatId, text: '⚠️ Tỷ giá không hợp lệ. VD: /tygia 0.5' });
+                return res.status(200).json({ ok: true });
+              }
+              await pool.query("INSERT INTO game_settings (key, value) VALUES ('rate_vnd', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(rate)]);
+              await callTg('sendMessage', { chat_id: chatId, text: `✅ Đã đặt tỷ giá: <b>1 Xu = ${rate} VNĐ</b>`, parse_mode: 'HTML' });
+            } else {
+              const r = await pool.query("SELECT value FROM game_settings WHERE key = 'rate_vnd'");
+              const cur = parseFloat(r.rows[0]?.value) || 0.5;
+              await callTg('sendMessage', { chat_id: chatId, text: `💱 Tỷ giá hiện tại: <b>1 Xu = ${cur} VNĐ</b>\n\nCách dùng:\n/tygia 0.5`, parse_mode: 'HTML' });
+            }
           } catch (err) { await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` }); }
           return res.status(200).json({ ok: true });
         }
