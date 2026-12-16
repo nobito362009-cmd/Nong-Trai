@@ -6,7 +6,7 @@
 const BOT_USERNAME = "nongtravit_game_bot"; 
 
 // Hiển thị thôi (chưa rút thật cho tới khi có backend)
-const RATE_VND = 0.8;
+let RATE_VND = 0.5; // 1 Xu = 0,5 VNĐ (server sẽ gửi tỷ giá thật, đổi bằng lệnh /tygia)
 const MIN_WITHDRAW_XU = 2500;
 
 // Key localStorage
