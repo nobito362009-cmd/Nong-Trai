@@ -40,6 +40,16 @@ function dateOnlyToStr(val) {
 const dateToVnStr = dateOnlyToStr;
 const dateToAdStr = dateOnlyToStr;
 
+const DEFAULT_RATE_VND = 0.5; // 1 Xu = 0,5 VNĐ
+
+async function getRateVnd() {
+  try {
+    const r = await pool.query("SELECT value FROM game_settings WHERE key = 'rate_vnd'");
+    const v = parseFloat(r.rows[0]?.value);
+    return v > 0 ? v : DEFAULT_RATE_VND;
+  } catch (e) { return DEFAULT_RATE_VND; }
+}
+
 export default async function handler(req, res) {
   try {
     const settingRes = await pool.query("SELECT value FROM game_settings WHERE key = 'maintenance'");
@@ -133,7 +143,7 @@ export default async function handler(req, res) {
         await pool.query('UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3 AND last_feed_collect_at = $4', [newFeeds, now, user.id, lastCollect]);
         user.feeds = newFeeds; user.last_feed_collect_at = now;
       }
-      return res.status(200).json(buildState(user));
+      return res.status(200).json({ ...buildState(user), rate_vnd: await getRateVnd() });
     }
 
     if (req.method === 'POST' && action === 'feed') {
@@ -268,7 +278,8 @@ export default async function handler(req, res) {
       const totalToday = Number(todayWithdrawals.rows[0].total || 0);
       if (totalToday + amount > DAILY_LIMIT) return res.status(400).json({ error: `Vượt hạn mức ${DAILY_LIMIT.toLocaleString()} Xu/ngày!` });
 
-      const vnd = Math.floor(amount * 0.8);
+      const rateVnd = await getRateVnd();
+      const vnd = Math.floor(amount * rateVnd);
       const result = await pool.query('SELECT request_withdraw($1, $2, $3, $4, $5, $6) as res', [user.id, method, account, name, amount, vnd]);
 
       const data = result.rows[0].res;
