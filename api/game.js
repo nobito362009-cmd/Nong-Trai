@@ -6,6 +6,12 @@ const MAX_TASK_ADS_PER_DAY = 30;
 const MIN_WITHDRAW_XU = 10000; // Tối thiểu 10.000 Xu = 3.000 VNĐ
 const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
 
+// Cấu hình chống buff ref
+const MAX_REF_PER_DAY = 30;    // Tối đa 30 ref được thưởng/ngày
+const REF_MIN_ADS = 3;         // User mới phải xem đủ 3 QC mới thưởng cho người mời
+const REF_REWARD_COINS = 100;  // Giữ nguyên 100 Xu
+const REF_REWARD_EGGS = 5;     // Giữ nguyên 5 Trứng
+
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
   const randomSecs = 30 + (Number(lastWatchTime) % 31);
@@ -48,6 +54,42 @@ async function getRateVnd() {
     const v = parseFloat(r.rows[0]?.value);
     return v > 0 ? v : DEFAULT_RATE_VND;
   } catch (e) { return DEFAULT_RATE_VND; }
+}
+
+// Thưởng ref sau khi user mới hoạt động thật (xem đủ 3 QC)
+async function tryRewardReferral(userId) {
+  try {
+    const res = await pool.query('SELECT id, referred_by, ref_rewarded, total_ads_watched FROM users WHERE id = $1', [userId]);
+    const u = res.rows[0];
+    if (!u || !u.referred_by || u.ref_rewarded) return;
+    if ((u.total_ads_watched || 0) < REF_MIN_ADS) return;
+
+    const inviterId = u.referred_by;
+    const today = getVnDateStr();
+
+    const inviterRes = await pool.query('SELECT ref_count_today, last_ref_date FROM users WHERE id = $1', [inviterId]);
+    const inviter = inviterRes.rows[0];
+    let countToday = 0;
+    if (inviter && inviter.last_ref_date && dateOnlyToStr(inviter.last_ref_date) === today) {
+      countToday = inviter.ref_count_today || 0;
+    }
+
+    if (countToday >= MAX_REF_PER_DAY) {
+      await pool.query('UPDATE users SET ref_rewarded = TRUE WHERE id = $1', [u.id]);
+      return;
+    }
+
+    await pool.query(
+      `UPDATE users SET coins = coins + $1, eggs = eggs + $2, invited_friends = invited_friends + 1,
+         ref_count_today = CASE WHEN last_ref_date = $3 THEN COALESCE(ref_count_today, 0) + 1 ELSE 1 END,
+         last_ref_date = $3
+       WHERE id = $4`,
+      [REF_REWARD_COINS, REF_REWARD_EGGS, today, inviterId]
+    );
+    await pool.query('UPDATE users SET ref_rewarded = TRUE WHERE id = $1', [u.id]);
+  } catch (e) {
+    console.error('Lỗi thưởng ref:', e.message);
+  }
 }
 
 export default async function handler(req, res) {
@@ -143,6 +185,11 @@ export default async function handler(req, res) {
         await pool.query('UPDATE users SET feeds = $1, last_feed_collect_at = $2 WHERE id = $3 AND last_feed_collect_at = $4', [newFeeds, now, user.id, lastCollect]);
         user.feeds = newFeeds; user.last_feed_collect_at = now;
       }
+
+      if (user.referred_by && !user.ref_rewarded && (user.total_ads_watched || 0) >= REF_MIN_ADS) {
+        await tryRewardReferral(user.id);
+      }
+
       return res.status(200).json({ ...buildState(user), rate_vnd: await getRateVnd() });
     }
 
@@ -365,6 +412,9 @@ export default async function handler(req, res) {
          WHERE id = $1`,
         [user.id, adDate, now, startOfWeek]
       );
+
+      await tryRewardReferral(user.id);
+
       return res.status(200).json({ message: 'Đã ghi nhận', state: buildState(await getUserFromRequest(req)) });
     }
 
@@ -426,6 +476,9 @@ export default async function handler(req, res) {
           [rewardAmount, adDate, now, startOfWeek, user.id]
         );
       }
+
+      await tryRewardReferral(user.id);
+
       return res.status(200).json({ message: rewardMsg, isCoin, state: buildState(await getUserFromRequest(req)) });
     }
 
