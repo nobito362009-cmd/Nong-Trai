@@ -389,7 +389,7 @@
           <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Tên chủ tài khoản:</div>
           <input type="text" id="bank-name" class="gift-input" placeholder="VD: NGUYEN VAN A" style="width: 100%; margin-bottom: 10px; text-transform: uppercase;">
 
-          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Số Xu muốn rút (Tối thiểu 7.500 Xu = 6.000 VNĐ):</div>
+          <div style="text-align: left; font-size: 13px; font-weight: 900; color: #451a03; margin-bottom: 5px;">Số Xu muốn rút (Tối thiểu 7.500 Xu = <span id="min-withdraw-vnd">3.750</span> VNĐ):</div>
           <input type="number" id="bank-amount" class="gift-input" placeholder="VD: 7500" style="width: 100%; margin-bottom: 15px;">
 
           <div class="action-btn sell-btn" onclick="requestWithdraw()">Gửi Yêu Cầu Rút</div>
@@ -717,7 +717,7 @@
 
     async function loadState() {
       const data = await fetchAPI('state');
-      if (data) { userData = data; updateUI(); }
+      if (data) { if (data.rate_vnd) RATE_VND = Number(data.rate_vnd); userData = data; updateUI(); }
     }
 
     async function loadWithdrawHistory() {
@@ -758,6 +758,8 @@
       document.getElementById('coins').innerText = Number(userData.xu).toLocaleString('vi-VN');
       document.getElementById('bank-coins').innerText = Number(userData.xu).toLocaleString('vi-VN');
       document.getElementById('bank-vnd').innerText = Math.floor(userData.xu * RATE_VND).toLocaleString('vi-VN');
+      const minVndEl = document.getElementById('min-withdraw-vnd');
+      if (minVndEl) minVndEl.innerText = Math.floor(7500 * RATE_VND).toLocaleString('vi-VN');
       const maxEggs = 25 * userData.egg_storage_level, maxFeeds = 180 * userData.feed_storage_level;
       
       document.getElementById('top-eggs-val').innerText = userData.eggs;
@@ -877,7 +879,6 @@
 
     async function handleBonusAd() {
       if (isAdProcessing) return;
-      if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
       const now = Date.now(), lastBonusWatch = userData.last_bonus_ad_watch_at || 0;
       let cooldownMs = 30 * 1000;
       if (lastBonusWatch > 0) cooldownMs = (30 + (lastBonusWatch % 31)) * 1000;
@@ -889,21 +890,17 @@
       isAdProcessing = true;
       showLoading();
       try {
+        const issuedAt = Date.now();
         const ticketRes = await fetchAPI('get_ad_ticket&type=bonus');
-        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return; }
-        const ticketAt = Date.now();
+        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
 
-        const adSuccess = await showIntegratedAd();
-        hideLoading();
+        const adSuccess = await showIntegratedAd(); 
+        hideLoading(); 
         if (!adSuccess) { isAdProcessing = false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
 
-        await ensureTicketMinAge(ticketAt);
+        await ensureTicketMinAge(issuedAt, 6500);
         const res = await fetchAPI('watch_bonus_ad', 'POST', { ticket: ticketRes.ticket });
-        if (res) {
-          if (res.state) { userData = res.state; updateUI(); } else { loadState(); }
-          showFloatingText(res.message, document.querySelector('.bonus-ad-btn'));
-          showToast(`🎉 Bạn nhận được ${res.message}!`);
-        }
+        if (res) { showFloatingText(res.message, document.querySelector('.bonus-ad-btn')); showToast(`🎉 Bạn nhận được ${res.message}!`); loadState(); }
       } catch (e) {
         hideLoading();
       } finally {
@@ -913,7 +910,6 @@
 
     async function handleAdMission() {
       if (isAdProcessing) return;
-      if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
 
       const taskWatched = userData.task_ads_today || 0, progress = userData.ad_progress || 0;
       if (taskWatched >= 30) return showToast('Bạn đã đạt giới hạn nhiệm vụ hôm nay (30 lần)!');
@@ -928,20 +924,17 @@
       isAdProcessing = true;
       showLoading();
       try {
+        const issuedAt = Date.now();
         const ticketRes = await fetchAPI('get_ad_ticket&type=task');
-        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return; }
-        const ticketAt = Date.now();
+        if (!ticketRes || !ticketRes.ticket) { isAdProcessing = false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
 
-        const adSuccess = await showIntegratedAd();
+        const adSuccess = await showIntegratedAd(); 
         hideLoading();
         if (!adSuccess) { isAdProcessing = false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
 
-        await ensureTicketMinAge(ticketAt);
+        await ensureTicketMinAge(issuedAt, 6500);
         const res = await fetchAPI('watch_ad', 'POST', { ticket: ticketRes.ticket });
-        if (res) {
-          if (res.state) { userData = res.state; updateUI(); } else { loadState(); }
-          showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`);
-        }
+        if (res) { showToast(`Đã xem ${progress + 1}/3 video! Chờ 30s...`); loadState(); }
       } catch (e) {
         hideLoading();
       } finally {
@@ -954,7 +947,6 @@
       if (!userData.eat_start_time || userData.eat_start_time == 0) {
         const cost = userData.ducks * 5;
         if (userData.feeds < cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
-        if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
         isActionProcessing = true;
         showLoading(); 
         try {
@@ -996,7 +988,6 @@
 
     async function handleCheckin() {
       if (isAdProcessing) return;
-      if (adShowing) return showToast('Đang có quảng cáo khác, vui lòng thử lại sau!');
       const vnDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
       let lastCheckinStr = userData.last_checkin ? new Date(userData.last_checkin).toISOString().slice(0, 10) : '';
       if (lastCheckinStr === vnDate) return showToast('Hôm nay bạn đã điểm danh rồi!');
@@ -1062,17 +1053,14 @@
 
     function shareToTelegram() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME trong config.js!');
-      const userId = tg?.initDataUnsafe?.user?.id || 'guest';
-      const url = `https://t.me/${BOT_USERNAME}/Play?startapp=ref_${userId}`;
-      const text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
+      const userId = tg?.initDataUnsafe?.user?.id || 'guest', url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`, text = '🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: ' + url;
       if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
       else showAlert(`Link mời: ${url}`);
     }
 
     function copyInviteLink() {
       if (!BOT_USERNAME || BOT_USERNAME === 'ten_bot_cua_ban') return showAlert('Chưa cấu hình BOT_USERNAME!');
-      const userId = tg?.initDataUnsafe?.user?.id || 'guest';
-      const url = `https://t.me/${BOT_USERNAME}/Play?startapp=ref_${userId}`;
+      const userId = tg?.initDataUnsafe?.user?.id || 'guest', url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
       if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(url).then(() => { if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); showToast('Đã sao chép link mời!'); });
       } else showAlert(`Link mời của bạn:\n${url}`);
@@ -1107,17 +1095,16 @@
       document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
     }
 
-    (async function boot() {
+    document.addEventListener('DOMContentLoaded', async () => {
       const ok = await waitForInitData(10000);
-      if (!ok || !tg || !tg.initData) {
-        showTelegramOnlyScreen();
-        return;
-      }
+      if (!ok) { showTelegramOnlyScreen(); return; }
 
-      let usernameStr = tg?.initDataUnsafe?.user?.first_name || 'Người chơi';
-      if (tg?.initDataUnsafe?.user?.last_name) usernameStr += ' ' + tg.initDataUnsafe.user.last_name;
-      document.getElementById('username').innerText = usernameStr;
-      document.getElementById('user-avatar-fallback').innerText = (usernameStr.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2) || 'KH').toUpperCase();
+      const u = tg?.initDataUnsafe?.user;
+      const usernameStr = u?.first_name ? (u.first_name + (u.last_name ? ' ' + u.last_name : '')) : 'Người chơi';
+      const nameEl = document.getElementById('username');
+      const avEl = document.getElementById('user-avatar-fallback');
+      if (nameEl) nameEl.innerText = usernameStr;
+      if (avEl) avEl.innerText = (usernameStr.trim().split(/\s+/).map(w => w[0]).join('').substring(0, 2) || 'KH').toUpperCase();
 
       loadState();
       setInterval(loadState, 60000);
@@ -1127,20 +1114,13 @@
 
       if (lastEntryAdDate !== todayStr) {
         setTimeout(async () => {
-          if (adShowing || isAdProcessing || isActionProcessing) return;
-          if (typeof window.show_12437608 === 'undefined') return;
-
-          adShowing = true;
-          localStorage.setItem('lastEntryAdDate', todayStr);
-          try {
-            await tryMonetag();
-          } catch (error) {
-          } finally {
-            adShowing = false;
+          localStorage.setItem('lastEntryAdDate', todayStr); 
+          if (typeof window.show_12437608 !== 'undefined') {
+              try { await window.show_12437608(); } catch (error) {}
           }
         }, 5000);
       }
-    })();
+    });
   </script>
 </body>
 </html>
