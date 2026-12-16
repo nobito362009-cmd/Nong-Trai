@@ -5,9 +5,9 @@
 // Tên bot Telegram (không có @)
 const BOT_USERNAME = "nongtravit_game_bot"; 
 
-// Hiển thị thôi (chưa rút thật cho tới khi có backend)
-let RATE_VND = 0.5; // 1 Xu = 0,5 VNĐ (server sẽ gửi tỷ giá thật, đổi bằng lệnh /tygia)
-const MIN_WITHDRAW_XU = 2500;
+// Tỷ giá mặc định (Server sẽ gửi tỷ giá thật, đổi bằng lệnh /tygia)
+let RATE_VND = 0.3; // 1 Xu = 0,3 VNĐ (10.000 Xu = 3.000 VNĐ)
+const MIN_WITHDRAW_XU = 10000; // Rút tối thiểu 10.000 Xu
 
 // Key localStorage
 const STORAGE_KEY = "duckfarm_v1";
