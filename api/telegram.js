@@ -117,7 +117,6 @@ export default async function handler(req, res) {
       }
 
       if (senderId === ADMIN_ID) {
-        // ✅ LỆNH /traothuongtuan — Cập nhật hiển thị TÊN người chơi lên nhóm
         if (text.startsWith('/traothuongtuan')) {
           try {
             await callTg('sendMessage', { chat_id: chatId, text: '⏳ Đang quét Bảng Xếp Hạng và trao thưởng...' });
@@ -158,7 +157,7 @@ export default async function handler(req, res) {
 
             await pool.query('UPDATE users SET weekly_ads = 0');
             adminMsg += `\n🔄 <i>Bảng xếp hạng tuần đã được reset về 0.</i>`;
-            groupMsg += `\nChúc mừng các bạn xuất sắc nhất đã nhận được phần thưởng Xu. Bảng xếp hạng tuần mới đã bắt đầu, hãy tiếp tục bứt phá nhé!\nGõ /topadstuan để xem BXH hiện tại.`;
+            groupMsg += `\nChúc mừng các bạn xuất sắc nhất đã nhận được phần thưởng Xu. Bảng xếp hạng tuần mới đã bắt đầu, hãy tiếp tục bứt phá nhé!`;
 
             await callTg('sendMessage', { chat_id: chatId, text: adminMsg, parse_mode: 'HTML' });
 
