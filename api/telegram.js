@@ -117,6 +117,7 @@ export default async function handler(req, res) {
       }
 
       if (senderId === ADMIN_ID) {
+        // ✅ LỆNH /traothuongtuan — Cập nhật hiển thị TÊN người chơi lên nhóm
         if (text.startsWith('/traothuongtuan')) {
           try {
             await callTg('sendMessage', { chat_id: chatId, text: '⏳ Đang quét Bảng Xếp Hạng và trao thưởng...' });
@@ -131,16 +132,22 @@ export default async function handler(req, res) {
             }
 
             const rewards = [500, 250, 50];
-            let msg = `🏆 <b>ĐÃ TRAO THƯỞNG TOP TUẦN THÀNH CÔNG!</b>\n\n`;
+            const medals = ['🥇', '🥈', '🥉'];
+            let adminMsg = `🏆 <b>ĐÃ TRAO THƯỞNG TOP TUẦN THÀNH CÔNG!</b>\n\n`;
+            let groupMsg = `🏆 <b>VINH DANH TOP XEM QUẢNG CÁO TUẦN VỪA QUA!</b>\n\n`;
 
             for (let i = 0; i < topRes.rows.length; i++) {
               const u = topRes.rows[i];
               const prize = rewards[i];
+              const medal = medals[i] || `Top ${i + 1}`;
 
               await pool.query('UPDATE users SET coins = coins + $1 WHERE id = $2', [prize, u.id]);
 
               const name = getDisplayName(u);
-              msg += `Top ${i + 1}: <b>${name}</b> (${u.weekly_ads} QC) -> Thưởng <b>+${prize} Xu</b>\n`;
+              const mention = `<a href="tg://user?id=${u.id}">${name}</a>`;
+
+              adminMsg += `Top ${i + 1}: <b>${name}</b> (ID: <code>${u.id}</code>) - ${u.weekly_ads} QC -> Thưởng <b>+${prize} Xu</b>\n`;
+              groupMsg += `${medal} <b>${mention}</b> — <b>${u.weekly_ads}</b> QC ➔ Thưởng <b>+${prize} Xu</b>\n`;
 
               callTg('sendMessage', {
                 chat_id: u.id,
@@ -150,16 +157,15 @@ export default async function handler(req, res) {
             }
 
             await pool.query('UPDATE users SET weekly_ads = 0');
-            msg += `\n🔄 <i>Bảng xếp hạng tuần đã được reset về 0.</i>`;
+            adminMsg += `\n🔄 <i>Bảng xếp hạng tuần đã được reset về 0.</i>`;
+            groupMsg += `\nChúc mừng các bạn xuất sắc nhất đã nhận được phần thưởng Xu. Bảng xếp hạng tuần mới đã bắt đầu, hãy tiếp tục bứt phá nhé!\nGõ /topadstuan để xem BXH hiện tại.`;
 
-            await callTg('sendMessage', { chat_id: chatId, text: msg, parse_mode: 'HTML' });
+            await callTg('sendMessage', { chat_id: chatId, text: adminMsg, parse_mode: 'HTML' });
 
             const GROUP_CHAT_ID = '@nongtraivitchat';
             callTg('sendMessage', {
               chat_id: GROUP_CHAT_ID,
-              text: `🏆 <b>VINH DANH TOP XEM QUẢNG CÁO TUẦN VỪA QUA!</b>\n\n` +
-                    `Chúc mừng 3 bạn xuất sắc nhất đã nhận được phần thưởng Xu. Bảng xếp hạng tuần mới đã bắt đầu, hãy tiếp tục bứt phá nhé!\n` +
-                    `Gõ /topadstuan để xem BXH hiện tại.`,
+              text: groupMsg,
               parse_mode: 'HTML'
             }).catch(()=>{});
 
@@ -249,7 +255,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // ✅ LỆNH: /dsrut — Liệt kê yêu cầu rút tiền đang chờ kèm nút bấm
         if (text.startsWith('/dsrut') || text.startsWith('/duyet') || text.startsWith('/pending')) {
           try {
             const pendingRes = await pool.query(
@@ -301,7 +306,6 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // ✅ LỆNH: /resetqc — Reset toàn bộ QC hôm nay về 0
         if (text.startsWith('/resetqc')) {
           try {
             const result = await pool.query(
@@ -411,22 +415,21 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true });
         }
 
-        // ✅ LỆNH ĐỔI TỶ GIÁ: /tygia 0.5
         if (text.startsWith('/tygia')) {
           const arg = (text.split(' ')[1] || '').replace(',', '.');
           try {
             if (arg) {
               const rate = parseFloat(arg);
               if (!(rate > 0 && rate <= 10)) {
-                await callTg('sendMessage', { chat_id: chatId, text: '⚠️ Tỷ giá không hợp lệ. VD: /tygia 0.5' });
+                await callTg('sendMessage', { chat_id: chatId, text: '⚠️ Tỷ giá không hợp lệ. VD: /tygia 0.3' });
                 return res.status(200).json({ ok: true });
               }
               await pool.query("INSERT INTO game_settings (key, value) VALUES ('rate_vnd', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(rate)]);
               await callTg('sendMessage', { chat_id: chatId, text: `✅ Đã đặt tỷ giá: <b>1 Xu = ${rate} VNĐ</b>`, parse_mode: 'HTML' });
             } else {
               const r = await pool.query("SELECT value FROM game_settings WHERE key = 'rate_vnd'");
-              const cur = parseFloat(r.rows[0]?.value) || 0.5;
-              await callTg('sendMessage', { chat_id: chatId, text: `💱 Tỷ giá hiện tại: <b>1 Xu = ${cur} VNĐ</b>\n\nCách dùng:\n/tygia 0.5`, parse_mode: 'HTML' });
+              const cur = parseFloat(r.rows[0]?.value) || 0.3;
+              await callTg('sendMessage', { chat_id: chatId, text: `💱 Tỷ giá hiện tại: <b>1 Xu = ${cur} VNĐ</b>\n\nCách dùng:\n/tygia 0.3`, parse_mode: 'HTML' });
             }
           } catch (err) { await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` }); }
           return res.status(200).json({ ok: true });
