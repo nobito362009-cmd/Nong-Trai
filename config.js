@@ -5,8 +5,9 @@
 // Tên bot Telegram (không có @)
 const BOT_USERNAME = "nongtravit_game_bot"; 
 
-// Tỷ giá mặc định (Server sẽ gửi tỷ giá thật, đổi bằng lệnh /tygia)
-let RATE_VND = 0.3; // 1 Xu = 0,3 VNĐ (10.000 Xu = 3.000 VNĐ)
+// Tỷ giá: 10.000 Xu = 5.000 VNĐ (1 Xu = 0,5 VNĐ)
+let RATE_VND = 0.5;
+const WITHDRAW_FEE_RATE = 0.05; // Phí rút 5%
 const MIN_WITHDRAW_XU = 10000; // Rút tối thiểu 10.000 Xu
 
 // Key localStorage
