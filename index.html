@@ -34,8 +34,8 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
 .water-ripple{position:absolute;bottom:60px;left:50%;width:60%;height:25px;transform:translateX(-50%);border-radius:50%;border:2px solid rgba(255,255,255,.6);box-shadow:0 0 15px rgba(255,255,255,.4);animation:ripple 1.5s linear infinite}
 .water-ripple:nth-child(2){animation-delay:.75s}
 @keyframes ripple{0%{transform:translateX(-50%) scale(.6);opacity:1}100%{transform:translateX(-50%) scale(1.4);opacity:0}}
-.duck-wrapper{position:absolute;width:56px;height:56px;transform:translate(-50%,-50%);transition:left 4s ease-in-out,top 4s ease-in-out;z-index:2}
-.duck-item{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 3px rgba(0,0,0,.3));transition:transform .3s ease;animation:floatDuck 1.5s ease-in-out infinite alternate}
+.duck-wrapper{position:absolute;width:60px;height:60px;transform:translate(-50%,-50%);transition:left 4s ease-in-out,top 4s ease-in-out;z-index:2}
+.duck-item{width:100%;height:100%;display:block;filter:drop-shadow(0 5px 3px rgba(0,0,0,.35));transition:transform .3s ease;animation:floatDuck 1.5s ease-in-out infinite alternate}
 @keyframes floatDuck{0%{margin-top:0}100%{margin-top:-6px}}
 .ui-layer{position:relative;width:100%;display:flex;justify-content:space-between;align-items:flex-start;padding:10px;padding-top:calc(10px + env(safe-area-inset-top,0px));z-index:5}
 .profile-container{background:linear-gradient(180deg,#fcd34d 0%,#f59e0b 100%);border:2px solid #78350f;border-radius:12px;padding:6px 10px 6px 6px;display:flex;align-items:flex-start;gap:8px;box-shadow:0 3px 0 #451a03;width:100%;max-width:340px}
@@ -215,7 +215,7 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
     <div class="tab-content">
       <div class="mission-card">
         <div class="mission-info-wrapper">
-          <svg style="width:45px;height:45px;flex-shrink:0" viewBox="0 0 120 120"><use href="#duck-svg-def"/></svg>
+          <span style="width:45px;height:45px;flex-shrink:0;display:flex;align-items:center;justify-content:center" id="upgrade-duck-icon"></span>
           <div class="mission-info">
             <span class="mission-title">Mua Vịt Giống (<span id="duck-owned-text">1/10</span>)</span>
             <span class="mission-stat">Tốc độ: <span id="duck-rate-current">25</span> ➔ <span class="stat-up" id="duck-rate-next">37.5</span> /h</span>
@@ -365,24 +365,10 @@ const DUCK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <path d="M5 40 C11 42 18 42 25 40" stroke="#ca8a04" stroke-width="1.6" fill="none"/>
   <path d="M57 55 C72 51 89 55 93 66 C88 77 72 79 57 72 C53 66 53 60 57 55 Z" fill="#cbd5e1"/>
 </svg>`;
-const DUCK_DATA_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DUCK_SVG);
 
-document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute"><defs><g id="duck-svg-def">
-  <path d="M45 84 L41 101 M63 84 L67 101" stroke="#ea580c" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M31 103 C36 98 48 98 52 103 C48 108 36 108 31 103 Z" fill="#fb923c"/>
-  <path d="M58 103 C63 98 75 98 79 103 C75 108 63 108 58 103 Z" fill="#fb923c"/>
-  <path d="M23 61 C23 44 43 36 64 36 C91 36 106 51 102 69 C98 86 77 93 54 93 C33 93 23 80 23 61 Z" fill="#e5e7eb"/>
-  <path d="M23 61 C26 76 41 89 59 93 C38 95 22 82 23 61 Z" fill="#9ca3af"/>
-  <path d="M95 54 C109 47 115 49 113 56 C111 62 102 65 95 63 Z" fill="#374151"/>
-  <path d="M23 61 C24 48 37 41 50 39 C50 55 44 73 37 89 C27 83 22 72 23 61 Z" fill="#92400e"/>
-  <circle cx="42" cy="32" r="18.5" fill="#15803d"/>
-  <path d="M30 47 Q42 55 54 46" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <circle cx="38" cy="29" r="3.4" fill="#111827"/>
-  <circle cx="37" cy="28" r="1.3" fill="#ffffff"/>
-  <path d="M18 33 C8 32 2 37 4 42 C6 47 17 47 25 43 Z" fill="#facc15"/>
-  <path d="M5 40 C11 42 18 42 25 40" stroke="#ca8a04" stroke-width="1.6" fill="none"/>
-  <path d="M57 55 C72 51 89 55 93 66 C88 77 72 79 57 72 C53 66 53 60 57 55 Z" fill="#cbd5e1"/>
-</g></defs></svg>`);
+// Gắn icon vịt cho mục Mua Vịt Giống
+const upIcon = document.getElementById('upgrade-duck-icon');
+if (upIcon) upIcon.innerHTML = DUCK_SVG.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ');
 
 let tg = window.Telegram?.WebApp || null;
 if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
@@ -416,7 +402,6 @@ function hideSplash() {
   }
 }
 
-// Chạy Splash ngay lập tức
 startSplashProgress();
 setTimeout(() => { const sp = document.getElementById('splash-screen'); if (sp && !sp.classList.contains('hide')) hideSplash(); }, 10000);
 
@@ -987,14 +972,18 @@ function renderDucks() {
   pond.querySelectorAll('.duck-wrapper').forEach(d => d.remove());
   const n = Math.min(10, Math.max(1, parseInt(userData.ducks) || 1));
   for (let i = 0; i < n; i++) {
-    const w = document.createElement('div'); w.className = 'duck-wrapper';
-    w.style.left = `${Math.random() * 40 + 30}%`; w.style.top = `${Math.random() * 20 + 45}%`;
-    const img = document.createElement('img'); img.src = DUCK_DATA_URL; img.className = 'duck-item';
-    w.appendChild(img); pond.appendChild(w);
+    const w = document.createElement('div');
+    w.className = 'duck-wrapper';
+    w.style.left = `${Math.random() * 40 + 30}%`;
+    w.style.top = `${Math.random() * 20 + 45}%`;
+    // Nhúng trực tiếp SVG thay vì <img src="data:..."> để không bao giờ lỗi
+    w.innerHTML = DUCK_SVG.replace('<svg ', '<svg class="duck-item" ');
+    pond.appendChild(w);
+    const duckSvg = w.querySelector('svg');
     const t = setInterval(() => {
       if (!w.parentNode) return;
       const nx = Math.random() * 50 + 25, ny = Math.random() * 25 + 45;
-      img.style.transform = nx < parseFloat(w.style.left) ? 'scaleX(1)' : 'scaleX(-1)';
+      if (duckSvg) duckSvg.style.transform = nx < parseFloat(w.style.left) ? 'scaleX(1)' : 'scaleX(-1)';
       w.style.left = `${nx}%`; w.style.top = `${ny}%`;
     }, 3000 + Math.random() * 2000);
     duckTimers.push(t);
