@@ -64,6 +64,7 @@ export default async function handler(req, res) {
       const text = message.text;
       const chatId = message.chat.id;
       const senderId = message.from.id.toString();
+      const chatType = message.chat.type;
 
       if (text.startsWith('/start')) {
         const payload = text.replace('/start', '').trim();
@@ -89,7 +90,12 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      // ✅ LỆNH /topadstuan — CHỈ CHO PHÉP TRONG CHAT RIÊNG (PRIVATE)
       if (text.startsWith('/topadstuan')) {
+        // Nếu gõ trong nhóm/supergroup thì im lặng, không phản hồi
+        if (chatType !== 'private') {
+          return res.status(200).json({ ok: true });
+        }
         try {
           const resAll = await pool.query(`SELECT id, username, first_name, weekly_ads FROM users WHERE weekly_ads > 0 ORDER BY weekly_ads DESC`);
           const resTotal = await pool.query(`SELECT SUM(weekly_ads) as total FROM users WHERE weekly_ads > 0`);
@@ -420,15 +426,15 @@ export default async function handler(req, res) {
             if (arg) {
               const rate = parseFloat(arg);
               if (!(rate > 0 && rate <= 10)) {
-                await callTg('sendMessage', { chat_id: chatId, text: '⚠️ Tỷ giá không hợp lệ. VD: /tygia 0.3' });
+                await callTg('sendMessage', { chat_id: chatId, text: '⚠️ Tỷ giá không hợp lệ. VD: /tygia 0.5' });
                 return res.status(200).json({ ok: true });
               }
               await pool.query("INSERT INTO game_settings (key, value) VALUES ('rate_vnd', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [String(rate)]);
               await callTg('sendMessage', { chat_id: chatId, text: `✅ Đã đặt tỷ giá: <b>1 Xu = ${rate} VNĐ</b>`, parse_mode: 'HTML' });
             } else {
               const r = await pool.query("SELECT value FROM game_settings WHERE key = 'rate_vnd'");
-              const cur = parseFloat(r.rows[0]?.value) || 0.3;
-              await callTg('sendMessage', { chat_id: chatId, text: `💱 Tỷ giá hiện tại: <b>1 Xu = ${cur} VNĐ</b>\n\nCách dùng:\n/tygia 0.3`, parse_mode: 'HTML' });
+              const cur = parseFloat(r.rows[0]?.value) || 0.5;
+              await callTg('sendMessage', { chat_id: chatId, text: `💱 Tỷ giá hiện tại: <b>1 Xu = ${cur} VNĐ</b>\n\nCách dùng:\n/tygia 0.5`, parse_mode: 'HTML' });
             }
           } catch (err) { await callTg('sendMessage', { chat_id: chatId, text: `❌ Lỗi: ${err.message}` }); }
           return res.status(200).json({ ok: true });
