@@ -3,14 +3,15 @@ import { pool, getUserFromRequest, buildState } from './_lib.js';
 const AD_COOLDOWN_MS = 30 * 1000;
 const MAX_BONUS_ADS_PER_DAY = 250;
 const MAX_TASK_ADS_PER_DAY = 30;
-const MIN_WITHDRAW_XU = 10000; // Tối thiểu 10.000 Xu = 3.000 VNĐ
+const MIN_WITHDRAW_XU = 10000; // Tối thiểu 10.000 Xu = 5.000 VNĐ
+const WITHDRAW_FEE_RATE = 0.05; // Phí rút 5%
 const WEB_APP_URL = 'https://nong-trai-omega.vercel.app/';
 
 // Cấu hình chống buff ref
-const MAX_REF_PER_DAY = 30;    // Tối đa 30 ref được thưởng/ngày
-const REF_MIN_ADS = 3;         // User mới phải xem đủ 3 QC mới thưởng cho người mời
-const REF_REWARD_COINS = 100;  // Giữ nguyên 100 Xu
-const REF_REWARD_EGGS = 5;     // Giữ nguyên 5 Trứng
+const MAX_REF_PER_DAY = 30;
+const REF_MIN_ADS = 3;
+const REF_REWARD_COINS = 100;
+const REF_REWARD_EGGS = 5;
 
 function getBonusCooldown(lastWatchTime) {
   if (!lastWatchTime || lastWatchTime === 0) return 30 * 1000;
@@ -46,7 +47,7 @@ function dateOnlyToStr(val) {
 const dateToVnStr = dateOnlyToStr;
 const dateToAdStr = dateOnlyToStr;
 
-const DEFAULT_RATE_VND = 0.3; // 1 Xu = 0,3 VNĐ (10.000 Xu = 3.000 VNĐ)
+const DEFAULT_RATE_VND = 0.5; // 1 Xu = 0,5 VNĐ (10.000 Xu = 5.000 VNĐ)
 
 async function getRateVnd() {
   try {
@@ -190,7 +191,7 @@ export default async function handler(req, res) {
         await tryRewardReferral(user.id);
       }
 
-      return res.status(200).json({ ...buildState(user), rate_vnd: await getRateVnd() });
+      return res.status(200).json({ ...buildState(user), rate_vnd: await getRateVnd(), withdraw_fee: WITHDRAW_FEE_RATE });
     }
 
     if (req.method === 'POST' && action === 'feed') {
@@ -326,7 +327,10 @@ export default async function handler(req, res) {
       if (totalToday + amount > DAILY_LIMIT) return res.status(400).json({ error: `Vượt hạn mức ${DAILY_LIMIT.toLocaleString()} Xu/ngày!` });
 
       const rateVnd = await getRateVnd();
-      const vnd = Math.floor(amount * rateVnd);
+      const grossVnd = Math.floor(amount * rateVnd);
+      const feeVnd = Math.floor(grossVnd * WITHDRAW_FEE_RATE);
+      const vnd = grossVnd - feeVnd;
+
       const result = await pool.query('SELECT request_withdraw($1, $2, $3, $4, $5, $6) as res', [user.id, method, account, name, amount, vnd]);
 
       const data = result.rows[0].res;
@@ -337,7 +341,7 @@ export default async function handler(req, res) {
 
       if (BOT_TOKEN) {
         if (ADMIN_ID) {
-          const adminMsg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b> (${vnd.toLocaleString()} VNĐ)\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
+          const adminMsg = `🔔 <b>CÓ YÊU CẦU RÚT TIỀN MỚI!</b>\n\n👤 User: @${user.username || user.id}\n💰 Rút: <b>${amount} Xu</b>\n💵 Gốc: ${grossVnd.toLocaleString('vi-VN')} VNĐ | Phí 5%: ${feeVnd.toLocaleString('vi-VN')} VNĐ\n✅ Thực nhận: <b>${vnd.toLocaleString('vi-VN')} VNĐ</b>\n🏦 Phương thức: ${method}\n🔢 STK: <code>${account}</code>\n📛 Tên: ${name}`;
           fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -352,7 +356,7 @@ export default async function handler(req, res) {
           }).catch(err => console.error('Lỗi gửi Admin:', err));
         }
 
-        const userMsg = `⏳ <b>ĐÃ GỬI YÊU CẦU RÚT TIỀN!</b>\n\n💰 Số Xu: <b>${amount}</b>\n💵 Nhận được: <b>${vnd.toLocaleString('vi-VN')} VNĐ</b>\n🏦 Phương thức: ${method}\n\n<i>Yêu cầu đang chờ Admin xét duyệt. Vui lòng chờ trong ít phút nhé!</i>`;
+        const userMsg = `⏳ <b>ĐÃ GỬI YÊU CẦU RÚT TIỀN!</b>\n\n💰 Số Xu: <b>${amount}</b>\n💵 Gốc: ${grossVnd.toLocaleString('vi-VN')} VNĐ\n➖ Phí rút 5%: ${feeVnd.toLocaleString('vi-VN')} VNĐ\n✅ Thực nhận: <b>${vnd.toLocaleString('vi-VN')} VNĐ</b>\n🏦 Phương thức: ${method}\n\n<i>Yêu cầu đang chờ Admin xét duyệt. Vui lòng chờ trong ít phút nhé!</i>`;
         fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
