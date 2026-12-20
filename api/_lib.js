@@ -2,13 +2,11 @@ import crypto from 'crypto';
 import pg from 'pg';
 
 const { Pool } = pg;
-
 const globalForPg = globalThis;
 export const pool = globalForPg.pgPool || new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
-
 if (process.env.NODE_ENV !== 'production') globalForPg.pgPool = pool;
 
 export function verifyTelegramInitData(initData, botToken) {
@@ -23,11 +21,8 @@ export function verifyTelegramInitData(initData, botToken) {
   const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
   const calculatedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
   if (calculatedHash !== hash) return { valid: false, error: 'Unauthorized: Invalid signature' };
-
   const authDate = parseInt(params.get('auth_date'), 10);
-  if (Math.floor(Date.now() / 1000) - authDate > 7 * 86400) {
-    return { valid: false, error: 'Unauthorized: InitData expired' };
-  }
+  if (Math.floor(Date.now() / 1000) - authDate > 7 * 86400) return { valid: false, error: 'Unauthorized: InitData expired' };
   const user = JSON.parse(params.get('user'));
   return { valid: true, user, params };
 }
@@ -46,34 +41,35 @@ export async function getUserFromRequest(req) {
   let user = userRes.rows[0];
 
   if (!user) {
-    // Lưu referred_by nếu có link mời, CHƯA cộng thưởng ngay
     const startParam = auth.params.get('start_param');
     let referredBy = null;
     if (startParam && startParam.startsWith('ref_')) {
       const inviterTgId = startParam.replace('ref_', '').trim();
-      if (/^\d+$/.test(inviterTgId) && inviterTgId !== tgIdStr) {
-        referredBy = inviterTgId;
-      }
+      if (/^\d+$/.test(inviterTgId) && inviterTgId !== tgIdStr) referredBy = inviterTgId;
     }
-
     const insertRes = await pool.query(
-      `INSERT INTO users (id, username, first_name, feeds, coins, referred_by) VALUES ($1, $2, $3, 100, 100, $4) RETURNING *`,
+      `INSERT INTO users (id, username, first_name, feeds, coins, referred_by) VALUES ($1,$2,$3,100,100,$4) RETURNING *`,
       [tgIdStr, currentUsername, currentFirstName, referredBy]
     );
     user = insertRes.rows[0];
+
+    if (referredBy) {
+      try {
+        await pool.query(
+          'UPDATE users SET coins = coins + 100, eggs = eggs + 5, invited_friends = invited_friends + 1 WHERE id = $1',
+          [referredBy]
+        );
+      } catch (e) { console.error('Lỗi cộng ref:', e.message); }
+    }
   } else {
     if (user.username !== currentUsername || user.first_name !== currentFirstName) {
-      await pool.query(
-        'UPDATE users SET username = $1, first_name = $2 WHERE id = $3',
-        [currentUsername, currentFirstName, tgIdStr]
-      );
+      await pool.query('UPDATE users SET username=$1, first_name=$2 WHERE id=$3', [currentUsername, currentFirstName, tgIdStr]);
       user.username = currentUsername;
       user.first_name = currentFirstName;
     }
   }
 
   if (user.is_banned) throw new Error('Unauthorized: Tài khoản đã bị khóa');
-
   return user;
 }
 
