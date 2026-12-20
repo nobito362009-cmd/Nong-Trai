@@ -14,12 +14,16 @@
 #splash-screen{position:fixed;inset:0;z-index:999999;background:url('bg.jpg') center/cover no-repeat,linear-gradient(180deg,#7dd3fc 0%,#bae6fd 48%,#22c55e 48%,#15803d 100%);display:flex;align-items:center;justify-content:center;transition:opacity .35s}
 #splash-screen.hide{opacity:0;pointer-events:none}
 .splash-box{background:rgba(255,251,235,.94);backdrop-filter:blur(8px);border:3px solid #b45309;border-radius:24px;padding:22px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.28);max-width:280px;width:84%}
-.splash-duck{width:104px;height:104px;animation:splashBounce 1.1s ease-in-out infinite alternate}
+.splash-duck-wrap{position:relative;width:116px;height:106px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center}
+.splash-duck-shadow{position:absolute;bottom:4px;width:72px;height:15px;background:rgba(0,0,0,.2);border-radius:50%;filter:blur(3px);animation:splashShadow 1.1s ease-in-out infinite alternate}
+@keyframes splashShadow{from{transform:scale(.9);opacity:.45}to{transform:scale(1.1);opacity:.25}}
+.splash-duck{width:104px;height:104px;object-fit:contain;position:relative;z-index:2;animation:splashBounce 1.1s ease-in-out infinite alternate;filter:drop-shadow(0 6px 5px rgba(0,0,0,.22))}
 @keyframes splashBounce{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-7px) rotate(2deg)}}
-.splash-title{font-size:21px;font-weight:900;color:#78350f;margin-top:4px}
+.splash-title{font-size:21px;font-weight:900;color:#78350f;letter-spacing:.6px;text-shadow:0 2px 0 #fde68a;margin-top:2px}
 .splash-bar-track{width:100%;height:14px;background:#fde68a;border:2px solid #b45309;border-radius:999px;overflow:hidden;margin-top:14px}
-.splash-bar-fill{width:8%;height:100%;background:linear-gradient(90deg,#f59e0b,#22c55e);border-radius:999px;transition:width .18s}
-.splash-percent-row{display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#78350f;margin-top:6px}
+.splash-bar-fill{width:8%;height:100%;background:linear-gradient(90deg,#f59e0b 0%,#22c55e 100%);border-radius:999px;transition:width .18s ease}
+.splash-percent-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;font-weight:900;color:#78350f}
+.splash-percent{font-size:14px;color:#b45309;font-weight:900}
 :root{--primary:#f59e0b;--primary-dark:#d97706;--primary-shadow:#78350f;--secondary:#10b981;--secondary-dark:#059669;--secondary-shadow:#064e3b;--bg-card:rgba(255,255,255,.95)}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Nunito',system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB;display:flex;flex-direction:column}
@@ -29,9 +33,11 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
 .water-ripple{position:absolute;bottom:60px;left:50%;width:60%;height:25px;transform:translateX(-50%);border-radius:50%;border:2px solid rgba(255,255,255,.6);animation:ripple 1.5s linear infinite}
 .water-ripple:nth-child(2){animation-delay:.75s}
 @keyframes ripple{0%{transform:translateX(-50%) scale(.6);opacity:1}100%{transform:translateX(-50%) scale(1.4);opacity:0}}
-.duck-wrapper{position:absolute;width:60px;height:60px;transform:translate(-50%,-50%);transition:left 4s ease-in-out,top 4s ease-in-out;z-index:2}
-.duck-item{width:100%;height:100%;display:block;filter:drop-shadow(0 5px 3px rgba(0,0,0,.35));animation:floatDuck 1.5s ease-in-out infinite alternate}
+.duck-wrapper{position:absolute;width:64px;height:64px;transform:translate(-50%,-50%);transition:left 3.8s ease-in-out,top 3.8s ease-in-out;z-index:2}
+.duck-item{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 6px 4px rgba(0,0,0,.4));animation:floatDuck 1.5s ease-in-out infinite alternate}
 @keyframes floatDuck{0%{margin-top:0}100%{margin-top:-6px}}
+.duck-ring{position:absolute;left:50%;bottom:2px;width:52px;height:14px;transform:translateX(-50%);border-radius:50%;background:rgba(255,255,255,.22);box-shadow:0 0 8px rgba(255,255,255,.35);z-index:-1;animation:ringPulse 2s ease-in-out infinite alternate}
+@keyframes ringPulse{from{transform:translateX(-50%) scale(.85);opacity:.45}to{transform:translateX(-50%) scale(1.15);opacity:.2}}
 .ui-layer{position:relative;width:100%;display:flex;padding:10px;padding-top:calc(10px + env(safe-area-inset-top,0px));z-index:5}
 .profile-container{background:linear-gradient(180deg,#fcd34d,#f59e0b);border:2px solid #78350f;border-radius:12px;padding:6px 10px 6px 6px;display:flex;gap:8px;box-shadow:0 3px 0 #451a03;width:100%;max-width:340px}
 .avatar-box{width:38px;height:38px;background:#ff4d4f;border-radius:8px;border:2px solid #78350f;display:flex;justify-content:center;align-items:center;flex-shrink:0}
@@ -47,9 +53,9 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
 .stats-bar{background:rgba(255,255,255,.95);color:#451a03;padding:5px 12px;border-radius:15px;font-weight:900;font-size:12px;margin-bottom:10px;border:2px solid #78350f;box-shadow:0 3px 0 #451a03;display:flex;gap:8px;align-items:center}
 .main-action-btn{border-radius:40px;padding:10px 20px;border:2px solid;color:#fff;font-weight:900;font-size:15px;width:fit-content;min-width:240px;cursor:pointer;transition:all .1s;text-align:center;text-transform:uppercase;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
 .main-action-btn:active{transform:translateY(4px);box-shadow:none!important}
-.state-hungry{background:linear-gradient(180deg,var(--secondary),var(--secondary-dark));border-color:var(--secondary-shadow);box-shadow:0 4px 0 var(--secondary-shadow)}
+.state-hungry{background:linear-gradient(180deg,var(--secondary),var(--secondary-dark));border-color:var(--secondary-shadow);box-shadow:0 4px 0 var(--secondary-shadow),0 6px 10px rgba(0,0,0,.4)}
 .state-countdown{background:linear-gradient(180deg,#8c9bab,#6b7280);border-color:#4b5563;box-shadow:0 4px 0 #374151;cursor:not-allowed;font-size:14px}
-.state-ready{background:linear-gradient(180deg,var(--primary),var(--primary-dark));border-color:var(--primary-shadow);box-shadow:0 4px 0 var(--primary-shadow);animation:pulse-btn 1.5s infinite}
+.state-ready{background:linear-gradient(180deg,var(--primary),var(--primary-dark));border-color:var(--primary-shadow);box-shadow:0 4px 0 var(--primary-shadow),0 6px 10px rgba(0,0,0,.4);animation:pulse-btn 1.5s infinite}
 @keyframes pulse-btn{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
 .floating-text{position:absolute;color:#fcd34d;font-weight:900;font-size:20px;text-shadow:2px 2px 0 #78350f;pointer-events:none;animation:floatUp 1s ease-out forwards;z-index:100}
 @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-50px) scale(1.1)}}
@@ -125,25 +131,13 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
 <body>
 <div id="splash-screen">
   <div class="splash-box">
-    <svg class="splash-duck" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-      <path d="M45 84 L41 101 M63 84 L67 101" stroke="#ea580c" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M31 103 C36 98 48 98 52 103 C48 108 36 108 31 103 Z" fill="#fb923c"/>
-      <path d="M58 103 C63 98 75 98 79 103 C75 108 63 108 58 103 Z" fill="#fb923c"/>
-      <path d="M23 61 C23 44 43 36 64 36 C91 36 106 51 102 69 C98 86 77 93 54 93 C33 93 23 80 23 61 Z" fill="#e5e7eb"/>
-      <path d="M23 61 C26 76 41 89 59 93 C38 95 22 82 23 61 Z" fill="#9ca3af"/>
-      <path d="M95 54 C109 47 115 49 113 56 C111 62 102 65 95 63 Z" fill="#374151"/>
-      <path d="M23 61 C24 48 37 41 50 39 C50 55 44 73 37 89 C27 83 22 72 23 61 Z" fill="#92400e"/>
-      <circle cx="42" cy="32" r="18.5" fill="#15803d"/>
-      <path d="M30 47 Q42 55 54 46" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <circle cx="38" cy="29" r="3.4" fill="#111827"/>
-      <circle cx="37" cy="28" r="1.3" fill="#ffffff"/>
-      <path d="M18 33 C8 32 2 37 4 42 C6 47 17 47 25 43 Z" fill="#facc15"/>
-      <path d="M5 40 C11 42 18 42 25 40" stroke="#ca8a04" stroke-width="1.6" fill="none"/>
-      <path d="M57 55 C72 51 89 55 93 66 C88 77 72 79 57 72 C53 66 53 60 57 55 Z" fill="#cbd5e1"/>
-    </svg>
+    <div class="splash-duck-wrap">
+      <div class="splash-duck-shadow"></div>
+      <img id="splash-duck-img" class="splash-duck" alt="Vịt">
+    </div>
     <div class="splash-title">NÔNG TRẠI VỊT</div>
     <div class="splash-bar-track"><div class="splash-bar-fill" id="splash-bar"></div></div>
-    <div class="splash-percent-row"><span>Đang tải...</span><span id="splash-percent">0%</span></div>
+    <div class="splash-percent-row"><span>Đang tải...</span><span class="splash-percent" id="splash-percent">0%</span></div>
   </div>
 </div>
 
@@ -191,7 +185,7 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
     <div class="tab-content">
       <div class="shop-card">
         <div class="shop-title">Bán Trứng</div>
-        <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" class="shop-duck-img" onerror="this.onerror=null;this.src='https://cdn-icons-png.flaticon.com/512/2674/2674512.png'">
+        <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Egg/3D/egg_3d.png" class="shop-duck-img" onerror="this.onerror=null;this.src='https://cdn-icons-png.flaticon.com/512/2674/2674512.png'">
         <div class="shop-price" style="color:var(--secondary)">1 🥚 = 3 💰</div>
         <div class="action-btn sell-btn" onclick="sellAllEggs()">Bán Tất Cả</div>
       </div>
@@ -202,7 +196,7 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
     <div class="tab-content">
       <div class="mission-card">
         <div class="mission-info-wrapper">
-          <span style="width:45px;height:45px;flex-shrink:0" id="upgrade-duck-icon"></span>
+          <div style="width:45px;height:45px;flex-shrink:0" id="upgrade-duck-icon"></div>
           <div class="mission-info">
             <span class="mission-title">Mua Vịt Giống (<span id="duck-owned-text">1/10</span>)</span>
             <span class="mission-stat">Tốc độ: <span id="duck-rate-current">25</span> ➔ <span class="stat-up" id="duck-rate-next">37.5</span> /h</span>
@@ -213,7 +207,7 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
       </div>
       <div class="mission-card">
         <div class="mission-info-wrapper">
-          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji/assets/Egg/3D/egg_3d.png" style="width:45px;height:45px;object-fit:contain" onerror="this.onerror=null;this.src='https://cdn-icons-png.flaticon.com/512/2674/2674512.png'">
+          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Egg/3D/egg_3d.png" style="width:45px;height:45px;object-fit:contain" onerror="this.onerror=null;this.src='https://cdn-icons-png.flaticon.com/512/2674/2674512.png'">
           <div class="mission-info">
             <span class="mission-title">Kho Trứng (Cấp <span id="egg-storage-level">1</span>)</span>
             <span class="mission-stat">Sức chứa: <span id="egg-cap-current">25</span> ➔ <span class="stat-up" id="egg-cap-next">50</span></span>
@@ -318,29 +312,61 @@ body{min-height:100vh;height:100%;width:100vw;overflow:hidden;background:#87CEEB
 </div>
 
 <script>
-const DUCK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+// ===== ẢNH VỊT 3D ĐẸP + DỰ PHÒNG =====
+const DUCK_PNG_1 = 'https://em-content.zobj.net/source/microsoft-3D-fluent/406/duck_1f986.png';
+const DUCK_PNG_2 = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Duck/3D/duck_3d.png';
+const DUCK_SVG_FALLBACK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f4f6"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+    <linearGradient id="breastG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#92400e"/><stop offset="1" stop-color="#451a03"/></linearGradient>
+    <linearGradient id="headG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#14532d"/></linearGradient>
+  </defs>
   <path d="M45 84 L41 101 M63 84 L67 101" stroke="#ea580c" stroke-width="5.5" stroke-linecap="round"/>
   <path d="M31 103 C36 98 48 98 52 103 C48 108 36 108 31 103 Z" fill="#fb923c"/>
   <path d="M58 103 C63 98 75 98 79 103 C75 108 63 108 58 103 Z" fill="#fb923c"/>
-  <path d="M23 61 C23 44 43 36 64 36 C91 36 106 51 102 69 C98 86 77 93 54 93 C33 93 23 80 23 61 Z" fill="#e5e7eb"/>
-  <path d="M23 61 C26 76 41 89 59 93 C38 95 22 82 23 61 Z" fill="#9ca3af"/>
+  <path d="M23 61 C23 42 44 34 66 36 C93 38 108 53 102 71 C96 88 75 94 52 93 C31 92 23 80 23 61 Z" fill="url(#bodyG)" stroke="#94a3b8" stroke-width="1.5"/>
   <path d="M95 54 C109 47 115 49 113 56 C111 62 102 65 95 63 Z" fill="#374151"/>
-  <path d="M23 61 C24 48 37 41 50 39 C50 55 44 73 37 89 C27 83 22 72 23 61 Z" fill="#92400e"/>
-  <circle cx="42" cy="32" r="18.5" fill="#15803d"/>
-  <path d="M30 47 Q42 55 54 46" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <circle cx="38" cy="29" r="3.4" fill="#111827"/>
-  <circle cx="37" cy="28" r="1.3" fill="#ffffff"/>
-  <path d="M18 33 C8 32 2 37 4 42 C6 47 17 47 25 43 Z" fill="#facc15"/>
-  <path d="M5 40 C11 42 18 42 25 40" stroke="#ca8a04" stroke-width="1.6" fill="none"/>
-  <path d="M57 55 C72 51 89 55 93 66 C88 77 72 79 57 72 C53 66 53 60 57 55 Z" fill="#cbd5e1"/>
+  <path d="M23 61 C24 48 37 41 50 39 C50 55 44 73 37 89 C27 83 22 72 23 61 Z" fill="url(#breastG)"/>
+  <circle cx="42" cy="32" r="18.5" fill="url(#headG)"/>
+  <path d="M30 47 Q42 55 54 46" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="38" cy="29" r="3.6" fill="#111827"/><circle cx="37" cy="27.8" r="1.4" fill="#fff"/>
+  <path d="M18 33 C8 32 2 37 4 42 C6 47 17 47 25 43 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/>
+  <path d="M57 55 C72 51 89 55 93 66 C88 77 72 79 57 72 C53 66 53 60 57 55 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
 </svg>`;
 
-const upIcon = document.getElementById('upgrade-duck-icon');
-if (upIcon) upIcon.innerHTML = DUCK_SVG.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ');
+function setupDuckImg(imgEl) {
+  if (!imgEl) return;
+  let step = 0;
+  imgEl.onerror = function() {
+    step++;
+    if (step === 1) this.src = DUCK_PNG_2;
+    else {
+      const div = document.createElement('div');
+      div.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center';
+      div.innerHTML = DUCK_SVG_FALLBACK.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ');
+      this.replaceWith(div);
+    }
+  };
+  imgEl.src = DUCK_PNG_1;
+}
+setupDuckImg(document.getElementById('splash-duck-img'));
 
-let RATE_LOCAL = (typeof RATE_VND === 'number' && RATE_VND > 0) ? RATE_VND : 0.5;
-let FEE_LOCAL = (typeof WITHDRAW_FEE_RATE === 'number') ? WITHDRAW_FEE_RATE : 0.05;
-const BOT_NAME = (typeof BOT_USERNAME !== 'undefined') ? BOT_USERNAME : 'nongtravit_game_bot';
+// Icon vịt ở tab Nâng Cấp
+(function(){
+  const slot = document.getElementById('upgrade-duck-icon');
+  if (!slot) return;
+  const img = document.createElement('img');
+  img.style.cssText = 'width:100%;height:100%;object-fit:contain';
+  slot.appendChild(img);
+  setupDuckImg(img);
+})();
+
+let RATE_LOCAL = 0.5;
+try { if (typeof RATE_VND === 'number' && RATE_VND > 0) RATE_LOCAL = RATE_VND; } catch(e){}
+let FEE_LOCAL = 0.05;
+try { if (typeof WITHDRAW_FEE_RATE === 'number') FEE_LOCAL = WITHDRAW_FEE_RATE; } catch(e){}
+let BOT_NAME = 'nongtravit_game_bot';
+try { if (typeof BOT_USERNAME === 'string' && BOT_USERNAME) BOT_NAME = BOT_USERNAME; } catch(e){}
 
 let tg = window.Telegram?.WebApp || null;
 if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
@@ -375,13 +401,12 @@ async function waitForInitData(maxWaitMs=6000) {
   }
   return false;
 }
-
 function showTelegramOnlyScreen() {
   if(splashInterval){clearInterval(splashInterval);splashInterval=null;}
   const sp=document.getElementById('splash-screen'); if(sp) sp.remove();
   document.body.innerHTML = `<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;padding:20px;text-align:center;font-family:'Nunito',sans-serif;color:#451a03;background:url('bg.jpg') center/cover no-repeat,linear-gradient(180deg,#7dd3fc,#22c55e);">
     <div style="background:rgba(255,251,235,.95);border:3px solid #b45309;border-radius:22px;padding:22px 26px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:300px;">
-      <div style="width:82px;height:82px;margin:0 auto 6px;">${DUCK_SVG}</div>
+      <div style="width:82px;height:82px;margin:0 auto 6px;">${DUCK_SVG_FALLBACK}</div>
       <h2 style="font-weight:900;margin-bottom:8px;font-size:19px;">Vui lòng mở game trong Telegram!</h2>
       <p style="font-weight:700;margin-bottom:16px;font-size:13px;color:#78350f;">Bạn cần mở game thông qua bot Telegram để chơi.</p>
       <button onclick="location.reload()" style="padding:10px 24px;border-radius:20px;border:2px solid #78350f;background:#f59e0b;color:#fff;font-weight:900;font-size:14px;cursor:pointer;">Thử lại</button>
@@ -405,7 +430,6 @@ let userData = {
   last_ad_watch_at:0, last_bonus_ad_watch_at:0,
   joined_group:false, invited_friends:0
 };
-
 let isActionProcessing=false, isAdProcessing=false, adShowing=false;
 
 function isAdActive(){
@@ -559,6 +583,7 @@ function updateBonusTimer(){
   if(last>0&&(now-last)<cd){ timerEl.innerText=`Chờ ${Math.ceil((cd-(now-last))/1000)}s`; btnEl.style.filter='grayscale(100%)'; btnEl.style.opacity='0.8'; }
   else { timerEl.innerText='Sẵn sàng'; btnEl.style.filter='none'; btnEl.style.opacity='1'; }
 }
+
 function updateUI(){
   try{
     document.getElementById('coins').innerText=Number(userData.xu||0).toLocaleString('vi-VN');
@@ -609,29 +634,239 @@ function updateUI(){
 }
 setInterval(updateBonusTimer,1000);
 let joinStep=0;
-async function handleJoinGroup(){ /* same */ }
-function updateJoinGroupStatus(){ /* same */ }
-function updateAdMissionStatus(){ /* same */ }
+
+async function handleJoinGroup(){
+  if(userData.joined_group) return showToast('Bạn đã nhận thưởng này rồi!');
+  const btn=document.getElementById('join-group-btn');
+  if(joinStep===0){
+    if(tg?.openTelegramLink) tg.openTelegramLink('https://t.me/nongtraivitchat');
+    else window.open('https://t.me/nongtraivitchat','_blank');
+    joinStep=1; btn.innerText='Nhận thưởng';
+    showToast('Hãy tham gia nhóm, sau đó quay lại bấm "Nhận thưởng"!');
+  }else{
+    btn.innerText='Đang check...';
+    const res=await fetchAPI('join_group','POST');
+    if(res){ showToast('🎉 '+res.message); loadState(); }
+    btn.innerText='Nhận thưởng';
+  }
+}
+function updateJoinGroupStatus(){
+  const card=document.getElementById('join-group-card'); if(!card) return;
+  if(userData.joined_group) card.style.display='none';
+  else{
+    card.style.display='flex';
+    const btn=document.getElementById('join-group-btn');
+    btn.innerText=joinStep===1?'Nhận thưởng':'Tham gia';
+    btn.disabled=false;
+  }
+}
+function updateAdMissionStatus(){
+  const btn=document.getElementById('mission-ad-btn'), text=document.getElementById('ad-progress-text');
+  const tw=userData.task_ads_today||0, pr=userData.ad_progress||0;
+  const lw=userData.last_ad_watch_at||0, now=Date.now(), CD=30000;
+  if(tw>=30){ text.innerText='Hết lượt nhiệm vụ hôm nay (30/30)'; btn.innerText='Hết lượt'; btn.style.background='#9ca3af'; btn.disabled=true; return; }
+  if(pr>=3){ text.innerText=`Đã xem ${tw}/30 QC — Nhận thưởng 25 💰`; btn.innerText='Nhận 25 💰'; btn.style.background='#10b981'; btn.disabled=false; return; }
+  if(lw>0&&(now-lw)<CD){
+    const rem=Math.ceil((CD-(now-lw))/1000), m=Math.floor(rem/60), s=rem%60;
+    text.innerText=`Tiến độ: ${pr}/3 (Tổng: ${tw}/30) — Chờ ${m}:${String(s).padStart(2,'0')}`;
+    btn.innerText='Chờ...'; btn.style.background='#9ca3af'; btn.disabled=true; return;
+  }
+  text.innerText=`Tiến độ: ${pr}/3 (Tổng: ${tw}/30)`;
+  btn.innerText='Xem'; btn.style.background=''; btn.disabled=false;
+}
 setInterval(()=>{ if(document.getElementById('view-mission')?.classList.contains('active')) updateAdMissionStatus(); },1000);
-function switchTab(id,el){ /* same */ }
-function updateMainButton(){ /* same */ }
+
+function switchTab(id,el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active'); el.classList.add('active');
+  document.getElementById('pond-center').style.opacity=id==='farm'?'1':'0';
+  if(id==='farm') loadState();
+  if(id==='bank') loadWithdrawHistory();
+}
+function updateMainButton(){
+  const now=Date.now(), btn=document.getElementById('main-action-btn'), maxEggs=25*(userData.egg_storage_level||1);
+  if((userData.eggs||0)>=maxEggs && !userData.eat_start_time){
+    btn.className='main-action-btn state-countdown';
+    btn.innerHTML=`KHO ĐÃ ĐẦY!<br><span style="font-size:14px;color:#fff">Bán trứng để tiếp tục</span>`;
+  } else if(!userData.eat_start_time || userData.eat_start_time==0){
+    btn.className='main-action-btn state-hungry';
+    btn.innerHTML=`🌾 CHO ĂN (${(userData.ducks||1)*5} lúa)`;
+  } else if(now-userData.eat_start_time<3600000){
+    const left=3600000-(now-userData.eat_start_time), m=Math.floor(left/60000), s=Math.floor((left%60000)/1000);
+    btn.className='main-action-btn state-countdown';
+    btn.innerHTML=`ĐANG ĐẺ TRỨNG...<br><span style="font-size:18px;color:#fff">0:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</span>`;
+  } else {
+    btn.className='main-action-btn state-ready';
+    btn.innerHTML=`🥚 THU HOẠCH (${Math.floor(getEggRate(userData.ducks||1))})`;
+  }
+}
 setInterval(updateMainButton,1000);
-async function handleBonusAd(){ /* same */ }
-async function handleAdMission(){ /* same */ }
-async function handleMainAction(){ /* same */ }
-document.getElementById('buy-btn').addEventListener('click', async function(){ /* same */ });
-async function doUpgradeEggStorage(){ /* same */ }
-async function doUpgradeFeedStorage(){ /* same */ }
-async function doUpgradeRiceField(){ /* same */ }
-async function sellAllEggs(){ /* same */ }
-async function handleCheckin(){ /* same */ }
-async function redeemCode(){ /* same */ }
-async function requestWithdraw(){ /* same but use RATE_LOCAL, FEE_LOCAL */ }
-function updateCheckinStatus(){ /* same */ }
-function shareToTelegram(){ /* same */ }
-function copyInviteLink(){ /* same */ }
+
+async function handleBonusAd(){
+  if(isAdProcessing) return;
+  const now=Date.now(), last=userData.last_bonus_ad_watch_at||0;
+  let cd=30000; if(last>0) cd=(30+(last%31))*1000;
+  if(last>0&&(now-last)<cd) return showToast(`Vui lòng chờ ${Math.ceil((cd-(now-last))/1000)} giây để xem tiếp!`);
+  isAdProcessing=true; showLoading();
+  try{
+    const issuedAt=Date.now();
+    const ticketRes=await fetchAPI('get_ad_ticket&type=bonus');
+    if(!ticketRes||!ticketRes.ticket){ isAdProcessing=false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
+    const ok=await showIntegratedAd(); hideLoading();
+    if(!ok){ isAdProcessing=false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
+    await ensureTicketMinAge(issuedAt,6500);
+    const res=await fetchAPI('watch_bonus_ad','POST',{ticket:ticketRes.ticket});
+    if(res){ showFloatingText(res.message,document.querySelector('.bonus-ad-btn')); showToast(`🎉 Bạn nhận được ${res.message}!`); loadState(); }
+  }catch(e){ hideLoading(); } finally { isAdProcessing=false; }
+}
+
+async function handleAdMission(){
+  if(isAdProcessing) return;
+  const tw=userData.task_ads_today||0, pr=userData.ad_progress||0;
+  if(tw>=30) return showToast('Bạn đã đạt giới hạn nhiệm vụ hôm nay (30 lần)!');
+  if(pr>=3){ const res=await fetchAPI('claim_ad_reward','POST'); if(res){ showToast('✅ Nhận thành công 25 💰!'); loadState(); } return; }
+  const lw=userData.last_ad_watch_at||0, now=Date.now(), CD=30000;
+  if(lw>0&&(now-lw)<CD){ const rem=Math.ceil((CD-(now-lw))/1000); return showToast(`Vui lòng chờ ${Math.floor(rem/60)} phút ${rem%60} giây nữa!`); }
+  isAdProcessing=true; showLoading();
+  try{
+    const issuedAt=Date.now();
+    const ticketRes=await fetchAPI('get_ad_ticket&type=task');
+    if(!ticketRes||!ticketRes.ticket){ isAdProcessing=false; hideLoading(); return showToast('Lỗi xác thực máy chủ!'); }
+    const ok=await showIntegratedAd(); hideLoading();
+    if(!ok){ isAdProcessing=false; return showToast('Quảng cáo chưa hoàn tất, vui lòng xem đủ thời gian!'); }
+    await ensureTicketMinAge(issuedAt,6500);
+    const res=await fetchAPI('watch_ad','POST',{ticket:ticketRes.ticket});
+    if(res){ showToast(`Đã xem ${pr+1}/3 video! Chờ 30s...`); loadState(); }
+  }catch(e){ hideLoading(); } finally { isAdProcessing=false; }
+}
+
+async function handleMainAction(){
+  if(isActionProcessing) return;
+  if(!userData.eat_start_time || userData.eat_start_time==0){
+    const cost=(userData.ducks||1)*5;
+    if((userData.feeds||0)<cost) return showToast(`Cần ${cost} lúa, bạn không đủ! Chờ ruộng sinh thêm nhé.`);
+    isActionProcessing=true; showLoading();
+    try{
+      const ok=await showIntegratedAd(); hideLoading();
+      if(!ok){ isActionProcessing=false; return showToast('Quảng cáo chưa hoàn tất!'); }
+      const res=await fetchAPI('feed','POST');
+      if(res){ showToast('Đã cho vịt ăn!'); await loadState(); }
+    }catch(e){ hideLoading(); } finally { isActionProcessing=false; }
+  } else if(Date.now()-userData.eat_start_time>=3600000){
+    isActionProcessing=true;
+    try{
+      const res=await fetchAPI('harvest','POST');
+      if(res){
+        showFloatingText(`+${Math.floor(getEggRate(userData.ducks||1))} 🥚`,document.getElementById('main-action-btn'));
+        if(res.bonusCoins>0) showToast(`Kho đầy! Tự động bán ${res.overflowEggs} trứng dư được +${res.bonusCoins} Xu`);
+        await loadState();
+      }
+    } finally { isActionProcessing=false; }
+  }
+}
+
+document.getElementById('buy-btn').addEventListener('click', async function(){
+  if((userData.ducks||1)>=10 || this.disabled) return;
+  this.disabled=true; this.innerText='Đang mua...';
+  const res=await fetchAPI('buy-duck','POST');
+  if(res){ showToast('🦆 Mua vịt thành công!'); loadState(); }
+  this.disabled=false; this.innerText='Mua';
+});
+
+async function doUpgradeEggStorage(){ const res=await fetchAPI('upgrade','POST',{type:'egg'}); if(res){ showToast('📦 Nâng cấp Kho Trứng thành công!'); loadState(); } }
+async function doUpgradeFeedStorage(){ const res=await fetchAPI('upgrade','POST',{type:'feed'}); if(res){ showToast('🌾 Nâng cấp Kho Lúa thành công!'); loadState(); } }
+async function doUpgradeRiceField(){ const res=await fetchAPI('upgrade','POST',{type:'rice'}); if(res){ showToast('🌱 Nâng cấp Ruộng Lúa thành công!'); loadState(); } }
+async function sellAllEggs(){ if((userData.eggs||0)<=0) return showToast('Không có trứng để bán!'); const res=await fetchAPI('sell-eggs','POST'); if(res){ showToast(`Bán thành công! +${userData.eggs*3} Xu`); loadState(); } }
+
+async function handleCheckin(){
+  if(isAdProcessing) return;
+  const vnDate=new Date(Date.now()+7*3600*1000).toISOString().slice(0,10);
+  let lastStr=userData.last_checkin?new Date(userData.last_checkin).toISOString().slice(0,10):'';
+  if(lastStr===vnDate) return showToast('Hôm nay bạn đã điểm danh rồi!');
+  isAdProcessing=true; showLoading();
+  try{
+    const ok=await showIntegratedAd(); hideLoading();
+    if(!ok){ isAdProcessing=false; return showToast('Quảng cáo chưa hoàn tất!'); }
+    const res=await fetchAPI('checkin','POST');
+    if(res){ showToast('✅ Điểm danh thành công! +25 💰'); loadState(); }
+  }catch(e){ hideLoading(); } finally { isAdProcessing=false; }
+}
+
+async function redeemCode(){
+  const input=document.getElementById('giftcode-input'), code=input.value.trim().toUpperCase();
+  if(!code) return;
+  try{
+    const res=await fetch(`/api/game?action=giftcode`,{method:'POST',headers:{'X-Telegram-Init-Data':tg?.initData||'','Content-Type':'application/json'},body:JSON.stringify({code})});
+    const data=await res.json();
+    if(!res.ok){
+      if(data.error==='invalid_code') return showToast('Mã không tồn tại!');
+      if(data.error==='already_used') return showToast('Bạn đã sử dụng mã này rồi!');
+      if(data.error==='code_exhausted') return showToast('Mã này đã hết lượt sử dụng!');
+      return showToast('Lỗi: '+(data.error||'Không xác định'));
+    }
+    showToast('🎉 Nhận thành công '+data.message+'!'); input.value=''; loadState();
+  }catch(e){ showToast('Lỗi kết nối, vui lòng thử lại!'); }
+}
+
+async function requestWithdraw(){
+  let method=document.getElementById('bank-method').value;
+  if(method==='Bank'){
+    const sn=document.getElementById('bank-specific-name').value.trim();
+    if(!sn) return showAlert('Vui lòng nhập tên ngân hàng!');
+    method=`Ngân hàng (${sn.toUpperCase()})`;
+  }
+  const account=document.getElementById('bank-account').value.trim();
+  const name=document.getElementById('bank-name').value.trim();
+  const amount=parseInt(document.getElementById('bank-amount').value);
+  if(!account||!name||!amount) return showAlert('Vui lòng nhập đầy đủ thông tin!');
+  if(amount<10000){
+    const g=Math.floor(10000*RATE_LOCAL), n=Math.floor(g*(1-FEE_LOCAL));
+    return showAlert(`Số Xu rút tối thiểu là 10.000 (${g.toLocaleString('vi-VN')} VNĐ, thực nhận ${n.toLocaleString('vi-VN')} VNĐ sau phí 5%)!`);
+  }
+  if(amount>(userData.xu||0)) return showAlert('Số dư của bạn không đủ!');
+  const res=await fetchAPI('withdraw','POST',{method,account,name,amount});
+  if(res){
+    showAlert("✅ "+res.message+"!\nVui lòng chờ Admin duyệt.");
+    document.getElementById('bank-amount').value='';
+    document.getElementById('bank-specific-name').value='';
+    loadState(); loadWithdrawHistory();
+  }
+}
+
+function updateCheckinStatus(){
+  const vnDate=new Date(Date.now()+7*3600*1000).toISOString().slice(0,10);
+  let lastStr=userData.last_checkin?new Date(userData.last_checkin).toISOString().slice(0,10):'';
+  const btn=document.getElementById('mission-checkin-btn');
+  if(lastStr===vnDate){
+    btn.classList.add('maxed'); btn.innerText='Đã nhận';
+    btn.style.background='#9ca3af'; btn.style.borderColor='#374151'; btn.style.boxShadow='0 4px 0 #1f2937';
+  }else{
+    btn.classList.remove('maxed'); btn.innerText='Điểm danh';
+    btn.style.background=''; btn.style.borderColor=''; btn.style.boxShadow='';
+  }
+}
+
+function shareToTelegram(){
+  const userId=tg?.initDataUnsafe?.user?.id||'guest', url=`https://t.me/${BOT_NAME}?start=ref_${userId}`, text='🦆 Chơi Nông Trại Vịt cùng mình! Nhấp vào link để nhận quà tân thủ: '+url;
+  if(tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+  else showAlert(`Link mời: ${url}`);
+}
+function copyInviteLink(){
+  const userId=tg?.initDataUnsafe?.user?.id||'guest', url=`https://t.me/${BOT_NAME}?start=ref_${userId}`;
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(url).then(()=>{ if(tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); showToast('Đã sao chép link mời!'); });
+  } else showAlert(`Link mời của bạn:\n${url}`);
+}
 
 let duckTimers=[];
+function makeDuckEl(className){
+  const img=document.createElement('img');
+  img.className=className;
+  img.alt='Vịt';
+  setupDuckImg(img);
+  return img;
+}
 function renderDucks(){
   duckTimers.forEach(t=>clearInterval(t)); duckTimers=[];
   const pond=document.getElementById('pond-center'); if(!pond) return;
@@ -639,37 +874,47 @@ function renderDucks(){
   const n=Math.min(10,Math.max(1,parseInt(userData.ducks)||1));
   for(let i=0;i<n;i++){
     const w=document.createElement('div'); w.className='duck-wrapper';
-    w.style.left=`${Math.random()*40+30}%`; w.style.top=`${Math.random()*20+45}%`;
-    w.innerHTML=DUCK_SVG.replace('<svg ','<svg class="duck-item" ');
+    let leftPct, topPct;
+    if(n===1){ leftPct=52; topPct=57; }
+    else {
+      const angle=(i/n)*Math.PI*2 - Math.PI/2;
+      leftPct=50+Math.cos(angle)*21;
+      topPct=56+Math.sin(angle)*12;
+    }
+    w.style.left=`${leftPct}%`; w.style.top=`${topPct}%`;
+    const ring=document.createElement('div'); ring.className='duck-ring';
+    const img=makeDuckEl('duck-item');
+    w.appendChild(ring); w.appendChild(img);
     pond.appendChild(w);
-    const svg=w.querySelector('svg');
     const t=setInterval(()=>{
       if(!w.parentNode) return;
-      const nx=Math.random()*50+25, ny=Math.random()*25+45;
-      if(svg) svg.style.transform = nx < parseFloat(w.style.left) ? 'scaleX(1)' : 'scaleX(-1)';
+      const angle=Math.random()*Math.PI*2;
+      const nx=50+Math.cos(angle)*(15+Math.random()*8);
+      const ny=56+Math.sin(angle)*(8+Math.random()*5);
+      img.style.transform = nx < parseFloat(w.style.left) ? 'scaleX(1)' : 'scaleX(-1)';
       w.style.left=`${nx}%`; w.style.top=`${ny}%`;
-    },3000+Math.random()*2000);
+    },3500+Math.random()*2500);
     duckTimers.push(t);
   }
 }
-function showFloatingText(text,el){ /* same */ }
+function showFloatingText(text,el){
+  const r=el.getBoundingClientRect(), d=document.createElement('div');
+  d.className='floating-text'; d.innerText=text;
+  d.style.left=`${r.left+r.width/2-25}px`; d.style.top=`${r.top-10}px`;
+  document.body.appendChild(d); setTimeout(()=>d.remove(),1000);
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Render 1 vịt mặc định ngay lập tức để không bao giờ trống hồ
   renderDucks();
-
-  const ok = await waitForInitData(6000);
+  const ok=await waitForInitData(6000);
   if(!ok){ showTelegramOnlyScreen(); return; }
   setSplashPercent(Math.max(splashProgress,45));
-
-  const u = tg?.initDataUnsafe?.user;
-  const nameStr = u?.first_name ? (u.first_name + (u.last_name ? ' ' + u.last_name : '')) : 'Người chơi';
+  const u=tg?.initDataUnsafe?.user;
+  const nameStr=u?.first_name?(u.first_name+(u.last_name?' '+u.last_name:'')):'Người chơi';
   const nameEl=document.getElementById('username'), avEl=document.getElementById('user-avatar-fallback');
   if(nameEl) nameEl.innerText=nameStr;
   if(avEl) avEl.innerText=(nameStr.trim().split(/\s+/).map(w=>w[0]).join('').substring(0,2)||'KH').toUpperCase();
-
-  try { await loadState(); } finally { setSplashPercent(100); setTimeout(hideSplash,180); }
-
+  try{ await loadState(); } finally { setSplashPercent(100); setTimeout(hideSplash,180); }
   setInterval(loadState,60000);
   const todayStr=new Date(Date.now()+7*3600*1000).toISOString().slice(0,10);
   const lastAdDate=localStorage.getItem('lastEntryAdDate');
